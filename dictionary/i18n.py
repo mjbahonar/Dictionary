@@ -74,6 +74,7 @@ STRINGS = {
         'theme.label': 'Theme',
         'theme.modern': 'Modern',
         'theme.paper': 'Paper',
+        'theme.forest': 'Forest',
         'settings.open': 'Settings',
         'settings.title': 'Settings',
         'settings.desc': 'Saved in {file}. Only this file is written; the databases are only read.',

@@ -110,9 +110,9 @@ async function load() {
 }
 
 // ---------------------------------------------------------------- theme
-// Modern (follows the computer's light or dark mode) or Paper (a printed dictionary, always light). Kept in
-// this browser; theme.js puts it on the page before it is drawn.
-const THEMES = ['modern', 'paper'];
+// Modern (follows the computer's light or dark mode), Paper (a printed dictionary, always light) or Forest
+// (deep green, always dark). Kept in this browser; theme.js puts it on the page before it is drawn.
+const THEMES = ['modern', 'paper', 'forest'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -264,6 +264,8 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.paper .gt-container, .dict-sheet.paper .gt-container :not(code, pre) { font-family: var(--font) !important; }
   .dict-sheet.paper .gt-container { border-radius: 2px !important; border-top: 3px solid var(--accent) !important; }
   .dict-sheet.paper .lexin-content table { border-radius: 2px; }
+  /* Forest theme: round cards with a soft green edge. */
+  .dict-sheet.forest .gt-container { border-radius: 24px !important; border-color: color-mix(in srgb, var(--accent) 22%, var(--line)) !important; }
   .lexin-content .pronunciation { color: var(--muted); margin-inline-start: 6px; }
   .lexin-content hr { border-top-color: var(--line) !important; opacity: .8; }
   /* Inflection tables: rounded, quiet headers, each form a chip with its own play button. */
@@ -297,8 +299,8 @@ const PAPER_CSS = `:host { display: block; }
   }`;
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
-// The card style's own night mode (as in AnkiDroid) follows the page: dark only in the Modern theme.
-const sheetClass = () => 'dict-sheet' + (currentTheme() === 'paper' ? ' paper' : (DARK.matches ? ' nightMode' : ''));
+// The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');

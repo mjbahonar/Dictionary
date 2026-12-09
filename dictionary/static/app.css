@@ -30,7 +30,7 @@
   background: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="paper"]) {
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) {
     --bg: #111320;
     --panel: #181b2b;
     --panel-2: #1d2133;
@@ -281,11 +281,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .dict-toc-pos.pos-adverb { color: #b4570f; background: #fdeedf; border-color: #f0c296; }
 .dict-toc-pos.pos-other { color: #5f6368; background: #eef0f2; border-color: #c9cdd2; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="paper"]) .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
-  :root:not([data-theme="paper"]) .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
-  :root:not([data-theme="paper"]) .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
-  :root:not([data-theme="paper"]) .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
-  :root:not([data-theme="paper"]) .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
 }
 .dict-toc-top { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
   color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; text-align: center; }
@@ -327,15 +327,16 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 
 /* Theme picker (sidebar) */
 .theme-picker { display: grid; gap: 4px; }
-.theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border: 1px solid var(--line);
+.theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--panel-2); }
-.theme-option { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border: 0; border-radius: 7px;
+.theme-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border: 0; border-radius: 7px;
   background: none; color: var(--muted); cursor: pointer; font-weight: 560; font-size: 12.5px; }
 .theme-option:hover { color: var(--text); }
 .theme-option[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, .08); }
 .theme-swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .theme-swatch.modern { background: linear-gradient(135deg, #5b5bd6, #8b8cf6); }
 .theme-swatch.paper { background: linear-gradient(135deg, #f3ead6 50%, #8c2f23 50%); }
+.theme-swatch.forest { background: radial-gradient(circle at 35% 35%, #4ade80 0 28%, #0f2a1f 30%); box-shadow: 0 0 0 1px #4ade80; }
 
 /* ================================================================ Paper theme
    A printed dictionary: cream paper, ink text, a red ink accent, serif type for Latin text (Persian is always
@@ -420,3 +421,84 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="paper"] .dict-empty-icon svg { transform: rotate(-45deg); }
 :root[data-theme="paper"] .settings-card { border-top: 4px solid var(--accent); }
 :root[data-theme="paper"] .settings-card h2 { font-family: var(--font-word); font-size: 21px; }
+
+/* ================================================================ Forest theme
+   Night in a forest: deep green, always dark, soft glows, glassy panels, large round shapes, a geometric
+   sans for Latin text (Persian is always Vazirmatn) and monospaced labels. */
+:root[data-theme="forest"] {
+  color-scheme: dark;
+  --bg: #07140f;
+  --panel: #0f241b;
+  --panel-2: #132d22;
+  --line: #21463a;
+  --text: #e2f5ea;
+  --muted: #8db8a4;
+  --accent: #4ade80;
+  --accent-soft: #143826;
+  --accent-text: #052e16;
+  --ok: #4ade80;
+  --ok-soft: #123222;
+  --warn: #facc15;
+  --warn-soft: #2f2a0c;
+  --bad: #fb7185;
+  --bad-soft: #3a1520;
+  --glow: 0 0 0 1px rgba(74, 222, 128, .18), 0 10px 40px rgba(16, 185, 129, .12);
+  --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 12px 32px rgba(0, 0, 0, .35);
+  --font: "Vazirmatn Fa", "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Vazirmatn Fa", "Cascadia Code", Consolas, ui-monospace, monospace;
+  background-color: var(--bg);
+  background-image: radial-gradient(60vw 50vh at 85% -10%, rgba(45, 212, 191, .14), transparent 70%),
+    radial-gradient(50vw 50vh at 0% 110%, rgba(74, 222, 128, .12), transparent 70%),
+    radial-gradient(rgba(141, 184, 164, .09) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+  background-attachment: fixed;
+}
+:root[lang="fa"][data-theme="forest"], :root[lang="fa"][data-theme="forest"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="forest"] ::selection { background: #4ade80; color: #052e16; }
+/* Sidebar: frosted glass over the glow. */
+:root[data-theme="forest"] .sidebar { background: rgba(10, 30, 22, .55); backdrop-filter: blur(14px); border-inline-end: 1px solid var(--line); }
+:root[data-theme="forest"] .brand-title { font-family: var(--font-mono); letter-spacing: .02em; color: var(--accent); }
+:root[data-theme="forest"] .logo svg { filter: drop-shadow(0 0 10px rgba(74, 222, 128, .45)); }
+:root[data-theme="forest"] .version { background: transparent; border: 1px solid var(--accent); }
+:root[data-theme="forest"] .theme-option[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* Headings and labels. */
+:root[data-theme="forest"] h1 { font-family: var(--font-word); font-weight: 600; font-size: 28px;
+  background: linear-gradient(90deg, #e2f5ea, #4ade80 60%, #2dd4bf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="forest"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) {
+  font-family: var(--font-mono); text-transform: lowercase; letter-spacing: .04em; font-size: 12.5px; color: var(--accent); }
+:root[data-theme="forest"] .dict-source-head h3::before { content: "# "; opacity: .55; }
+:root[data-theme="forest"] .dict-dot { box-shadow: 0 0 10px var(--accent); }
+/* Big round shapes and soft glows. */
+:root[data-theme="forest"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) { border-radius: 26px; }
+:root[data-theme="forest"] .dict-search { padding: 10px 10px 10px 22px; background: rgba(15, 36, 27, .8); backdrop-filter: blur(10px); border-color: var(--line); }
+:root[data-theme="forest"][dir="rtl"] .dict-search { padding: 10px 22px 10px 10px; }
+:root[data-theme="forest"] .dict-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(74, 222, 128, .15), 0 0 40px rgba(74, 222, 128, .18); }
+:root[data-theme="forest"] .dict-search input { font-size: 20px; }
+:root[data-theme="forest"] .btn { border-radius: 999px; }
+:root[data-theme="forest"] .btn.primary, :root[data-theme="forest"] .dict-go { background: linear-gradient(135deg, #4ade80, #2dd4bf); border: 0;
+  color: var(--accent-text); font-weight: 700; box-shadow: 0 6px 22px rgba(45, 212, 191, .3); }
+:root[data-theme="forest"] .dict-chip { background: rgba(19, 45, 34, .7); }
+:root[data-theme="forest"] .dict-chip.toggle.on { box-shadow: inset 0 0 0 1px rgba(74, 222, 128, .4); }
+/* The word: a glowing gradient frame. */
+:root[data-theme="forest"] .dict-head { border: 1px solid transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(135deg, rgba(74, 222, 128, .7), rgba(45, 212, 191, .15) 45%, rgba(74, 222, 128, .05)) border-box;
+  box-shadow: var(--glow); }
+:root[data-theme="forest"] .dict-word { font-weight: 600; font-size: 44px; letter-spacing: -.01em; color: #f0fff6; text-shadow: 0 0 24px rgba(74, 222, 128, .25); }
+:root[data-theme="forest"] .dict-play { background: radial-gradient(circle at 30% 30%, #86efac, #16a34a); box-shadow: 0 0 22px rgba(74, 222, 128, .45); }
+:root[data-theme="forest"] .dict-pill.ok { background: transparent; border: 1px solid rgba(74, 222, 128, .35); }
+:root[data-theme="forest"] .dict-hit-section, :root[data-theme="forest"] .dict-also { background: rgba(15, 36, 27, .75); }
+:root[data-theme="forest"] .dict-hit-row { border-radius: 14px; }
+:root[data-theme="forest"] .dict-hit-row:hover { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+:root[data-theme="forest"][dir="rtl"] .dict-hit-row:hover { box-shadow: inset -3px 0 0 var(--accent); }
+:root[data-theme="forest"] .dict-hit-source, :root[data-theme="forest"] .badge { font-family: var(--font-mono); font-size: 11px; }
+:root[data-theme="forest"] mark.dict-hit-mark { background: rgba(74, 222, 128, .16); color: #86efac; }
+:root[data-theme="forest"] .dict-empty-icon { background: radial-gradient(circle, rgba(74, 222, 128, .25), transparent 70%); }
+:root[data-theme="forest"] .settings-card { background: rgba(15, 36, 27, .85); backdrop-filter: blur(10px); }
+:root[data-theme="forest"] .lang-menu { background: #0f241b; }
+:root[data-theme="forest"] .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+:root[data-theme="forest"] .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+:root[data-theme="forest"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+:root[data-theme="forest"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+:root[data-theme="forest"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }

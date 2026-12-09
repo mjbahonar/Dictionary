@@ -57,6 +57,7 @@ FA = {
     'theme.label': 'پوسته',
     'theme.modern': 'مدرن',
     'theme.paper': 'کاغذی',
+    'theme.forest': 'جنگل',
     'settings.open': 'تنظیمات',
     'settings.title': 'تنظیمات',
     'settings.desc': 'در {file} ذخیره می‌شود. فقط همین فایل نوشته می‌شود؛ دیتابیس‌ها فقط خوانده می‌شوند.',
