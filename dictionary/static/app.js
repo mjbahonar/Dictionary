@@ -98,6 +98,8 @@ async function load() {
   document.documentElement.lang = state.lang;
   document.title = t('app.title') + ' — ' + t('app.subtitle');
   document.querySelectorAll('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
+  $('#menu-toggle').title = t('app.menu');
+  $('#menu-toggle').setAttribute('aria-label', t('app.menu'));
   $('#version').textContent = 'v' + info.app_version;
   $('#databases-folder').textContent = info.databases_folder;
   $('#audio-folder').textContent = info.audio_folder;
@@ -111,7 +113,7 @@ async function load() {
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
-// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (parchment, gold and a ring), and three in the style of
+// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), and three in the style of
 // desktop systems: Ubuntu (aubergine and orange), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
 const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'ubuntu', 'xp', 'mac'];
@@ -272,14 +274,11 @@ const PAPER_CSS = `:host { display: block; }
   /* Retro: dashed frame, monospaced. */
   .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
   .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
-  /* Lord of the Rings: parchment sheets in a double gold frame, red initials, ink type. */
-  .dict-sheet.middleearth .gt-container { border-radius: 3px !important; border: 1px solid var(--gold) !important; outline: 1px solid rgba(184, 134, 47, .45);
-    outline-offset: 3px; background: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 230, .85), transparent 70%), #f6ecd2 !important;
-    box-shadow: 0 3px 10px rgba(60, 35, 10, .18) !important; margin-top: 6px !important; }
-  .dict-sheet.middleearth .gt-container, .dict-sheet.middleearth .gt-container :not(code, pre) { font-family: var(--font) !important; }
-  .dict-sheet.middleearth .gt-title { font-variant: small-caps; letter-spacing: .12em; color: #8c1c13 !important; }
-  .dict-sheet.middleearth .lexin-content .grunnform::first-letter { color: #8c1c13; }
-  .dict-sheet.middleearth mark.dict-hit.self { background: #f3dfa6; color: #2b1d10; }
+  /* Lord of the Rings: dark glass in a fine gold edge, gold headings. */
+  .dict-sheet.middleearth .gt-container { border-radius: 6px !important; border: 1px solid rgba(217, 168, 74, .24) !important;
+    background: linear-gradient(180deg, rgba(30, 24, 15, .94), rgba(16, 13, 8, .95)) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .5) !important; }
+  .dict-sheet.middleearth .gt-title { letter-spacing: .2em; color: #e0b25a !important; }
+  .dict-sheet.middleearth mark.dict-hit.self { background: rgba(217, 168, 74, .3); color: #fff; }
   /* Ubuntu: round white window with an orange edge; Windows XP: beige body in a blue frame; macOS: round white window. */
   .dict-sheet.ubuntu .gt-container { border-radius: 12px !important; border: 0 !important; border-top: 3px solid #e95420 !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12) !important; }
   .dict-sheet.xp .gt-container { border-radius: 3px !important; border: 3px solid #0831d9 !important; background: #ece9d8 !important; box-shadow: 2px 2px 6px rgba(0, 0, 0, .35) !important; }
@@ -322,7 +321,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' middleearth', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
@@ -912,6 +911,11 @@ async function boot() {
   window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
   $('#language-button').addEventListener('click', () => toggleLanguageMenu());
   $('#settings-button').addEventListener('click', toggleSettings);
+  // Narrow windows: the menu button opens the language and theme choices in the bar on top.
+  $('#menu-toggle').addEventListener('click', () => {
+    const open = $('.sidebar').classList.toggle('open');
+    $('#menu-toggle').setAttribute('aria-expanded', String(open));
+  });
   document.addEventListener('click', (e) => { if (!e.target.closest('.lang-select')) toggleLanguageMenu(false); });
   $('#language-menu').addEventListener('keydown', (e) => {
     const items = [...$('#language-menu').children];

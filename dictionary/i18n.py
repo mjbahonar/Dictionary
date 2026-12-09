@@ -6,6 +6,7 @@ STRINGS = {
     'en': {
         '_meta': {'name': 'English', 'dir': 'ltr', 'flag': 'us'},
         'app.title': 'Dictionary',
+        'app.menu': 'Menu',
         'app.subtitle': 'Offline',
         'app.databases': 'Databases folder',
         'app.audio': 'Recordings folder',

@@ -901,180 +901,175 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 }
 
 /* ================================================================ Lord of the Rings theme
-   High fantasy in the spirit of Middle-earth, drawn here (no film images, logos or quoted text): an old map on
-   aged parchment with stains, contour lines and a compass rose; a leather-bound tome as the side bar with gold
-   tooling, a glowing gold ring and a mountain range; illuminated panels with gold corner flourishes and a red
-   initial; wax-seal buttons; a gold ring as the play button; vine dividers; ink and gold everywhere. Light. */
+   A night in Middle-earth, drawn here (no film images, logos or quoted text): near-black with a faint gold light
+   from above and the red glow of a distant fire below, embers drifting up, dark glass panels edged in fine gold
+   with a small gem at the top, gold type in wide capitals, and the glowing gold ring as the logo and the play
+   button. Dark. */
 :root[data-theme="middleearth"] {
-  color-scheme: light;
-  --bg: #e9dcbc;
-  --panel: #f6ecd2;
-  --panel-2: #efe2c1;
-  --line: #c4a774;
-  --text: #2b1d10;
-  --muted: #74583a;
-  --accent: #8c1c13;
-  --accent-soft: #f0d9c0;
-  --accent-text: #fbf1d6;
-  --gold: #b8862f;
-  --gold-hi: #f4d27a;
-  --ink: #2b1d10;
-  --leaf: #3f5a2a;
-  --ok: #3f5a2a;
-  --ok-soft: #e3e7c8;
-  --warn: #8a5a00;
-  --warn-soft: #f3e2b4;
-  --bad: #8c1c13;
-  --bad-soft: #f3d6c8;
-  --shadow: 0 1px 0 rgba(255, 248, 225, .7) inset, 0 3px 10px rgba(60, 35, 10, .18), 0 14px 30px rgba(60, 35, 10, .12);
-  --font: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Garamond, Georgia, serif;
-  --font-word: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Garamond, Georgia, serif;
-  --gold-leaf: linear-gradient(100deg, #7a5208 0%, #e8b54a 18%, #fff2b8 30%, #c99532 45%, #8a5e10 60%, #f4cf6a 78%, #7a5208 100%);
-  --compass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%236b4a24' stroke-opacity='.55'%3E%0A%3Ccircle cx='100' cy='100' r='92' stroke-width='1.5'/%3E%3Ccircle cx='100' cy='100' r='86' stroke-width='.8' stroke-dasharray='2 4'/%3E%0A%3Ccircle cx='100' cy='100' r='58' stroke-width='1'/%3E%3Ccircle cx='100' cy='100' r='8' stroke-width='1.2'/%3E%3C/g%3E%0A%3Cg fill='%236b4a24' fill-opacity='.45'%3E%3Cpath d='M100 6 112 88 100 100 88 88z'/%3E%3Cpath d='M100 194 88 112 100 100 112 112z'/%3E%0A%3Cpath d='M6 100 88 88 100 100 88 112z'/%3E%3Cpath d='M194 100 112 112 100 100 112 88z'/%3E%3C/g%3E%0A%3Cg fill='%236b4a24' fill-opacity='.25'%3E%3Cpath d='M100 100 34 34 96 92z'/%3E%3Cpath d='M100 100 166 34 108 92z'/%3E%3Cpath d='M100 100 34 166 92 104z'/%3E%3Cpath d='M100 100 166 166 104 108z'/%3E%3C/g%3E%0A%3Ctext x='100' y='30' font-family='Georgia,serif' font-size='16' text-anchor='middle' fill='%236b4a24' fill-opacity='.6'%3EN%3C/text%3E%3C/svg%3E");
-  --flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23b8862f' stroke-width='1.6' stroke-linecap='round'%3E%0A%3Cpath d='M4 56V18C4 9 9 4 18 4h38'/%3E%3Cpath d='M10 56V22c0-7 5-12 12-12h34' stroke-width='.9'/%3E%0A%3Cpath d='M18 4c-1 8 4 13 11 11 5-2 4-9-1-9-4 0-5 5-2 6'/%3E%3Cpath d='M4 18c8-1 13 4 11 11-2 5-9 4-9-1 0-4 5-5 6-2'/%3E%3C/g%3E%0A%3Ccircle cx='18' cy='18' r='2.6' fill='%23b8862f'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --bg: #0c0a07;
+  --panel: rgba(26, 21, 14, .86);
+  --panel-2: rgba(40, 32, 20, .7);
+  --line: rgba(217, 168, 74, .24);
+  --text: #ece3cf;
+  --muted: #a8987a;
+  --accent: #e0b25a;
+  --accent-soft: rgba(217, 168, 74, .14);
+  --accent-text: #1a1206;
+  --ok: #a9c98a;
+  --ok-soft: rgba(169, 201, 138, .12);
+  --warn: #e8b45a;
+  --warn-soft: rgba(232, 180, 90, .14);
+  --bad: #ef7a5c;
+  --bad-soft: rgba(239, 122, 92, .14);
+  --gold: #d9a84a;
+  --gold-text: linear-gradient(180deg, #fbe9b0 0%, #e2b458 50%, #a8761f 100%);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 18px 48px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 225, 160, .07);
+  --font: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-word: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%0A%3Cstop offset='0' stop-color='%23fff2b8'/%3E%3Cstop offset='.35' stop-color='%23e8b54a'/%3E%3Cstop offset='.6' stop-color='%239a6a12'/%3E%3Cstop offset='.8' stop-color='%23f4cf6a'/%3E%3Cstop offset='1' stop-color='%237a5208'/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cellipse cx='50' cy='50' rx='40' ry='40' fill='none' stroke='url(%23g)' stroke-width='11'/%3E%0A%3Cellipse cx='50' cy='50' rx='40' ry='40' fill='none' stroke='%23fff6cf' stroke-opacity='.55' stroke-width='1.2' stroke-dasharray='40 210' transform='rotate(-120 50 50)'/%3E%3C/svg%3E");
-  --mountains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 90' preserveAspectRatio='none'%3E%0A%3Cpath d='M0 90V62l22-18 14 10 26-34 18 20 12-8 30 30 20-22 26 26 18-14 28 24 22-30 26 30 18-12 20 16v50z' fill='%232a1d12' fill-opacity='.9'/%3E%0A%3Cpath d='M0 90V74l18-10 20 12 24-16 22 14 26-12 24 16 30-14 22 12 26-10 28 14 24-12 18 8v18z' fill='%231a120b'/%3E%0A%3Cpath d='M62 20l-6 9 7-3 5 5z M178 40l-5 8 6-3 4 4z' fill='%23e9dcc0' fill-opacity='.55'/%3E%3C/svg%3E");
-  --vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 24'%3E%3Cg fill='none' stroke='%238a5a1c' stroke-width='1.3' stroke-linecap='round'%3E%0A%3Cpath d='M4 12h86M150 12h86'/%3E%3Cpath d='M90 12c8-9 16-9 20 0 4 9 12 9 20 0'/%3E%3Cpath d='M110 12c4-8 12-8 20 0' stroke-width='.8'/%3E%3C/g%3E%0A%3Cpath d='M120 4l5 8-5 8-5-8z' fill='%238c1c13'/%3E%3Ccircle cx='96' cy='12' r='2' fill='%23b8862f'/%3E%3Ccircle cx='144' cy='12' r='2' fill='%23b8862f'/%3E%3C/svg%3E");
-  --leaf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c5 4 7 9 4 15-1 2-3 4-4 5-1-1-3-3-4-5-3-6-1-11 4-15z' fill='%233f5a2a'/%3E%3Cpath d='M12 5v16' stroke='%23c9b27a' stroke-width='.8'/%3E%3C/svg%3E");
   background:
-    var(--compass) no-repeat calc(100% - 28px) calc(100% - 24px) / 210px 210px,
-    radial-gradient(ellipse 16% 10% at 18% 26%, rgba(120, 80, 30, .14), transparent 70%),
-    radial-gradient(ellipse 10% 7% at 74% 62%, rgba(120, 80, 30, .12), transparent 70%),
-    radial-gradient(ellipse 6% 9% at 52% 14%, rgba(110, 70, 25, .10), transparent 70%),
-    repeating-radial-gradient(ellipse at 30% 70%, transparent 0 34px, rgba(107, 74, 36, .07) 35px 36px),
-    repeating-radial-gradient(ellipse at 85% 20%, transparent 0 26px, rgba(107, 74, 36, .06) 27px 28px),
-    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(90, 50, 15, .28) 100%),
-    linear-gradient(180deg, #ecdfbf, #e3d2aa) fixed;
-  background-attachment: fixed;
+    radial-gradient(ellipse 75% 45% at 50% 118%, rgba(255, 96, 24, .30), rgba(150, 34, 8, .14) 45%, transparent 72%),
+    radial-gradient(ellipse 55% 38% at 50% -12%, rgba(226, 180, 88, .13), transparent 72%),
+    radial-gradient(circle at 50% 45%, transparent 35%, rgba(0, 0, 0, .6) 100%),
+    #0c0a07;
 }
 :root[data-theme="middleearth"] body, :root[data-theme="middleearth"] :is(button, input, select, textarea),
 :root[lang="fa"][data-theme="middleearth"], :root[lang="fa"][data-theme="middleearth"] :is(button, input, select, textarea) { font-family: var(--font); }
-:root[data-theme="middleearth"] body { font-size: 15px; }
-:root[data-theme="middleearth"] ::selection { background: #e8b54a; color: #2b1d10; }
-:root[data-theme="middleearth"] * { scrollbar-color: #8a5e10 #e3d2aa; }
+:root[data-theme="middleearth"] body { font-size: 14.5px; }
+:root[data-theme="middleearth"] ::selection { background: rgba(217, 168, 74, .4); color: #fff; }
+:root[data-theme="middleearth"] * { scrollbar-color: #5c4620 transparent; }
+/* Embers drifting up from the fire below; two layers at different speeds. */
+:root[data-theme="middleearth"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 30px 60px, rgba(255, 176, 80, .95), transparent),
+    radial-gradient(1.2px 1.2px at 170px 250px, rgba(255, 120, 40, .85), transparent),
+    radial-gradient(2px 2px at 290px 150px, rgba(255, 205, 120, .7), transparent),
+    radial-gradient(1px 1px at 350px 340px, rgba(255, 140, 50, .9), transparent),
+    radial-gradient(1.4px 1.4px at 90px 420px, rgba(255, 150, 60, .8), transparent),
+    radial-gradient(2.2px 2.2px at 400px 60px, rgba(255, 190, 100, .55), transparent),
+    radial-gradient(1px 1px at 240px 480px, rgba(255, 110, 30, .9), transparent);
+  background-size: 380px 400px, 380px 400px, 380px 400px, 380px 400px, 520px 560px, 520px 560px, 520px 560px;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 90%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .55) 45%, transparent 90%);
+  animation: me-embers 40s linear infinite; }
+@keyframes me-embers {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 -400px, 0 -400px, 0 -400px, 0 -400px, 0 -560px, 0 -560px, 0 -560px; } }
+@keyframes me-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 190, 80, .45)); } 50% { filter: drop-shadow(0 0 16px rgba(255, 170, 40, .95)); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="middleearth"] body::before, :root[data-theme="middleearth"] :is(.logo, .dict-empty-icon, .dict-play.playing) { animation: none; } }
 
-/* --- The tome: a leather side bar with gold tooling, a glowing ring and mountains at its foot. */
-:root[data-theme="middleearth"] .sidebar { position: sticky; color: #f1e2bd; border-inline-end: 0; overflow: hidden;
-  background:
-    var(--mountains) no-repeat 0 100% / 100% 92px,
-    radial-gradient(ellipse 120% 50% at 50% 0%, rgba(255, 200, 120, .10), transparent 70%),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 5px),
-    linear-gradient(90deg, #3b2414, #4d2f1a 45%, #3e2615);
-  box-shadow: inset 0 0 0 6px #3b2414, inset 0 0 0 7px var(--gold), inset 0 0 0 10px #3b2414, inset 0 0 0 11px rgba(184, 134, 47, .5),
-    inset -14px 0 24px rgba(0, 0, 0, .35);
-  --text: #f1e2bd; --muted: #cdb486; --line: rgba(184, 134, 47, .45); --panel: rgba(255, 235, 190, .08); --panel-2: rgba(255, 235, 190, .05);
-  --accent: #f4d27a; --accent-soft: rgba(184, 134, 47, .25); }
-:root[data-theme="middleearth"] .sidebar::before { content: ""; position: absolute; inset: 14px; pointer-events: none;
-  background: var(--flourish) no-repeat 0 0 / 34px, var(--flourish) no-repeat 100% 0 / 34px; }
-:root[data-theme="middleearth"] .sidebar::after { content: ""; position: absolute; inset: auto 14px 100px; height: 34px; pointer-events: none;
-  background: var(--flourish) no-repeat 0 100% / 34px, var(--flourish) no-repeat 100% 100% / 34px; transform: scaleY(-1); }
-:root[data-theme="middleearth"] .sidebar-foot { position: relative; z-index: 1; padding-bottom: 92px; }
-:root[data-theme="middleearth"] .brand { position: relative; z-index: 1; flex-direction: column; text-align: center; gap: 6px; padding: 18px 8px 14px;
-  border-bottom: 0; background: var(--vine) no-repeat 50% 100% / 170px 16px; padding-bottom: 26px; }
-:root[data-theme="middleearth"] .brand > div:last-child { display: grid; justify-items: center; }
-:root[data-theme="middleearth"] .logo { width: 62px; height: 62px; background: var(--ring) no-repeat center / contain; border-radius: 50%;
-  animation: me-glow 4.5s ease-in-out infinite; }
+/* --- Side bar: dark, a fine gold edge, the ring above the name. */
+:root[data-theme="middleearth"] .sidebar { background: linear-gradient(180deg, #14100a, #090705);
+  border-inline-end: 1px solid rgba(217, 168, 74, .22); box-shadow: inset -1px 0 0 rgba(0, 0, 0, .6); }
+:root[data-theme="middleearth"] .brand { flex-direction: column; text-align: center; gap: 10px; padding: 14px 8px 20px;
+  background: linear-gradient(90deg, transparent, rgba(217, 168, 74, .55), transparent) no-repeat 50% 100% / 80% 1px; }
+:root[data-theme="middleearth"] .brand > div:last-child { display: grid; justify-items: center; gap: 2px; }
+:root[data-theme="middleearth"] .logo { width: 64px; height: 64px; background: var(--ring) no-repeat center / contain; animation: me-glow 4.5s ease-in-out infinite; }
 :root[data-theme="middleearth"] .logo svg { display: none; }
-@keyframes me-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 190, 80, .45)); } 50% { filter: drop-shadow(0 0 14px rgba(255, 170, 40, .9)); } }
-:root[data-theme="middleearth"] .brand-title { font-family: var(--font-word); font-size: 22px; font-weight: 700; letter-spacing: .14em; font-variant: small-caps;
-  background: var(--gold-leaf); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6)); }
-:root[data-theme="middleearth"] .version { background: transparent; color: #f4d27a; border: 1px solid rgba(244, 210, 122, .6); }
-:root[data-theme="middleearth"] .lang-current { background: rgba(255, 235, 190, .08); color: #f1e2bd; border: 1px solid rgba(184, 134, 47, .6); border-radius: 3px; }
-:root[data-theme="middleearth"] .lang-menu { --panel: #f6ecd2; --panel-2: #efe2c1; --text: #2b1d10; --accent: #8c1c13; --accent-soft: #f0d9c0; --line: #c4a774;
-  border-radius: 3px; }
-:root[data-theme="middleearth"] .theme-options { border-color: rgba(184, 134, 47, .5); border-radius: 3px; }
-:root[data-theme="middleearth"] .theme-option { border-radius: 2px; }
-:root[data-theme="middleearth"] .theme-option[aria-pressed="true"] { background: rgba(184, 134, 47, .22); color: #f4d27a; box-shadow: inset 0 0 0 1px #b8862f; }
-:root[data-theme="middleearth"] .folder code { color: #e8d6ad; }
+:root[data-theme="middleearth"] .brand-title { font-family: var(--font-word); font-size: 15px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase;
+  padding-inline-start: .32em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[lang="fa"][data-theme="middleearth"] .brand-title { letter-spacing: 0; padding: 0; font-size: 17px; }
+:root[data-theme="middleearth"] .version { background: transparent; color: var(--accent); border: 1px solid rgba(217, 168, 74, .45); }
+:root[data-theme="middleearth"] .lang-current { background: rgba(255, 255, 255, .03); border-color: var(--line); border-radius: 4px; }
+:root[data-theme="middleearth"] .lang-menu { background: #17120b; border-color: var(--line); border-radius: 4px; }
+:root[data-theme="middleearth"] .theme-options { border-color: var(--line); border-radius: 6px; background: rgba(255, 255, 255, .015); }
+:root[data-theme="middleearth"] .theme-option { border-radius: 4px; }
+:root[data-theme="middleearth"] .theme-option[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px rgba(217, 168, 74, .5); }
+:root[data-theme="middleearth"] .folder code { color: #cbbd9e; }
 
-/* --- Headings: gold leaf, small capitals, a vine under the page title. */
-:root[data-theme="middleearth"] h1 { font-family: var(--font-word); font-size: 36px; font-weight: 700; letter-spacing: .06em; font-variant: small-caps;
-  background: var(--gold-leaf); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(60, 30, 5, .55)); }
-:root[data-theme="middleearth"] .page-head { padding-bottom: 26px; background: var(--vine) no-repeat 50% 100% / 300px 22px; }
-:root[data-theme="middleearth"] .page-head p { font-style: italic; color: var(--muted); }
+/* --- Headings: gold, in wide capitals. */
+:root[data-theme="middleearth"] h1 { font-family: var(--font-word); font-size: 30px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
+  background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(217, 168, 74, .22)); }
+:root[lang="fa"][data-theme="middleearth"] h1 { letter-spacing: 0; font-weight: 700; }
+:root[data-theme="middleearth"] .page-head p { color: var(--muted); font-style: italic; }
+:root[lang="fa"][data-theme="middleearth"] .page-head p { font-style: normal; }
 :root[data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) {
-  font-family: var(--font-word); font-variant: small-caps; text-transform: lowercase; letter-spacing: .14em; color: var(--accent); font-size: 15px; font-weight: 700; }
-:root[data-theme="middleearth"] .dict-source-head h3::before, :root[data-theme="middleearth"] .dict-source-head h3::after { content: " ✦ "; color: var(--gold); font-size: .75em; }
-:root[data-theme="middleearth"] .dict-dot { width: 16px; height: 16px; border-radius: 0; background: var(--leaf-icon) no-repeat center / contain; }
+  color: var(--accent); text-transform: uppercase; letter-spacing: .18em; font-size: 11.5px; font-weight: 600; }
+:root[lang="fa"][data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { letter-spacing: 0; font-size: 13px; }
+:root[data-theme="middleearth"] .dict-dot { background: var(--gold); box-shadow: 0 0 8px rgba(255, 180, 60, .8); }
 
-/* --- Panels: illuminated parchment with a double gold frame and corner flourishes. */
-:root[data-theme="middleearth"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) { position: relative; border-radius: 3px;
-  border: 1px solid var(--gold); outline: 1px solid rgba(184, 134, 47, .45); outline-offset: 3px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 230, .8), transparent 70%), radial-gradient(ellipse at 100% 100%, rgba(150, 100, 40, .12), transparent 60%), var(--panel);
-  box-shadow: var(--shadow); }
-:root[data-theme="middleearth"] :is(.dict-head, .settings-card)::before { content: ""; position: absolute; inset: 6px; pointer-events: none;
-  background: var(--flourish) no-repeat 0 0 / 46px, var(--flourish) no-repeat 100% 0 / 46px; }
-:root[data-theme="middleearth"] :is(.dict-head, .settings-card)::after { content: ""; position: absolute; inset: auto 6px 6px; height: 46px; pointer-events: none;
-  background: var(--flourish) no-repeat 0 0 / 46px, var(--flourish) no-repeat 100% 0 / 46px; transform: scaleY(-1); }
-:root[data-theme="middleearth"] .dict-head { padding: 30px 40px 26px; }
-/* The headword with a red and gold initial, as in a manuscript. */
-:root[data-theme="middleearth"] .dict-word { font-family: var(--font-word); font-size: 50px; font-weight: 700; color: var(--ink); letter-spacing: .02em;
-  text-shadow: 0 1px 0 rgba(255, 248, 225, .8); }
-:root[data-theme="middleearth"] .dict-word::first-letter { color: var(--accent); font-size: 1.35em; text-shadow: 1px 1px 0 var(--gold-hi), 2px 2px 0 rgba(122, 82, 8, .6); }
-/* The play button: a gold ring that glows while it speaks. */
-:root[data-theme="middleearth"] .dict-play { width: 56px; height: 56px; background: var(--ring) no-repeat center / contain; color: #8a5e10; border: 0; box-shadow: none;
-  filter: drop-shadow(0 2px 3px rgba(60, 30, 5, .4)); }
-:root[data-theme="middleearth"] .dict-play svg { width: 20px; height: 20px; }
-:root[data-theme="middleearth"] .dict-play:hover { filter: drop-shadow(0 0 10px rgba(255, 180, 50, .9)); transform: rotate(-12deg); }
+/* --- Panels: dark glass with a fine gold edge, a glowing line and a small gem on top. */
+:root[data-theme="middleearth"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) {
+  background: linear-gradient(180deg, rgba(34, 27, 17, .9), rgba(18, 14, 9, .92)); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: var(--shadow); backdrop-filter: blur(6px); }
+:root[data-theme="middleearth"] :is(.dict-head, .settings-card) { position: relative; }
+:root[data-theme="middleearth"] :is(.dict-head, .settings-card)::before { content: ""; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #f0cf7a, transparent); box-shadow: 0 0 12px rgba(240, 207, 122, .6); }
+:root[data-theme="middleearth"] :is(.dict-head, .settings-card)::after { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
+  transform: rotate(45deg); background: linear-gradient(135deg, #fff1c2, #d9a84a 55%, #8a5e10); box-shadow: 0 0 10px rgba(255, 190, 80, .9); pointer-events: none; }
+:root[data-theme="middleearth"] .dict-head { padding: 30px 32px 24px; }
+:root[data-theme="middleearth"] .dict-word { font-family: var(--font-word); font-size: 48px; font-weight: 500; color: #f3e6c4; letter-spacing: .01em;
+  text-shadow: 0 0 26px rgba(217, 168, 74, .35); }
+:root[data-theme="middleearth"] .dict-play { width: 54px; height: 54px; border: 0; color: #f0cf7a; background: var(--ring) no-repeat center / contain; box-shadow: none;
+  filter: drop-shadow(0 0 5px rgba(255, 180, 60, .4)); transition: filter .25s, transform .4s; }
+:root[data-theme="middleearth"] .dict-play svg { width: 18px; height: 18px; }
+:root[data-theme="middleearth"] .dict-play:hover { filter: drop-shadow(0 0 14px rgba(255, 180, 50, .95)); transform: rotate(-20deg); }
 :root[data-theme="middleearth"] .dict-play.playing { animation: me-glow 1.2s ease-in-out infinite; }
-:root[data-theme="middleearth"] .dict-copy { border-radius: 3px; border-color: var(--gold); background: var(--panel-2); color: var(--muted); }
-:root[data-theme="middleearth"] .dict-pill { border-radius: 2px; background: rgba(255, 250, 230, .6); border: 1px solid rgba(184, 134, 47, .5); }
-:root[data-theme="middleearth"] .dict-pill.ok { color: var(--leaf); }
+:root[data-theme="middleearth"] .dict-copy { border-radius: 4px; border-color: var(--line); background: transparent; color: var(--muted); }
+:root[data-theme="middleearth"] .dict-pill { border-radius: 4px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); }
+:root[data-theme="middleearth"] .badge { background: var(--accent-soft); color: var(--accent); }
 
-/* --- The search: an unrolled scroll with wooden rods at its ends. */
-:root[data-theme="middleearth"] .dict-search { position: relative; border-radius: 2px; border: 0; padding: 10px 26px; margin-inline: 14px;
-  background: linear-gradient(180deg, rgba(255, 250, 230, .9), rgba(240, 224, 186, .95)), var(--panel);
-  box-shadow: 0 0 0 1px var(--gold), 0 6px 16px rgba(60, 35, 10, .25); }
-:root[data-theme="middleearth"] .dict-search::before, :root[data-theme="middleearth"] .dict-search::after { content: ""; position: absolute; top: -6px; bottom: -6px;
-  width: 14px; border-radius: 7px; background: linear-gradient(90deg, #3b2414, #8a5a2c 40%, #c08a4e 55%, #5a3820); box-shadow: 0 3px 6px rgba(0, 0, 0, .35); }
-:root[data-theme="middleearth"] .dict-search::before { left: -14px; }
-:root[data-theme="middleearth"] .dict-search::after { right: -14px; }
-:root[data-theme="middleearth"] .dict-search:focus-within { box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(232, 181, 74, .55), 0 6px 16px rgba(60, 35, 10, .25); }
-:root[data-theme="middleearth"] .dict-search input { font-family: var(--font-word); font-size: 22px; font-style: italic; color: var(--ink); }
-:root[data-theme="middleearth"] .dict-search input:not(:placeholder-shown) { font-style: normal; }
+/* --- Search: a dark field that lights up in gold. */
+:root[data-theme="middleearth"] .dict-search { background: rgba(14, 11, 7, .9); border: 1px solid rgba(217, 168, 74, .32); border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+:root[data-theme="middleearth"] .dict-search:focus-within { border-color: rgba(240, 207, 122, .8);
+  box-shadow: 0 0 0 1px rgba(217, 168, 74, .45), 0 0 34px rgba(217, 168, 74, .2), 0 10px 30px rgba(0, 0, 0, .45); }
+:root[data-theme="middleearth"] .dict-search input { font-size: 18px; color: #f3e6c4; }
+:root[data-theme="middleearth"] .dict-search input::placeholder { color: #7d6f55; }
+:root[data-theme="middleearth"] .dict-search .dict-picker { background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: 4px; color: var(--text); }
 :root[data-theme="middleearth"] .dict-search-icon svg { stroke: var(--gold); }
-/* Wax-seal buttons: red, embossed. */
-:root[data-theme="middleearth"] .btn { border-radius: 3px; border: 1px solid var(--gold); background: linear-gradient(#f8eed4, #e8d6aa); color: var(--ink);
-  font-variant: small-caps; letter-spacing: .06em; font-weight: 700; }
-:root[data-theme="middleearth"] .btn.primary, :root[data-theme="middleearth"] .dict-go { border-radius: 40% 46% 42% 48% / 50% 44% 52% 46%; border: 0; color: #fbe6c2;
-  background: radial-gradient(circle at 35% 30%, #c4382a, #8c1c13 55%, #5e0f09); padding: 12px 24px; text-shadow: 0 -1px 0 rgba(0, 0, 0, .5);
-  box-shadow: inset 0 2px 3px rgba(255, 170, 150, .45), inset 0 -3px 5px rgba(0, 0, 0, .45), 0 3px 6px rgba(60, 20, 5, .45); }
-:root[data-theme="middleearth"] .btn.primary:hover:not(:disabled), :root[data-theme="middleearth"] .dict-go:hover { filter: brightness(1.12); }
-:root[data-theme="middleearth"] .dict-search .dict-picker { border-radius: 2px; border: 1px solid rgba(184, 134, 47, .6); background: rgba(255, 250, 230, .7); }
-:root[data-theme="middleearth"] .dict-clear { background: transparent; color: var(--muted); }
-/* Tags tied with a little thread. */
-:root[data-theme="middleearth"] .dict-chip { border-radius: 2px 10px 10px 2px; background: linear-gradient(#fbf3dc, #eedfb8); border: 1px solid rgba(184, 134, 47, .7);
-  color: var(--ink); font-style: italic; position: relative; padding-inline-start: 18px; }
-:root[data-theme="middleearth"] .dict-chip::after { content: ""; position: absolute; top: 50%; inset-inline-start: 6px; width: 5px; height: 5px; margin-top: -2.5px;
-  border-radius: 50%; background: #e3d2aa; box-shadow: inset 0 0 0 1px #8a5e10; }
-:root[dir="rtl"][data-theme="middleearth"] .dict-chip { border-radius: 10px 2px 2px 10px; }
-:root[data-theme="middleearth"] .dict-chip.toggle::before { content: none; }
-:root[data-theme="middleearth"] .dict-chip.toggle.on, :root[data-theme="middleearth"] .dict-chip.accent { background: linear-gradient(#fff4d0, #f0d690); color: var(--accent);
-  font-style: normal; border-color: var(--gold); }
-:root[data-theme="middleearth"] .dict-chip.ghost { background: transparent; border-color: transparent; padding-inline-start: 8px; }
-:root[data-theme="middleearth"] .dict-chip.ghost::after { content: none; }
-/* Search hits: ink lines; the one opened last underlined in red. */
-:root[data-theme="middleearth"] .dict-hit-row { border-radius: 0; border-bottom: 1px dashed rgba(184, 134, 47, .45); }
-:root[data-theme="middleearth"] .dict-hit-row:last-child { border-bottom: 0; }
-:root[data-theme="middleearth"] .dict-hit-row:hover { background: rgba(232, 181, 74, .16); }
-:root[data-theme="middleearth"] .dict-hit-row.last { background: rgba(140, 28, 19, .07); box-shadow: inset 3px 0 0 var(--accent); }
-:root[dir="rtl"][data-theme="middleearth"] .dict-hit-row.last { box-shadow: inset -3px 0 0 var(--accent); }
-:root[data-theme="middleearth"] .dict-hit-head { font-family: var(--font-word); font-size: 16px; }
-:root[data-theme="middleearth"] :is(.dict-hit-source, .dict-hit-count, .badge) { border-radius: 2px; background: rgba(255, 250, 230, .7); border: 1px solid rgba(184, 134, 47, .5);
-  color: var(--muted); font-style: italic; }
-:root[data-theme="middleearth"] mark.dict-hit-mark { background: none; color: var(--accent); font-weight: 700; text-decoration: underline wavy rgba(184, 134, 47, .8) 1px;
-  text-underline-offset: 3px; }
-:root[data-theme="middleearth"] .dict-toc-link.on { background: rgba(232, 181, 74, .2); color: var(--accent); border-inline-start-color: var(--accent); }
-/* Empty page: the ring on the welcome. */
+/* Buttons: gold outline; the main one molten gold. */
+:root[data-theme="middleearth"] .btn { background: rgba(217, 168, 74, .05); border: 1px solid rgba(217, 168, 74, .42); color: #ead08f; border-radius: 4px; letter-spacing: .04em; }
+:root[data-theme="middleearth"] .btn:hover:not(:disabled) { background: rgba(217, 168, 74, .14); border-color: rgba(240, 207, 122, .75); box-shadow: 0 0 16px rgba(217, 168, 74, .25); }
+:root[data-theme="middleearth"] .btn.primary, :root[data-theme="middleearth"] .dict-go { background: linear-gradient(180deg, #f6da8c, #d9a84a 48%, #a8761f); color: #1a1206;
+  border: 0; border-radius: 4px; font-weight: 700; letter-spacing: .06em; box-shadow: inset 0 1px 0 rgba(255, 244, 210, .75), 0 4px 18px rgba(217, 168, 74, .3); }
+:root[data-theme="middleearth"] .btn.primary:hover:not(:disabled), :root[data-theme="middleearth"] .dict-go:hover { filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 210, .75), 0 0 26px rgba(240, 190, 80, .55); }
+:root[data-theme="middleearth"] .dict-chip { border-radius: 999px; background: rgba(255, 255, 255, .02); border: 1px solid var(--line); color: var(--text); }
+:root[data-theme="middleearth"] .dict-chip:hover:not(:disabled) { border-color: rgba(240, 207, 122, .7); color: #f3e6c4; }
+:root[data-theme="middleearth"] .dict-chip.toggle.on, :root[data-theme="middleearth"] .dict-chip.accent { background: var(--accent-soft); border-color: rgba(217, 168, 74, .6); color: #f0cf7a; }
+:root[data-theme="middleearth"] .dict-chip.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+/* Search hits. */
+:root[data-theme="middleearth"] .dict-hit-row:hover { background: rgba(217, 168, 74, .07); }
+:root[data-theme="middleearth"] .dict-hit-row.last { background: rgba(217, 168, 74, .1); box-shadow: inset 2px 0 0 var(--gold); }
+:root[dir="rtl"][data-theme="middleearth"] .dict-hit-row.last { box-shadow: inset -2px 0 0 var(--gold); }
+:root[data-theme="middleearth"] mark.dict-hit-mark { background: none; color: #f6d47e; text-shadow: 0 0 10px rgba(240, 190, 80, .6); }
+:root[data-theme="middleearth"] .dict-toc-link.on { color: var(--accent); }
+:root[data-theme="middleearth"] .dict-toc-pos.pos-noun { color: #b9dc9a; background: rgba(120, 170, 80, .12); border-color: rgba(150, 200, 110, .35); }
+:root[data-theme="middleearth"] .dict-toc-pos.pos-verb { color: #a9c6f0; background: rgba(90, 130, 200, .12); border-color: rgba(120, 160, 230, .35); }
+:root[data-theme="middleearth"] .dict-toc-pos.pos-adjective { color: #d8b9f0; background: rgba(160, 110, 210, .12); border-color: rgba(190, 140, 230, .35); }
+:root[data-theme="middleearth"] .dict-toc-pos.pos-adverb { color: #f3c28c; background: rgba(220, 140, 60, .12); border-color: rgba(240, 170, 90, .35); }
+:root[data-theme="middleearth"] .dict-toc-pos.pos-other { color: #cfc4ae; background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .15); }
+/* Empty page: the ring. */
 :root[data-theme="middleearth"] .dict-empty-icon { width: 84px; height: 84px; background: var(--ring) no-repeat center / contain; animation: me-glow 4.5s ease-in-out infinite; }
-:root[data-theme="middleearth"] .dict-empty-icon svg { stroke: #8a5e10; }
-:root[data-theme="middleearth"] :is(.dict-welcome, .dict-empty) h3 { font-family: var(--font-word); font-size: 22px; font-variant: small-caps; letter-spacing: .06em; color: var(--ink); }
-:root[data-theme="middleearth"] .banner { border-radius: 3px; }
-:root[data-theme="middleearth"] .settings-row input, :root[data-theme="middleearth"] .settings-row select { border-radius: 2px; background: rgba(255, 250, 230, .8); border-color: rgba(184, 134, 47, .7); }
+:root[data-theme="middleearth"] .dict-empty-icon svg { display: none; }
+:root[data-theme="middleearth"] .settings-row :is(input, select) { background: rgba(0, 0, 0, .3); border-color: var(--line); border-radius: 4px; color: var(--text); }
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */
 @media (max-width: 860px) {
   .theme-picker { flex: 1 1 100%; }
   .theme-options { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+}
+
+/* Backgrounds stay put while the page scrolls, so a long page has no seams where the picture repeats. */
+html:root[data-theme] { background-attachment: fixed; }
+
+/* The side bar scrolls on its own when the window is too short for it. */
+.sidebar { overflow-y: auto; scrollbar-width: thin; }
+
+/* Narrow windows: the side bar becomes a bar that stays on top while the page scrolls; the menu button opens
+   the language and theme choices. */
+.menu-toggle { display: none; }
+@media (max-width: 860px) {
+  .sidebar { position: sticky; top: 0; z-index: 30; overflow: visible; max-height: 100vh; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); backdrop-filter: blur(18px); }
+  .brand { flex-direction: row !important; text-align: start !important; padding: 0 4px !important; background: none !important; }
+  .brand > div:last-child { justify-items: start !important; }
+  .logo { width: 36px !important; height: 36px !important; }
+  .menu-toggle { display: grid; place-items: center; margin-inline-start: auto; width: 40px; height: 40px; flex: none; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); }
+  .menu-toggle svg { width: 20px; height: 20px; }
+  .sidebar:not(.open) .sidebar-foot { display: none; }
+  .sidebar.open .sidebar-foot { max-height: calc(100vh - 80px); overflow-y: auto; }
 }

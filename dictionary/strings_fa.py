@@ -3,6 +3,7 @@
 FA = {
     '_meta': {'name': 'فارسی', 'dir': 'rtl', 'flag': 'ir-lion-sun'},
     'app.title': 'دیکشنری',
+    'app.menu': 'منو',
     'app.subtitle': 'آفلاین',
     'app.databases': 'پوشهٔ دیتابیس‌ها',
     'app.audio': 'پوشهٔ تلفظ‌ها',
