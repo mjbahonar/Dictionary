@@ -44,7 +44,9 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - Database chips choose which databases are read; the picker, filled from the databases, chooses one
   dictionary (or Lexin in every language).
 - On a wide window a contents list on the left jumps to each dictionary and part of speech.
-- English and Persian interface.
+- English and Persian interface, and two themes (in the sidebar, kept in the browser): **Modern** follows
+  the computer's light or dark mode; **Paper** looks like a printed dictionary (cream paper, serif type, always
+  light). Persian text is always shown in Vazirmatn, in both themes.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
 says so.

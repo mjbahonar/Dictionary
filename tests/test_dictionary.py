@@ -1,8 +1,11 @@
 """Tests on small databases made in a temp folder. Run: python -m unittest"""
+import contextlib
+import io
 import hashlib
 import http.client
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -123,6 +126,16 @@ class SearchTest(Base):
         self.assertEqual(store.search([self.old], 'bok')['sections'], [])
         self.assertEqual(store.search([self.old], 'کتاب')['sections'], [])  # Meanings need the index.
 
+    def test_older_search_index_is_not_read(self):
+        copy = Path(self.temp.name) / 'Copy'
+        copy.mkdir()
+        shutil.copy(self.english, copy / 'English.sqlite3')
+        with sqlite3.connect(copy / 'English.sqlite3') as db:  # The copy only, never a real database.
+            db.execute("UPDATE search_info SET value = '1' WHERE name = 'version'")
+        db.close()
+        result = store.search([copy / 'English.sqlite3'], 'book')
+        self.assertEqual(result['headword_only'], ['English'])
+
     def test_database_choice(self):
         result = self.app.search('bookshelf', names=['Old'])
         self.assertEqual({r['db'] for s in result['sections'] for r in s['rows']}, {'Old'})
@@ -211,6 +224,11 @@ class SoundTest(Base):
         with self.assertRaises(ValueError):
             self.app.media(name, '../Cache/English')
 
+    def test_sound_kept_only_in_the_database_is_played(self):
+        self.assertTrue(self.app.has_sound(self.english, TABLE_SOUND))
+        self.assertFalse(self.app.has_sound(self.english, 'missing.mp3'))
+        self.assertFalse(self.app.has_sound(self.english, '../' + TABLE_SOUND))
+
     def test_table_sound_kept_in_the_database(self):
         self.assertEqual(self.app.media(TABLE_SOUND, 'English'), (b'ID3table', 'audio/mpeg'))
         self.assertFalse((self.audio / 'English' / TABLE_SOUND).exists())  # Served, not written out.
@@ -251,6 +269,21 @@ class ServerTest(Base):
         self.assertEqual((status, data), (200, b'ID3us'))
         self.assertEqual(self.request('POST', '/api/lookup', {'word': 'x'})[0], 404)
 
+    def test_static_files_and_theme(self):
+        status, page = self.request('GET', '/', token=False)
+        self.assertNotIn(b'{version}', page)
+        self.assertIn(b'/static/theme.js?v=', page)
+        self.assertEqual(self.request('GET', '/static/theme.js', token=False)[0], 200)
+        self.assertEqual(self.request('GET', '/static/../settings.toml', token=False)[0], 404)
+
+    def test_bad_requests_get_an_answer(self):
+        status, data = self.request('POST', '/api/dictionary', ['book'])
+        self.assertEqual(status, 400)
+        self.assertIn('error', json.loads(data))
+        self.app.dictionary = lambda *args: 1 / 0  # Any unexpected error: still a JSON answer.
+        status, data = self.request('POST', '/api/dictionary', {'word': 'book'})
+        self.assertEqual((status, 'ZeroDivisionError' in json.loads(data)['error']), (500, True))
+
 
 class SettingsTest(unittest.TestCase):
     def test_defaults_and_relative_paths(self):
@@ -261,6 +294,15 @@ class SettingsTest(unittest.TestCase):
             settings = load(path)
             self.assertEqual(settings.databases, (Path(folder) / 'Cache').resolve())
             self.assertEqual(settings.english_accent, 'uk')
+
+    def test_broken_file_still_starts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'settings.toml'
+            path.write_text('databases = "unclosed\nport = "x"\n', encoding='utf-8')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(load(path).port, 0)
+            path.write_text('port = "x"\nopen_browser = false\n', encoding='utf-8')
+            self.assertEqual((load(path).port, load(path).open_browser), (0, False))
 
     def test_saved_from_the_page(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -277,6 +319,7 @@ class SettingsTest(unittest.TestCase):
                 app.save_settings({'databases': str(Path(folder) / 'missing'), 'audio': str(audio)})
             save(path, load(path))
             self.assertEqual(load(path).databases, app.settings.databases)
+            self.assertEqual(sorted(p.name for p in Path(folder).iterdir() if p.is_file()), ['settings.toml'])
 
 
 if __name__ == '__main__':

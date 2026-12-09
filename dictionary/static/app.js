@@ -103,9 +103,29 @@ async function load() {
   $('#audio-folder').textContent = info.audio_folder;
   renderLanguagePicker(info.languages);
   $('#language-picker').hidden = info.languages.length < 2;
+  renderThemePicker();
   banner('', '');
   if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());
   $('#page').replaceChildren(renderDictionary());
+}
+
+// ---------------------------------------------------------------- theme
+// Modern (follows the computer's light or dark mode) or Paper (a printed dictionary, always light). Kept in
+// this browser; theme.js puts it on the page before it is drawn.
+const THEMES = ['modern', 'paper'];
+const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
+
+function renderThemePicker() {
+  $('#theme-options').replaceChildren(...THEMES.map((name) => el('button', {
+    type: 'button', class: 'theme-option', 'aria-pressed': String(name === currentTheme()), onclick: () => chooseTheme(name) },
+  el('span', { class: 'theme-swatch ' + name }), t('theme.' + name))));
+}
+
+function chooseTheme(name) {
+  document.documentElement.dataset.theme = name;
+  try { localStorage.setItem('gui.theme', name); } catch { /* Not kept: private window. */ }
+  renderThemePicker();
+  updateSheets();
 }
 
 // ---------------------------------------------------------------- settings
@@ -151,6 +171,7 @@ function renderSettings() {
 
 function toggleSettings() {
   const box = $('#settings');
+  if (!state.info) return;  // The page did not load (no session token).
   if (box.hidden) box.replaceChildren(renderSettings());
   box.hidden = !box.hidden;
 }
@@ -237,8 +258,12 @@ const PAPER_CSS = `:host { display: block; }
   .lexin-content dt span + span { text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; opacity: .85; }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) { color: var(--muted); }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) b { color: var(--text); font-size: 1.08em; }
-  .lexin-content dd[lang="fa"] { font-family: "Vazirmatn", "Segoe UI", system-ui, sans-serif; font-size: 1.05em; text-align: start; }
-  .lexin-content .grunnform { font-size: 1.35em; font-weight: 750; color: var(--accent); font-family: Georgia, "Times New Roman", serif; }
+  .lexin-content dd[lang="fa"] { font-family: "Vazirmatn", "Vazirmatn Fa", sans-serif; font-size: 1.05em; text-align: start; }
+  .lexin-content .grunnform { font-size: 1.35em; font-weight: 750; color: var(--accent); font-family: var(--font-word); }
+  /* Paper theme: serif type in the cards too (Persian letters still Vazirmatn), rules, no rounded corners. */
+  .dict-sheet.paper .gt-container, .dict-sheet.paper .gt-container :not(code, pre) { font-family: var(--font) !important; }
+  .dict-sheet.paper .gt-container { border-radius: 2px !important; border-top: 3px solid var(--accent) !important; }
+  .dict-sheet.paper .lexin-content table { border-radius: 2px; }
   .lexin-content .pronunciation { color: var(--muted); margin-inline-start: 6px; }
   .lexin-content hr { border-top-color: var(--line) !important; opacity: .8; }
   /* Inflection tables: rounded, quiet headers, each form a chip with its own play button. */
@@ -272,8 +297,15 @@ const PAPER_CSS = `:host { display: block; }
   }`;
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
-DARK.addEventListener('change', () => document.querySelectorAll('.dict-paper').forEach((paper) =>
-  paper.shadowRoot?.querySelector('.dict-sheet')?.classList.toggle('nightMode', DARK.matches)));
+// The card style's own night mode (as in AnkiDroid) follows the page: dark only in the Modern theme.
+const sheetClass = () => 'dict-sheet' + (currentTheme() === 'paper' ? ' paper' : (DARK.matches ? ' nightMode' : ''));
+function updateSheets() {
+  document.querySelectorAll('.dict-paper').forEach((paper) => {
+    const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
+    if (sheet) sheet.className = sheetClass();
+  });
+}
+DARK.addEventListener('change', updateSheets);
 
 // db: a database's name, for a card from another database (full-text search); the open one otherwise.
 const mediaUrl = (name, db) => '/media/' + encodeURIComponent(name) + (db ? '?db=' + encodeURIComponent(db) : '');
@@ -377,8 +409,7 @@ function resultSheet(html, css, rtl, word, db, terms) {
   if (terms && terms.length) markTerms(content, terms);
   const style = document.createElement('style');
   style.textContent = (css || '') + PAPER_CSS;
-  // The card style's own night mode (as in AnkiDroid) follows the page's light/dark theme.
-  const sheet = el('div', { class: 'dict-sheet' + (DARK.matches ? ' nightMode' : '') });
+  const sheet = el('div', { class: sheetClass() });
   sheet.append(content);
   root.append(style, sheet);
   root.addEventListener('click', (e) => {
@@ -484,7 +515,7 @@ function baseWords(result) {
 
 function rememberSearch(word) {
   dict.recent = [word, ...dict.recent.filter((w) => w.toLowerCase() !== word.toLowerCase())].slice(0, 10);
-  localStorage.setItem('dict.recent', JSON.stringify(dict.recent));
+  try { localStorage.setItem('dict.recent', JSON.stringify(dict.recent)); } catch { /* Not kept. */ }
 }
 
 function renderDictionary() {
@@ -505,11 +536,17 @@ function renderDictionary() {
     picker.replaceChildren(...[el('option', { value: 'all', text: t('dict.all_dictionaries'), selected: dict.source === 'all' }),
       choices.filter((c) => c.source === 'lexin').length > 1
         ? el('option', { value: 'lexin:all', text: t('dict.all_lexin'), selected: dict.source === 'lexin:all' }) : null,
-      choices.length ? el('optgroup', { label: t('dict.saved_dictionaries') }, choices.map(option)) : null].filter(Boolean));
+      choices.length ? el('optgroup', { label: t('dict.saved_dictionaries') }, choices.map(option)) : null,
+      // Before the list loads, the dictionary chosen last time is still shown (and used).
+      !choices.length && dict.source !== 'all' && dict.source !== 'lexin:all'
+        ? option({ id: dict.source, source: dict.source.split(':')[0], translation: dict.source.split(':')[1] || '' }) : null].filter(Boolean));
     if (choices.length && picker.value !== dict.source) { dict.source = 'all'; picker.value = 'all'; }  // Not before they load.
   };
-  const loadChoices = () => api('POST', '/api/dictionary/choices', { databases: chosenDatabases() })
-    .then((r) => { dict.choices = r.choices; fillPicker(r.choices); }).catch(() => {});
+  const loadChoices = () => {
+    const asked = dict.choicesRequest = (dict.choicesRequest || 0) + 1;  // Only the newest answer is used.
+    return api('POST', '/api/dictionary/choices', { databases: chosenDatabases() })
+      .then((r) => { if (asked === dict.choicesRequest) { dict.choices = r.choices; fillPicker(r.choices); } }).catch(() => {});
+  };
   if (dict.choices) fillPicker(dict.choices);
   else fillPicker([]);
 
@@ -612,8 +649,10 @@ function renderDictionary() {
 
   // A hit's saved card, with a way back to the list.
   const openHit = async (row) => {
+    const request = dict.request;
     try {
       const card = await api('GET', `/api/search/card?db=${encodeURIComponent(row.db)}&ref=${encodeURIComponent(row.ref)}`);
+      if (request !== dict.request || !out.isConnected) return;  // A new search began meanwhile.
       // The results stay as they are (folded or open, Show more, where the page was) for Back.
       dict.saved = { nodes: [...out.childNodes], scroll: window.scrollY, out };
       const matched = [...`${row.text}\n${row.meaning}`.matchAll(/\x02([^\x03]*)\x03/g)].map((m) => m[1]);

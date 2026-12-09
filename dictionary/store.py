@@ -82,8 +82,19 @@ def _phrase(tokens, prefix=False):
     return '"' + ' '.join(tokens) + '"' + ('*' if prefix else '')
 
 
+INDEX_VERSION = '2'  # search_index.VERSION: the rowid layout (doc id * ROWS + row) and search_refs columns.
+
+
 def has_index(db):
-    return db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'search_docs'").fetchone() is not None
+    """Whether the database has a search index this app can read (an older one is treated as none)."""
+    tables = {name for name, in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                                            "AND name IN ('search_docs', 'search_refs', 'search_info')")}
+    if not {'search_docs', 'search_refs'} <= tables:
+        return False
+    if 'search_info' not in tables:
+        return True
+    row = db.execute("SELECT value FROM search_info WHERE name = 'version'").fetchone()
+    return row is None or str(row[0]) == INDEX_VERSION
 
 
 def _wants(wanted, source, translation=''):
@@ -289,7 +300,7 @@ def card(path, ref):
             sound = db.execute("SELECT r.sound FROM result_entries x JOIN results r ON r.key = x.key "
                                "WHERE x.entry_id = ? AND r.sound != '' LIMIT 1", (ident,)).fetchone()
             source, variant, headword, blob = row
-            return {'html': lexin.unpack(blob), 'word': headword, 'audio': _sound(sound[0]) if sound else '',
+            return {'html': lexin.clean_entry(lexin.unpack(blob)), 'word': headword, 'audio': _sound(sound[0]) if sound else '',
                     'source': source, 'translation': lexin.translation(variant)}
         if kind != 'r':
             return None
@@ -426,6 +437,18 @@ def status(paths):
         except sqlite3.Error:
             found.append({'db': Path(path).stem, 'ready': False})
     return found
+
+
+def has_saved_media(path, name):
+    """Whether a recording is kept inside the database (without reading it)."""
+    with read_only(path) as db:
+        for table in ('entry_media', 'result_media'):
+            try:
+                if db.execute(f'SELECT 1 FROM {table} WHERE filename = ? LIMIT 1', (name,)).fetchone():
+                    return True
+            except sqlite3.Error:
+                pass
+    return False
 
 
 def saved_media(path, name):

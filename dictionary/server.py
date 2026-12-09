@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import threading
 from urllib.parse import parse_qs, unquote
 import webbrowser
 
@@ -20,7 +21,7 @@ from dictionary.cards.restyle import SOURCE_SPECS
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).with_name('static')
-STATIC_FILES = {'index.html': 'text/html', 'app.css': 'text/css', 'app.js': 'text/javascript'}
+STATIC_FILES = {'index.html': 'text/html', 'app.css': 'text/css', 'app.js': 'text/javascript', 'theme.js': 'text/javascript'}
 FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
@@ -29,7 +30,7 @@ MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '
 def static_version():
     """A short hash of the page's script and style."""
     import hashlib
-    return hashlib.sha256(b''.join((STATIC / n).read_bytes() for n in ('app.js', 'app.css'))).hexdigest()[:10]
+    return hashlib.sha256(b''.join((STATIC / n).read_bytes() for n in ('app.js', 'app.css', 'theme.js'))).hexdigest()[:10]
 
 
 def lookup_text(text):
@@ -69,6 +70,7 @@ class DictionaryApp:
         self.settings = settings
         self.settings_path = Path(settings_path) if settings_path else None
         self._dictionaries = {}  # Database path -> (file stamp, dictionaries saved in it).
+        self._browsing = threading.Lock()  # One folder dialog at a time.
         self.token = secrets.token_urlsafe(24)
 
     # Databases ------------------------------------------------------------------------------------
@@ -90,8 +92,10 @@ class DictionaryApp:
         return store.audio_dir(self.settings.audio, path)
 
     def has_sound(self, path, name):
-        """Whether a recording can be played: in the database's audio folder."""
-        return bool(name) and name == Path(name).name and (self.audio_dir(path) / name).is_file()
+        """Whether a recording can be played: in the database's audio folder or kept in the database."""
+        if not name or name != Path(name).name:
+            return False
+        return (self.audio_dir(path) / name).is_file() or store.has_saved_media(path, name)
 
     def css(self):
         return CARD_CSS.read_text(encoding='utf-8') if CARD_CSS.is_file() else ''
@@ -139,7 +143,8 @@ class DictionaryApp:
         """The dictionary picker: every dictionary saved in the chosen databases, Lexin once per language."""
         saved = set()
         for path in self.chosen(names):
-            stamp = (str(path), path.stat().st_mtime)  # Read again only when the file changed.
+            info = path.stat()
+            stamp = (info.st_mtime_ns, info.st_size)  # Read again only when the file changed.
             if self._dictionaries.get(str(path), (None,))[0] != stamp:
                 self._dictionaries[str(path)] = (stamp, store.dictionaries(path))
             saved.update(self._dictionaries[str(path)][1])
@@ -173,16 +178,26 @@ class DictionaryApp:
 
     def browse(self, current=''):
         """A native "Choose a folder" dialog on this computer; the chosen folder or None."""
-        import tkinter as tk
-        from tkinter import filedialog
-        start = Path(current) if current and Path(current).is_dir() else Path.home()
-        root = tk.Tk()
         try:
-            root.withdraw()
-            root.attributes('-topmost', True)
-            chosen = filedialog.askdirectory(parent=root, initialdir=str(start), mustexist=True)
+            import tkinter as tk
+            from tkinter import filedialog
+        except ImportError as exc:
+            raise ValueError('No folder dialog on this computer (tkinter): type the folder instead') from exc
+        if not self._browsing.acquire(blocking=False):
+            raise ValueError('A folder dialog is already open')
+        try:
+            start = Path(current) if current and Path(current).is_dir() else Path.home()
+            root = tk.Tk()
+            try:
+                root.withdraw()
+                root.attributes('-topmost', True)
+                chosen = filedialog.askdirectory(parent=root, initialdir=str(start), mustexist=True)
+            finally:
+                root.destroy()
+        except tk.TclError as exc:
+            raise ValueError(f'No folder dialog: {exc}') from exc
         finally:
-            root.destroy()
+            self._browsing.release()
         return str(Path(chosen)) if chosen else None
 
     def search(self, query, names=None, dictionary=None):
@@ -293,6 +308,8 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK if found else HTTPStatus.NOT_FOUND, found or {'error': 'Not found'})
             except (OSError, ValueError, sqlite3.Error) as exc:
                 return self._send(HTTPStatus.BAD_REQUEST, {'error': str(exc)})
+            except Exception as exc:  # Always an answer the page can show, never a dropped connection.
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'{type(exc).__name__}: {exc}'})
             return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
 
         def do_POST(self):
@@ -304,6 +321,8 @@ def make_handler(app, port_holder):
                 if length > 100_000:
                     raise ValueError('Request too large')
                 body = json.loads(raw or b'{}')
+                if not isinstance(body, dict):
+                    raise ValueError('Expected a JSON object')
                 names = body.get('databases')
                 names = names if isinstance(names, list) else None
                 if self.path == '/api/dictionary':
@@ -316,6 +335,8 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''))})
             except (OSError, ValueError, sqlite3.Error) as exc:
                 return self._send(HTTPStatus.BAD_REQUEST, {'error': str(exc)})
+            except Exception as exc:
+                return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'{type(exc).__name__}: {exc}'})
             return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
 
     return Handler

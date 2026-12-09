@@ -1,4 +1,4 @@
-"""Dictionary: an offline English dictionary over the saved databases of Anki Card Generator.
+"""Dictionary: an offline, read-only dictionary over the saved databases of Anki Card Generator.
 
     python main.py                     opens the page in the browser
     python main.py --settings other.toml --port 8765 --no-browser
@@ -12,7 +12,7 @@ from dictionary.server import serve
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Offline English dictionary (read-only).')
+    parser = argparse.ArgumentParser(description='Offline dictionary (read-only).')
     parser.add_argument('--settings', default=str(Path(__file__).with_name('settings.toml')),
                         help='settings file (default: settings.toml next to main.py)')
     parser.add_argument('--port', type=int, help='port of the local page (default: from the settings)')
@@ -23,7 +23,12 @@ def main(argv=None):
         settings = settings_module.Settings(**{**settings.__dict__, 'port': args.port})
     if not settings.databases.is_dir():  # Still starts: the folders can be chosen on the page (Settings).
         print(f'The databases folder does not exist: {settings.databases}', file=sys.stderr)
-    return serve(settings, open_browser=False if args.no_browser else None, settings_path=args.settings)
+    try:
+        return serve(settings, open_browser=False if args.no_browser else None, settings_path=args.settings)
+    except OSError as exc:  # The port is taken, most often: another copy is running.
+        print(f'Could not start on port {settings.port}: {exc}. Is the dictionary already open? '
+              'Use another port (--port, or port = 0 in settings.toml).', file=sys.stderr)
+        return 1
 
 
 if __name__ == '__main__':

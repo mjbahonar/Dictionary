@@ -2,7 +2,9 @@
 the settings file."""
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
+import sys
 import tomllib
 
 DEFAULTS = {
@@ -28,8 +30,11 @@ def load(path):
     path = Path(path)
     data = {}
     if path.is_file():
-        with path.open('rb') as stream:
-            data = tomllib.load(stream)
+        try:
+            with path.open('rb') as stream:
+                data = tomllib.load(stream)
+        except (OSError, tomllib.TOMLDecodeError) as exc:  # Still starts; the page can save a good file.
+            print(f'Settings file not read ({exc}); using the defaults.', file=sys.stderr)
     values = {**DEFAULTS, **{k: v for k, v in data.items() if k in DEFAULTS}}
 
     def resolve(value):
@@ -37,9 +42,13 @@ def load(path):
         return folder if folder.is_absolute() else (path.parent / folder).resolve()
 
     accent = str(values['english_accent']).lower()
+    try:
+        port = int(values['port'])
+    except (TypeError, ValueError):
+        port = 0
     return Settings(databases=resolve(values['databases']), audio=resolve(values['audio']),
                     english_accent=accent if accent in ('us', 'uk') else 'us',
-                    port=int(values['port']), open_browser=bool(values['open_browser']))
+                    port=port if 0 <= port <= 65535 else 0, open_browser=values['open_browser'] is not False)
 
 
 TEMPLATE = """# Dictionary settings (also changed on the page: Settings). Relative paths start from this file's folder.
@@ -67,4 +76,7 @@ def save(path, settings):
                            audio=json.dumps(Path(settings.audio).as_posix()),
                            english_accent=json.dumps(settings.english_accent), port=int(settings.port),
                            open_browser='true' if settings.open_browser else 'false')
-    Path(path).write_text(text, encoding='utf-8', newline='\n')
+    path = Path(path)
+    partial = path.with_name(path.name + '.saving')  # Written whole, then put in place: never half a file.
+    partial.write_text(text, encoding='utf-8', newline='\n')
+    os.replace(partial, path)
