@@ -80,7 +80,7 @@ STRINGS = {
         'theme.bold': 'Bold',
         'theme.retro': 'Retro',
         'theme.pastel': 'Pastel',
-        'theme.win7': 'Windows 7',
+        'theme.ubuntu': 'Ubuntu',
         'theme.xp': 'Windows XP',
         'theme.mac': 'macOS',
         'settings.open': 'Settings',

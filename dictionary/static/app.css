@@ -345,8 +345,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.bold { border-radius: 0; background: #ffe14d; box-shadow: 0 0 0 2px #000, 2px 2px 0 2px #000; }
 .theme-swatch.retro { border-radius: 2px; background: repeating-linear-gradient(#0a0805 0 2px, #2a1f08 2px 3px); box-shadow: 0 0 0 1px #ffb000, 0 0 6px #ffb000; }
 .theme-swatch.pastel { background: conic-gradient(#f9a8d4, #c4b5fd, #99f6e4, #fde68a, #f9a8d4); }
-.theme-swatch.win7 { background: radial-gradient(circle at 50% 30%, #bfe9ff 0 18%, transparent 30%), radial-gradient(circle, #2b8fd6 0 55%, #0d4f8b 100%);
-  box-shadow: 0 0 0 1px #0d4f8b, inset 0 1px 1px #fff; }
+.theme-swatch.ubuntu { background: radial-gradient(circle, #fff 0 22%, transparent 24%), radial-gradient(circle, #e95420 0 60%, #77216f 62%); }
 .theme-swatch.xp { border-radius: 3px; background: linear-gradient(#3a8cff 0 40%, #5fb04b 40%); box-shadow: 0 0 0 1px #0a3fb0; }
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
   radial-gradient(circle at 78% 50%, #28c840 0 15%, transparent 16%), #f2f2f7; }
@@ -719,73 +718,76 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="pastel"] .theme-option[aria-pressed="true"] { background: #fff; color: var(--accent); box-shadow: 0 4px 12px rgba(217, 70, 143, .2); }
 :root[data-theme="pastel"] .dict-empty-icon { background: linear-gradient(135deg, #ffe4f2, #ede5ff); }
 
-/* ================================================================ Windows 7 theme
-   In the style of Windows 7's Aero: a blue wallpaper with light streaks, frosted glass windows with a shine
-   on top, grey glossy buttons that turn light blue under the mouse, and a dark glass bar on the side. */
-:root[data-theme="win7"] {
+/* ================================================================ Ubuntu theme
+   In the style of Ubuntu: an aubergine-to-orange wallpaper, a dark aubergine dock on the side, white GNOME
+   windows with a light header bar and a round close button, orange accents, the Ubuntu font. Light. */
+:root[data-theme="ubuntu"] {
   color-scheme: light;
-  --bg: #1b5fa0;
-  --panel: rgba(255, 255, 255, .86);
-  --panel-2: rgba(240, 247, 253, .9);
-  --line: rgba(80, 120, 160, .45);
-  --text: #1e1e1e;
-  --muted: #4d5a68;
-  --accent: #1c6fb8;
-  --accent-soft: #dcecfc;
+  --bg: #f6f5f4;
+  --panel: #ffffff;
+  --panel-2: #fafafa;
+  --line: #deddda;
+  --text: #2e2e2e;
+  --muted: #77767b;
+  --accent: #e95420;
+  --accent-soft: #fde9e1;
   --accent-text: #ffffff;
-  --ok: #1e7a2e;
-  --ok-soft: #dff3e2;
-  --bad: #c42b1c;
-  --bad-soft: #fde1dd;
-  --shadow: 0 0 0 1px rgba(255, 255, 255, .6) inset, 0 6px 22px rgba(0, 20, 50, .35);
-  --font: "Vazirmatn Fa", "Segoe UI", Tahoma, sans-serif;
-  --font-word: "Vazirmatn Fa", "Segoe UI Light", "Segoe UI", sans-serif;
-  --glass: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, .15) 48%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, .12));
-  --win7-button: linear-gradient(#f2f2f2 0 45%, #ebebeb 45%, #dddddd 50%, #cfcfcf);
-  --win7-hover: linear-gradient(#eaf6fd 0 45%, #d9f0fc 45%, #bee6fd 50%, #a7d9f5);
+  --aubergine: #2c001e;
+  --ok: #26a269;
+  --ok-soft: #e1f5ea;
+  --bad: #c01c28;
+  --bad-soft: #fbe2e4;
+  --shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 2px 4px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .08);
+  --font: "Vazirmatn Fa", Ubuntu, "Ubuntu Sans", Cantarell, "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", Ubuntu, "Ubuntu Sans", Cantarell, "Segoe UI", system-ui, sans-serif;
   background:
-    radial-gradient(120% 60% at 70% 115%, rgba(160, 230, 255, .55), transparent 60%),
-    radial-gradient(60% 40% at 15% 20%, rgba(120, 200, 255, .35), transparent 70%),
-    linear-gradient(160deg, transparent 40%, rgba(255, 255, 255, .18) 48%, transparent 56%),
-    linear-gradient(170deg, transparent 55%, rgba(170, 240, 255, .22) 60%, transparent 66%),
-    linear-gradient(180deg, #0f4a85 0%, #1b6fb5 55%, #2a8fd0 100%) fixed;
+    radial-gradient(80vw 70vh at 100% 0%, rgba(233, 84, 32, .55), transparent 65%),
+    radial-gradient(70vw 70vh at 0% 100%, rgba(119, 33, 111, .65), transparent 70%),
+    linear-gradient(135deg, #2c001e 0%, #5e2750 45%, #77216f 70%, #e95420 120%) fixed;
 }
-:root[data-theme="win7"] body, :root[data-theme="win7"] :is(button, input, select, textarea),
-:root[lang="fa"][data-theme="win7"], :root[lang="fa"][data-theme="win7"] :is(button, input, select, textarea) { font-family: var(--font); }
-:root[data-theme="win7"] ::selection { background: #3399ff; color: #fff; }
-/* The side bar: dark glass, like the taskbar. */
-:root[data-theme="win7"] .sidebar { background: linear-gradient(90deg, rgba(10, 25, 45, .72), rgba(30, 55, 85, .62)); backdrop-filter: blur(12px);
-  border-inline-end: 1px solid rgba(255, 255, 255, .25); box-shadow: inset -1px 0 0 rgba(0, 0, 0, .4);
-  --text: #ffffff; --muted: #c9dcf0; --line: rgba(255, 255, 255, .25); --panel: rgba(255, 255, 255, .12); --panel-2: rgba(255, 255, 255, .08);
-  --accent: #9fd4ff; --accent-soft: rgba(120, 190, 255, .25); color: #fff; }
-:root[data-theme="win7"] .logo { border-radius: 50%; box-shadow: 0 0 14px rgba(120, 200, 255, .8); }
-:root[data-theme="win7"] .logo rect { rx: 32; fill: #1f7fd0; }
-:root[data-theme="win7"] .lang-menu { --panel: #ffffff; --panel-2: #eaf6fd; --text: #1e1e1e; --accent: #1c6fb8; --accent-soft: #dcecfc; --line: #a0b4c8; }
-:root[data-theme="win7"] .theme-option[aria-pressed="true"] { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
-/* Heading on the wallpaper: white with a glow. */
-:root[data-theme="win7"] .page-head h1 { color: #fff; font-weight: 400; font-family: var(--font-word); text-shadow: 0 0 12px rgba(0, 40, 90, .8); }
-:root[data-theme="win7"] .page-head p, :root[data-theme="win7"] :is(.dict-recent-label, .dict-source-head h3, .dict-hits-title h3, .dict-hits-title .hint, .dict-index-state) {
-  color: #eaf4ff; text-shadow: 0 1px 3px rgba(0, 30, 70, .8); }
-:root[data-theme="win7"] .dict-source-head .badge { color: #fff; background: rgba(255, 255, 255, .2); }
-/* Glass windows. */
-:root[data-theme="win7"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-search) {
-  background: rgba(255, 255, 255, .82); backdrop-filter: blur(10px); border: 1px solid rgba(40, 70, 110, .55); border-radius: 7px; box-shadow: var(--shadow); }
-:root[data-theme="win7"] :is(.dict-head, .settings-card) { background: var(--glass), rgba(220, 236, 250, .85); }
-:root[data-theme="win7"] .dict-search:focus-within { border-color: #3c7fb1; box-shadow: 0 0 0 2px rgba(120, 190, 255, .6), var(--shadow); }
-/* Glossy buttons. */
-:root[data-theme="win7"] :is(.btn, .dict-chip, .dict-search .dict-picker, .lang-current) { background: var(--win7-button); border: 1px solid #707070; border-radius: 3px; color: #1e1e1e;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75); }
-:root[data-theme="win7"] :is(.btn, .dict-chip):hover:not(:disabled) { background: var(--win7-hover); border-color: #3c7fb1; color: #1e1e1e; }
-:root[data-theme="win7"] .sidebar .lang-current { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .35); box-shadow: none; }
-:root[data-theme="win7"] .btn.primary, :root[data-theme="win7"] .dict-go { background: var(--win7-hover); border-color: #3c7fb1; color: #0b2a4a; font-weight: 600; }
-:root[data-theme="win7"] .dict-chip.toggle.on, :root[data-theme="win7"] .dict-chip.accent { background: var(--win7-hover); border-color: #3c7fb1; color: #0b2a4a; }
-:root[data-theme="win7"] .dict-chip.ghost { background: transparent; border-color: transparent; box-shadow: none; color: #eaf4ff; }
-:root[data-theme="win7"] .dict-word { font-family: var(--font-word); font-weight: 300; font-size: 44px; color: #0b2a4a; }
-:root[data-theme="win7"] .dict-play { background: radial-gradient(circle at 50% 30%, #bfe9ff, #2b8fd6 55%, #0d4f8b); box-shadow: 0 0 0 1px #0d4f8b, 0 0 12px rgba(80, 170, 255, .7); }
-:root[data-theme="win7"] .dict-hit-row:hover { background: linear-gradient(#f2f9fe, #d6effc); box-shadow: inset 0 0 0 1px #7da2ce; border-radius: 3px; }
-:root[data-theme="win7"] .dict-hit-row.last { background: linear-gradient(#e3f3fd, #c4e4fb); box-shadow: inset 0 0 0 1px #7da2ce; }
-:root[data-theme="win7"] .dict-pill { border-radius: 3px; }
-:root[data-theme="win7"] .dict-empty-icon { background: rgba(255, 255, 255, .25); }
+:root[data-theme="ubuntu"] body, :root[data-theme="ubuntu"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="ubuntu"], :root[lang="fa"][data-theme="ubuntu"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="ubuntu"] ::selection { background: #e95420; color: #fff; }
+/* The dock: dark aubergine glass. */
+:root[data-theme="ubuntu"] .sidebar { background: rgba(44, 0, 30, .82); backdrop-filter: blur(14px); border-inline-end: 1px solid rgba(255, 255, 255, .08);
+  --text: #ffffff; --muted: #d9c6d3; --line: rgba(255, 255, 255, .16); --panel: rgba(255, 255, 255, .1); --panel-2: rgba(255, 255, 255, .06);
+  --accent: #ff7a45; --accent-soft: rgba(233, 84, 32, .3); color: #fff; }
+:root[data-theme="ubuntu"] .logo { border-radius: 12px; overflow: hidden; }
+:root[data-theme="ubuntu"] .logo svg { filter: none; }
+:root[data-theme="ubuntu"] .logo rect { fill: #e95420; }
+:root[data-theme="ubuntu"] .logo path:last-child { fill: #77216f; }
+:root[data-theme="ubuntu"] .lang-menu { --panel: #ffffff; --panel-2: #f6f5f4; --text: #2e2e2e; --accent: #e95420; --accent-soft: #fde9e1; --line: #deddda; }
+:root[data-theme="ubuntu"] .theme-option[aria-pressed="true"] { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 3px 0 0 #e95420; }
+:root[dir="rtl"][data-theme="ubuntu"] .theme-option[aria-pressed="true"] { box-shadow: inset -3px 0 0 #e95420; }
+/* Text on the wallpaper is white. */
+:root[data-theme="ubuntu"] .page-head h1 { color: #fff; font-family: var(--font-word); font-weight: 500; }
+:root[data-theme="ubuntu"] .page-head p, :root[data-theme="ubuntu"] :is(.dict-recent-label, .dict-source-head h3, .dict-hits-title h3, .dict-hits-title .hint, .dict-index-state) {
+  color: #f3e6ef; }
+:root[data-theme="ubuntu"] .dict-source-head .badge { color: #fff; background: rgba(255, 255, 255, .18); }
+:root[data-theme="ubuntu"] .dict-chip.ghost { background: transparent; border-color: transparent; color: #f3e6ef; }
+/* GNOME windows: a light header bar with a round close button. */
+:root[data-theme="ubuntu"] :is(.dict-head, .settings-card) { position: relative; padding-top: 52px; border: 0; border-radius: 12px; background:
+  linear-gradient(#ebebeb, #ebebeb) 0 0 / 100% 38px no-repeat, var(--panel); box-shadow: var(--shadow), 0 16px 40px rgba(0, 0, 0, .25); }
+:root[data-theme="ubuntu"] :is(.dict-head, .settings-card)::after { content: "✕"; position: absolute; top: 8px; inset-inline-end: 10px; width: 22px; height: 22px;
+  border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: #e95420; }
+:root[data-theme="ubuntu"] :is(.dict-hit-section, .dict-also, .dict-toc) { border: 0; border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+:root[data-theme="ubuntu"] .dict-search { border: 0; border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+:root[data-theme="ubuntu"] .dict-search:focus-within { box-shadow: 0 0 0 3px rgba(233, 84, 32, .55), var(--shadow); }
+:root[data-theme="ubuntu"] :is(.btn, .dict-chip, .dict-search .dict-picker) { border-radius: 6px; border: 0; background: #ebebeb; color: #2e2e2e; }
+:root[data-theme="ubuntu"] :is(.btn, .dict-chip):hover:not(:disabled) { background: #e0e0e0; color: #2e2e2e; }
+:root[data-theme="ubuntu"] .btn.primary, :root[data-theme="ubuntu"] .dict-go { background: #e95420; color: #fff; font-weight: 500; }
+:root[data-theme="ubuntu"] .btn.primary:hover:not(:disabled), :root[data-theme="ubuntu"] .dict-go:hover { background: #d84a17; color: #fff; }
+:root[data-theme="ubuntu"] .dict-chip.toggle.on, :root[data-theme="ubuntu"] .dict-chip.accent { background: #e95420; color: #fff; }
+:root[data-theme="ubuntu"] .sidebar .lang-current { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .18); }
+:root[data-theme="ubuntu"] .dict-word { font-family: var(--font-word); font-weight: 500; font-size: 44px; color: #2c001e; }
+:root[data-theme="ubuntu"] .dict-play { background: #e95420; box-shadow: 0 4px 12px rgba(233, 84, 32, .4); }
+:root[data-theme="ubuntu"] .dict-hit-row:hover { background: #f2f2f2; }
+:root[data-theme="ubuntu"] .dict-hit-row.last { background: #fde9e1; box-shadow: inset 3px 0 0 #e95420; }
+:root[dir="rtl"][data-theme="ubuntu"] .dict-hit-row.last { box-shadow: inset -3px 0 0 #e95420; }
+:root[data-theme="ubuntu"] mark.dict-hit-mark { background: #fde9e1; color: #c34113; }
+:root[data-theme="ubuntu"] .dict-empty-icon { background: rgba(255, 255, 255, .2); }
+:root[data-theme="ubuntu"] .dict-empty-icon svg { stroke: #fff; }
+:root[data-theme="ubuntu"] :is(.dict-welcome, .dict-empty) h3, :root[data-theme="ubuntu"] :is(.dict-welcome p, .dict-empty) { color: #fff; }
 
 /* ================================================================ Windows XP theme
    In the style of Windows XP: a blue sky over a green hill, windows with a bright blue title bar and a beige
@@ -862,7 +864,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 
 /* ================================================================ macOS theme
    In the style of macOS: a soft colourful wallpaper, white windows with the red, yellow and green buttons,
-   a translucent side bar, blue accents, the system font. Light. */
+   a translucent side bar, blue accents, the system font. Light or dark, as the computer is set. */
 :root[data-theme="mac"] {
   color-scheme: light;
   --bg: #e8e4f2;
@@ -918,6 +920,46 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="mac"] .dict-hit-row.last * { color: #fff !important; }
 :root[data-theme="mac"] mark.dict-hit-mark { background: #fff3a8; color: var(--text); }
 :root[data-theme="mac"] .dict-pill { border-radius: 6px; }
+
+/* macOS in dark mode: follows the computer's light or dark setting, as macOS does. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="mac"] {
+    color-scheme: dark;
+    --bg: #1c1c1e;
+    --panel: rgba(44, 44, 46, .9);
+    --panel-2: #2c2c2e;
+    --line: rgba(255, 255, 255, .12);
+    --text: #f5f5f7;
+    --muted: #a1a1a6;
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, .22);
+    --ok: #30d158;
+    --ok-soft: rgba(48, 209, 88, .16);
+    --bad: #ff453a;
+    --bad-soft: rgba(255, 69, 58, .18);
+    --shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 12px 32px rgba(0, 0, 0, .5);
+    background:
+      radial-gradient(60vw 60vh at 10% 0%, rgba(120, 50, 110, .55), transparent 70%),
+      radial-gradient(60vw 60vh at 100% 20%, rgba(40, 60, 140, .55), transparent 70%),
+      radial-gradient(70vw 60vh at 40% 110%, rgba(140, 80, 40, .45), transparent 70%),
+      #1c1c1e fixed;
+  }
+  :root[data-theme="mac"] .sidebar { background: rgba(30, 30, 32, .72); border-inline-end-color: rgba(255, 255, 255, .1); }
+  :root[data-theme="mac"] :is(.btn, .dict-chip, .dict-search .dict-picker, .lang-current) { background: #3a3a3c; color: #f5f5f7; border-color: rgba(255, 255, 255, .1); }
+  :root[data-theme="mac"] .btn.primary, :root[data-theme="mac"] .dict-go { background: linear-gradient(#2f93ff, #0a84ff); color: #fff; }
+  :root[data-theme="mac"] .dict-chip.toggle.on, :root[data-theme="mac"] .dict-chip.accent { background: var(--accent); color: #fff; }
+  :root[data-theme="mac"] .dict-chip.ghost { background: transparent; }
+  :root[data-theme="mac"] .dict-search { background: rgba(44, 44, 46, .9); }
+  :root[data-theme="mac"] .theme-option[aria-pressed="true"] { background: #48484a; color: #fff; }
+  :root[data-theme="mac"] .dict-hit-row:hover { background: rgba(255, 255, 255, .07); }
+  :root[data-theme="mac"] mark.dict-hit-mark { background: rgba(255, 214, 10, .28); color: #fff; }
+  :root[data-theme="mac"] .lang-menu { background: #2c2c2e; }
+  :root[data-theme="mac"] .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+  :root[data-theme="mac"] .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+  :root[data-theme="mac"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+  :root[data-theme="mac"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+  :root[data-theme="mac"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+}
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */
 @media (max-width: 860px) {

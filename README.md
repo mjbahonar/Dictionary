@@ -47,8 +47,8 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - English and Persian interface, and nine themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Pastel** soft pink, lavender
-  and mint; and three in the style of desktop systems: **Windows 7** (glass), **Windows XP** (blue title bars,
-  beige windows) and **macOS** (white windows, three coloured buttons). Persian text is always shown in
+  and mint; and three in the style of desktop systems: **Ubuntu** (aubergine and orange), **Windows XP** (blue title bars,
+  beige windows) and **macOS** (windows with three coloured buttons; light or dark, as the computer is set). Persian text is always shown in
   Vazirmatn, in every theme.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page

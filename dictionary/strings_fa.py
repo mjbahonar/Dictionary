@@ -63,7 +63,7 @@ FA = {
     'theme.bold': 'جسور',
     'theme.retro': 'رترو',
     'theme.pastel': 'پاستلی',
-    'theme.win7': 'ویندوز ۷',
+    'theme.ubuntu': 'اوبونتو',
     'theme.xp': 'ویندوز XP',
     'theme.mac': 'مک',
     'settings.open': 'تنظیمات',

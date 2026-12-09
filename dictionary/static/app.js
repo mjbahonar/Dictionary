@@ -112,9 +112,9 @@ async function load() {
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
 // Bold (black borders, yellow), Retro (an amber monitor, dark), Pastel (soft colours), and three in the style of
-// desktop systems: Windows 7 (glass), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
+// desktop systems: Ubuntu (aubergine and orange), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'pastel', 'win7', 'xp', 'mac'];
+const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'pastel', 'ubuntu', 'xp', 'mac'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -273,11 +273,11 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
   .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
   .dict-sheet.pastel .gt-container { border-radius: 28px !important; border-color: #f5d0e6 !important; background: rgba(255, 255, 255, .9) !important; }
-  /* Windows 7: glass with a shine; Windows XP: beige body in a blue frame; macOS: round white window. */
-  .dict-sheet.win7 .gt-container { border-radius: 7px !important; border: 1px solid rgba(40, 70, 110, .55) !important; background: var(--glass), rgba(255, 255, 255, .9) !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 6px 22px rgba(0, 20, 50, .35) !important; }
+  /* Ubuntu: round white window with an orange edge; Windows XP: beige body in a blue frame; macOS: round white window. */
+  .dict-sheet.ubuntu .gt-container { border-radius: 12px !important; border: 0 !important; border-top: 3px solid #e95420 !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12) !important; }
   .dict-sheet.xp .gt-container { border-radius: 3px !important; border: 3px solid #0831d9 !important; background: #ece9d8 !important; box-shadow: 2px 2px 6px rgba(0, 0, 0, .35) !important; }
   .dict-sheet.mac .gt-container { border-radius: 12px !important; border: 0 !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 10px 30px rgba(0, 0, 0, .12) !important; }
+  .dict-sheet.mac.nightMode .gt-container { box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 12px 32px rgba(0, 0, 0, .5) !important; }
   .dict-sheet.bold .gt-container { border: 3px solid #000 !important; border-radius: 0 !important; box-shadow: 5px 5px 0 #000 !important; }
   .dict-sheet.bold .lexin-content table { border: 2px solid #000; border-radius: 0; }
   .dict-sheet.bold mark.dict-hit.self, .dict-sheet.bold .dict-found { background: #ffe14d; color: #000; box-shadow: none; }
@@ -315,7 +315,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', pastel: ' pastel', win7: ' win7', xp: ' xp', mac: ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', pastel: ' pastel', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
