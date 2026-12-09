@@ -281,6 +281,7 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.middleearth mark.dict-hit.self { background: rgba(217, 168, 74, .3); color: #fff; }
   /* Ubuntu: round white window with an orange edge; Windows XP: beige body in a blue frame; macOS: round white window. */
   .dict-sheet.ubuntu .gt-container { border-radius: 12px !important; border: 0 !important; border-top: 3px solid #e95420 !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12) !important; }
+  .dict-sheet.ubuntu.nightMode .gt-container { box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 28px rgba(0, 0, 0, .45) !important; }
   .dict-sheet.xp .gt-container { border-radius: 3px !important; border: 3px solid #0831d9 !important; background: #ece9d8 !important; box-shadow: 2px 2px 6px rgba(0, 0, 0, .35) !important; }
   .dict-sheet.mac .gt-container { border-radius: 12px !important; border: 0 !important; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 10px 30px rgba(0, 0, 0, .12) !important; }
   .dict-sheet.mac.nightMode .gt-container { box-shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 12px 32px rgba(0, 0, 0, .5) !important; }
@@ -321,7 +322,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');

@@ -659,7 +659,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 
 /* ================================================================ Ubuntu theme
    In the style of Ubuntu: an aubergine-to-orange wallpaper, a dark aubergine dock on the side, white GNOME
-   windows with a light header bar and a round close button, orange accents, the Ubuntu font. Light. */
+   windows with a light header bar and a round close button, orange accents, the Ubuntu font. Light or dark,
+   as the computer is set. */
 :root[data-theme="ubuntu"] {
   color-scheme: light;
   --bg: #f6f5f4;
@@ -727,6 +728,49 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="ubuntu"] .dict-empty-icon { background: rgba(255, 255, 255, .2); }
 :root[data-theme="ubuntu"] .dict-empty-icon svg { stroke: #fff; }
 :root[data-theme="ubuntu"] :is(.dict-welcome, .dict-empty) h3, :root[data-theme="ubuntu"] :is(.dict-welcome p, .dict-empty) { color: #fff; }
+
+/* Ubuntu in dark mode: follows the computer's light or dark setting, as Ubuntu's own dark style does. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="ubuntu"] {
+    color-scheme: dark;
+    --bg: #1e1e1e;
+    --panel: #2a2a2a;
+    --panel-2: #303030;
+    --line: #3d3d3d;
+    --text: #f6f5f4;
+    --muted: #a3a2a0;
+    --accent: #f0703f;
+    --accent-soft: rgba(233, 84, 32, .2);
+    --ok: #57e389;
+    --ok-soft: rgba(87, 227, 137, .14);
+    --bad: #ff7b7b;
+    --bad-soft: rgba(255, 123, 123, .15);
+    --shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 2px 4px rgba(0, 0, 0, .3), 0 10px 28px rgba(0, 0, 0, .4);
+    background:
+      radial-gradient(80vw 70vh at 100% 0%, rgba(233, 84, 32, .28), transparent 65%),
+      radial-gradient(70vw 70vh at 0% 100%, rgba(119, 33, 111, .45), transparent 70%),
+      linear-gradient(135deg, #12000c 0%, #2c0f24 45%, #3a1036 70%, #5a2614 120%);
+  }
+  :root[data-theme="ubuntu"] .sidebar { background: rgba(18, 4, 14, .88); }
+  :root[data-theme="ubuntu"] .lang-menu { --panel: #2a2a2a; --panel-2: #303030; --text: #f6f5f4; --accent: #f0703f; --accent-soft: rgba(233, 84, 32, .2); --line: #3d3d3d; }
+  :root[data-theme="ubuntu"] :is(.dict-head, .settings-card) { background: linear-gradient(#333, #333) 0 0 / 100% 38px no-repeat, var(--panel);
+    box-shadow: var(--shadow), 0 16px 40px rgba(0, 0, 0, .45); }
+  :root[data-theme="ubuntu"] .dict-search { background: #2a2a2a; }
+  :root[data-theme="ubuntu"] :is(.btn, .dict-chip, .dict-search .dict-picker) { background: #3a3a3a; color: #f6f5f4; }
+  :root[data-theme="ubuntu"] :is(.btn, .dict-chip):hover:not(:disabled) { background: #454545; color: #f6f5f4; }
+  :root[data-theme="ubuntu"] .btn.primary, :root[data-theme="ubuntu"] .dict-go, :root[data-theme="ubuntu"] .dict-chip.toggle.on,
+  :root[data-theme="ubuntu"] .dict-chip.accent { background: #e95420; color: #fff; }
+  :root[data-theme="ubuntu"] .dict-chip.ghost { background: transparent; }
+  :root[data-theme="ubuntu"] .dict-word { color: #f6f5f4; }
+  :root[data-theme="ubuntu"] .dict-hit-row:hover { background: rgba(255, 255, 255, .06); }
+  :root[data-theme="ubuntu"] .dict-hit-row.last { background: rgba(233, 84, 32, .16); }
+  :root[data-theme="ubuntu"] mark.dict-hit-mark { background: rgba(233, 84, 32, .28); color: #ffc2a8; }
+  :root[data-theme="ubuntu"] .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+  :root[data-theme="ubuntu"] .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+  :root[data-theme="ubuntu"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+  :root[data-theme="ubuntu"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+  :root[data-theme="ubuntu"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+}
 
 /* ================================================================ Windows XP theme
    In the style of Windows XP: a blue sky over a green hill, windows with a bright blue title bar and a beige
