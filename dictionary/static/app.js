@@ -111,8 +111,9 @@ async function load() {
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary, always light) or Forest
-// (deep green, always dark). Kept in this browser; theme.js puts it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest'];
+// (deep green, always dark), Isfahan (Persian tilework), Traditional Iran (a Persian carpet), Norway (Nordic,
+// the flag's colours) or Bold (black borders, yellow). Kept in this browser; theme.js puts it on the page before it is drawn.
+const THEMES = ['modern', 'paper', 'forest', 'isfahan', 'persia', 'norway', 'bold'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -266,6 +267,15 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.paper .lexin-content table { border-radius: 2px; }
   /* Forest theme: round cards with a soft green edge. */
   .dict-sheet.forest .gt-container { border-radius: 24px !important; border-color: color-mix(in srgb, var(--accent) 22%, var(--line)) !important; }
+  /* Isfahan: a strip of tiles on top of each card. Bold: black frame and hard shadow. */
+  .dict-sheet.isfahan .gt-container { border-top: 6px solid transparent !important; border-image: var(--tiles) 1 !important; border-radius: 0 !important; }
+  /* Traditional Iran: a carpet border over each card. Norway: a flag stripe. */
+  .dict-sheet.persia .gt-container { position: relative; overflow: hidden; border-radius: 4px !important; padding-top: 28px !important; }
+  .dict-sheet.persia .gt-container::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; background: var(--rug); }
+  .dict-sheet.norway .gt-container { border-top: 8px solid transparent !important; border-image: linear-gradient(90deg, #ba0c2f 0 30%, #fff 30% 34%, #00205b 34% 46%, #fff 46% 50%, #ba0c2f 50%) 1 !important; border-radius: 0 !important; }
+  .dict-sheet.bold .gt-container { border: 3px solid #000 !important; border-radius: 0 !important; box-shadow: 5px 5px 0 #000 !important; }
+  .dict-sheet.bold .lexin-content table { border: 2px solid #000; border-radius: 0; }
+  .dict-sheet.bold mark.dict-hit.self, .dict-sheet.bold .dict-found { background: #ffe14d; color: #000; box-shadow: none; }
   .lexin-content .pronunciation { color: var(--muted); margin-inline-start: 6px; }
   .lexin-content hr { border-top-color: var(--line) !important; opacity: .8; }
   /* Inflection tables: rounded, quiet headers, each form a chip with its own play button. */
@@ -300,7 +310,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', isfahan: ' isfahan', persia: ' persia', norway: ' norway', bold: ' bold' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');

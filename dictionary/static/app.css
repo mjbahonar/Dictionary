@@ -30,7 +30,7 @@
   background: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) {
+  :root[data-theme="modern"] {
     --bg: #111320;
     --panel: #181b2b;
     --panel-2: #1d2133;
@@ -286,11 +286,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .dict-toc-pos.pos-adverb { color: #b4570f; background: #fdeedf; border-color: #f0c296; }
 .dict-toc-pos.pos-other { color: #5f6368; background: #eef0f2; border-color: #c9cdd2; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
-  :root:not([data-theme="paper"]):not([data-theme="forest"]) .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+  :root[data-theme="modern"] .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+  :root[data-theme="modern"] .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+  :root[data-theme="modern"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+  :root[data-theme="modern"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+  :root[data-theme="modern"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
 }
 .dict-toc-top { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
   color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; text-align: center; }
@@ -342,6 +342,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.modern { background: linear-gradient(135deg, #5b5bd6, #8b8cf6); }
 .theme-swatch.paper { background: linear-gradient(135deg, #f3ead6 50%, #8c2f23 50%); }
 .theme-swatch.forest { background: radial-gradient(circle at 35% 35%, #4ade80 0 28%, #0f2a1f 30%); box-shadow: 0 0 0 1px #4ade80; }
+.theme-swatch.isfahan { background: conic-gradient(#1f4fa3 0 25%, #0e9aa7 0 50%, #1f4fa3 0 75%, #c9a227 0); }
+.theme-swatch.bold { border-radius: 0; background: #ffe14d; box-shadow: 0 0 0 2px #000, 2px 2px 0 2px #000; }
+.theme-swatch.persia { background: conic-gradient(from 45deg, #d4a017 0 25%, #9b1c2c 0 50%, #d4a017 0 75%, #9b1c2c 0); box-shadow: 0 0 0 2px #1b2a4a; }
+.theme-swatch.norway { border-radius: 3px; background: linear-gradient(90deg, transparent 32%, #fff 32% 36%, #00205b 36% 50%, #fff 50% 54%, transparent 54%),
+  linear-gradient(transparent 36%, #fff 36% 42%, #00205b 42% 58%, #fff 58% 64%, transparent 64%), #ba0c2f; }
 
 /* ================================================================ Paper theme
    A printed dictionary: cream paper, ink text, a red ink accent, serif type for Latin text (Persian is always
@@ -507,3 +512,286 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="forest"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
 :root[data-theme="forest"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
 :root[data-theme="forest"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+
+/* ================================================================ Isfahan theme
+   Persian tilework: pale turquoise tiles, lapis blue and gold, ivory panels, arched tops, a lapis sidebar
+   with a gold star pattern. Light. Latin text in Candara and Constantia; Persian always Vazirmatn. */
+:root[data-theme="isfahan"] {
+  color-scheme: light;
+  --bg: #e6f2f1;
+  --panel: #fffdf6;
+  --panel-2: #f3f8f6;
+  --line: #bcd7d6;
+  --text: #13254d;
+  --muted: #557086;
+  --accent: #1f4fa3;
+  --accent-soft: #dde8fb;
+  --accent-text: #fffdf6;
+  --turquoise: #0e9aa7;
+  --gold: #c9a227;
+  --ok: #0e7c86;
+  --ok-soft: #d6f1f0;
+  --warn: #9a6b00;
+  --warn-soft: #fbefcf;
+  --bad: #b4232c;
+  --bad-soft: #f9dcdc;
+  --shadow: 0 1px 2px rgba(19, 37, 77, .06), 0 8px 24px rgba(19, 37, 77, .07);
+  --font: "Vazirmatn Fa", Candara, "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", Constantia, Cambria, Georgia, serif;
+  --tiles: linear-gradient(90deg, var(--accent) 0 25%, var(--turquoise) 0 50%, var(--gold) 0 62%, var(--turquoise) 0 87%, var(--accent) 0);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 37%, rgba(14, 154, 167, .14) 38% 41%, transparent 42%),
+    conic-gradient(from 45deg, rgba(31, 79, 163, .055) 0 25%, transparent 0 50%, rgba(31, 79, 163, .055) 0 75%, transparent 0);
+  background-size: 44px 44px, 44px 44px;
+}
+:root[lang="fa"][data-theme="isfahan"], :root[lang="fa"][data-theme="isfahan"] :is(button, input, select, textarea) { font-family: var(--font); }
+/* Sidebar: lapis with gold stars. */
+:root[data-theme="isfahan"] .sidebar { color: #f6efd8; border-inline-end: 4px solid var(--gold);
+  background-color: #14306b;
+  background-image: conic-gradient(from 45deg, rgba(201, 162, 39, .16) 0 12.5%, transparent 0 25%, rgba(201, 162, 39, .16) 0 37.5%,
+    transparent 0 50%, rgba(201, 162, 39, .16) 0 62.5%, transparent 0 75%, rgba(201, 162, 39, .16) 0 87.5%, transparent 0),
+    radial-gradient(circle, rgba(14, 154, 167, .35) 0 2px, transparent 3px);
+  background-size: 28px 28px, 28px 28px;
+  --line: #34509a; --muted: #b9c6e6; --text: #f6efd8; --panel: #1b3a7d; --panel-2: #213f86; --accent: #e8c547; --accent-soft: #2a4790; }
+:root[data-theme="isfahan"] .brand-title { font-family: var(--font-word); font-size: 18px; color: #f3d675; }
+:root[data-theme="isfahan"] .logo rect { fill: #0e9aa7; }
+:root[data-theme="isfahan"] .logo path:last-child { fill: #e8c547; }
+:root[data-theme="isfahan"] .theme-option[aria-pressed="true"] { background: #e8c547; color: #14306b; }
+/* Headings: gold stars beside them. */
+:root[data-theme="isfahan"] h1 { font-family: var(--font-word); font-size: 30px; color: var(--accent); }
+:root[data-theme="isfahan"] h1::before { content: "✦ "; color: var(--gold); }
+:root[data-theme="isfahan"] .page-head { padding-bottom: 14px; border-bottom: 4px solid transparent; border-image: var(--tiles) 1; }
+:root[data-theme="isfahan"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title) { color: var(--accent); letter-spacing: .1em; }
+:root[data-theme="isfahan"] .dict-dot { background: var(--gold); border-radius: 0; transform: rotate(45deg); box-shadow: 0 0 0 3px #fff5cc; }
+/* Arched tops, as in a tiled doorway. */
+:root[data-theme="isfahan"] :is(.dict-head, .settings-card) { border-radius: 40px 40px 10px 10px; border: 1px solid var(--line);
+  border-top: 0; background: var(--panel); position: relative; overflow: hidden; }
+:root[data-theme="isfahan"] :is(.dict-head, .settings-card)::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--tiles); }
+:root[data-theme="isfahan"] .dict-word { font-size: 44px; color: var(--accent); font-weight: 700; }
+:root[data-theme="isfahan"] .dict-search { border: 2px solid var(--accent); background: var(--panel); }
+:root[data-theme="isfahan"] .dict-search:focus-within { border-color: var(--turquoise); box-shadow: 0 0 0 4px rgba(14, 154, 167, .18); }
+:root[data-theme="isfahan"] .btn.primary, :root[data-theme="isfahan"] .dict-go { background: var(--accent); border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--gold); }
+:root[data-theme="isfahan"] .dict-play { background: var(--turquoise); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--gold); }
+:root[data-theme="isfahan"] .dict-chip.toggle.on, :root[data-theme="isfahan"] .dict-chip.accent { background: #d6f1f0; color: #0b5f69; }
+:root[data-theme="isfahan"] .dict-pill.ok { background: #fff5cc; color: #7a5c00; }
+:root[data-theme="isfahan"] .dict-hit-section, :root[data-theme="isfahan"] .dict-also, :root[data-theme="isfahan"] .dict-toc { border-radius: 18px; }
+:root[data-theme="isfahan"] mark.dict-hit-mark { background: #fff1b8; color: #13254d; }
+
+/* ================================================================ Bold theme
+   Brutalist: white, thick black borders, hard offset shadows, yellow and electric blue, square corners,
+   heavy capitals and monospaced labels. Light. */
+:root[data-theme="bold"] {
+  color-scheme: light;
+  --bg: #fffdf0;
+  --panel: #ffffff;
+  --panel-2: #fff8cc;
+  --line: #000000;
+  --text: #000000;
+  --muted: #3a3a3a;
+  --accent: #2b50ff;
+  --accent-soft: #ffe14d;
+  --accent-text: #ffffff;
+  --ok: #007a3d;
+  --ok-soft: #b8f5c9;
+  --warn: #7a4a00;
+  --warn-soft: #ffe14d;
+  --bad: #d10000;
+  --bad-soft: #ffd0d0;
+  --hard: 5px 5px 0 #000;
+  --shadow: var(--hard);
+  --font: "Vazirmatn Fa", "Segoe UI", Arial, sans-serif;
+  --font-word: "Vazirmatn Fa", "Arial Black", "Segoe UI Black", Impact, sans-serif;
+  --font-mono: "Vazirmatn Fa", "Cascadia Code", Consolas, monospace;
+  background-color: var(--bg);
+  background-image: linear-gradient(rgba(0, 0, 0, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, .05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+:root[lang="fa"][data-theme="bold"], :root[lang="fa"][data-theme="bold"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="bold"] body { font-weight: 500; }
+/* Everything square with black borders. */
+:root[data-theme="bold"] :is(.btn, .dict-search, .dict-search .dict-picker, .dict-chip, .dict-head, .dict-pill, .dict-hit-section, .dict-hit-row,
+  .dict-hit-count, .dict-hit-source, .dict-also, .dict-toc, .dict-toc-link, .dict-toc-top, .settings-card, .settings-row input,
+  .settings-row select, .banner, .lang-current, .lang-menu, .lang-menu li, .version, .badge, .sk, .sk-block, .theme-options,
+  .theme-option, mark.dict-hit-mark, .dict-copy, .dict-clear, .dict-toc-pos, .dict-play) { border-radius: 0; }
+:root[data-theme="bold"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-search) {
+  border: 3px solid #000; box-shadow: var(--hard); }
+:root[data-theme="bold"] .dict-search:focus-within { border-color: #000; box-shadow: 8px 8px 0 var(--accent); }
+:root[data-theme="bold"] .btn, :root[data-theme="bold"] .dict-chip, :root[data-theme="bold"] .dict-pill, :root[data-theme="bold"] .dict-copy,
+:root[data-theme="bold"] .dict-clear { border: 2px solid #000; box-shadow: 3px 3px 0 #000; transition: transform .08s, box-shadow .08s; }
+:root[data-theme="bold"] :is(.btn, .dict-chip, .dict-copy, .dict-clear):hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; border-color: #000; }
+:root[data-theme="bold"] :is(.btn, .dict-chip, .dict-copy, .dict-clear, .dict-play):active { transform: translate(3px, 3px); box-shadow: none; }
+:root[data-theme="bold"] .btn { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; }
+:root[data-theme="bold"] .btn.primary, :root[data-theme="bold"] .dict-go { background: var(--accent); color: #fff; border-color: #000; }
+:root[data-theme="bold"] .dict-chip.toggle.on, :root[data-theme="bold"] .dict-chip.accent { background: #ffe14d; color: #000; }
+:root[data-theme="bold"] .dict-chip.accent:hover { background: var(--accent); color: #fff; }
+/* Sidebar: yellow with a black edge. */
+:root[data-theme="bold"] .sidebar { background: #ffe14d; border-inline-end: 3px solid #000; --panel: #ffffff; --panel-2: #fff3a0; --muted: #000; }
+:root[data-theme="bold"] .brand-title { font-family: var(--font-word); font-size: 18px; text-transform: uppercase; }
+:root[data-theme="bold"] .logo svg { filter: drop-shadow(3px 3px 0 #000); }
+:root[data-theme="bold"] .lang-current, :root[data-theme="bold"] .theme-options { border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+:root[data-theme="bold"] .theme-option[aria-pressed="true"] { background: #000; color: #ffe14d; box-shadow: none; }
+:root[data-theme="bold"] .version { background: #000; color: #ffe14d; }
+/* Headings: heavy capitals; labels monospaced. */
+:root[data-theme="bold"] h1 { font-family: var(--font-word); font-size: 38px; text-transform: uppercase; letter-spacing: -.01em; }
+:root[data-theme="bold"] .page-head { padding-bottom: 14px; border-bottom: 3px solid #000; }
+:root[data-theme="bold"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) {
+  font-family: var(--font-mono); color: #000; letter-spacing: .02em; font-size: 13px; }
+:root[data-theme="bold"] .dict-source-head h3 { background: #000; color: #ffe14d; padding: 2px 8px; }
+:root[data-theme="bold"] .dict-dot { display: none; }
+:root[data-theme="bold"] .dict-head { background: #fff; }
+:root[data-theme="bold"] .dict-word { font-family: var(--font-word); font-size: 52px; letter-spacing: -.02em; }
+:root[data-theme="bold"] .dict-play { background: #ffe14d; color: #000; border: 3px solid #000; box-shadow: 4px 4px 0 #000; }
+:root[data-theme="bold"] .dict-hit-row:hover, :root[data-theme="bold"] .dict-hit-row.last { background: #ffe14d; box-shadow: none; }
+:root[data-theme="bold"] .dict-hit-row.last .dict-hit-head { color: #000; }
+:root[data-theme="bold"] mark.dict-hit-mark { background: #ffe14d; color: #000; }
+:root[data-theme="bold"] .dict-hit-source, :root[data-theme="bold"] .badge { font-family: var(--font-mono); background: #fff; color: #000; border: 1.5px solid #000; }
+:root[data-theme="bold"] .dict-empty-icon { border-radius: 0; background: #ffe14d; border: 3px solid #000; box-shadow: 4px 4px 0 #000; }
+:root[data-theme="bold"] .dict-empty-icon svg { stroke: #000; }
+:root[data-theme="bold"] .banner { border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+
+/* ================================================================ Traditional Iran theme
+   A Persian carpet: wool-ivory field with a faint lattice, crimson, navy and saffron, patterned borders
+   around each panel, a crimson medallion behind the word, a navy sidebar with a gold border. Light. */
+:root[data-theme="persia"] {
+  color-scheme: light;
+  --bg: #efe2c6;
+  --panel: #fcf6e9;
+  --panel-2: #f6ecd6;
+  --line: #d9c29a;
+  --text: #2a1a24;
+  --muted: #7a5a4a;
+  --accent: #9b1c2c;
+  --accent-soft: #f5dcd6;
+  --accent-text: #fcf6e9;
+  --navy: #1b2a4a;
+  --saffron: #d4a017;
+  --ok: #2f6b4f;
+  --ok-soft: #dcefe2;
+  --warn: #8a5a00;
+  --warn-soft: #f8e7bf;
+  --bad: #9b1c2c;
+  --bad-soft: #f5dcd6;
+  --shadow: 0 2px 0 rgba(27, 42, 74, .08), 0 10px 26px rgba(91, 30, 20, .10);
+  --font: "Vazirmatn Fa", Constantia, "Palatino Linotype", Georgia, serif;
+  --font-word: "Vazirmatn Fa", Constantia, "Palatino Linotype", Georgia, serif;
+  /* A carpet border: a saffron diamond chain on crimson between navy rules. */
+  --rug: linear-gradient(var(--navy) 0 3px, transparent 3px calc(100% - 3px), var(--navy) calc(100% - 3px)),
+    conic-gradient(from 45deg at 50% 50%, var(--saffron) 0 25%, transparent 0 50%, var(--saffron) 0 75%, transparent 0) 0 50% / 14px 14px,
+    var(--accent);
+  background-color: var(--bg);
+  background-image:
+    conic-gradient(from 45deg, transparent 0 25%, rgba(155, 28, 44, .07) 0 25.6%, transparent 0 75%, rgba(155, 28, 44, .07) 0 75.6%, transparent 0),
+    radial-gradient(circle, rgba(27, 42, 74, .10) 0 2px, transparent 2.5px);
+  background-size: 34px 34px, 34px 34px;
+  background-position: 0 0, 17px 17px;
+}
+:root[lang="fa"][data-theme="persia"], :root[lang="fa"][data-theme="persia"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="persia"] .sidebar { background: var(--navy); color: #f3e6c4; border-inline-end: 0; position: relative;
+  box-shadow: inset -10px 0 0 var(--accent), inset -12px 0 0 var(--saffron);
+  --line: #34466e; --muted: #c4b48c; --text: #f3e6c4; --panel: #243659; --panel-2: #2a3d63; --accent: #d4a017; --accent-soft: #3a3f52; }
+:root[data-theme="persia"][dir="rtl"] .sidebar { box-shadow: inset 10px 0 0 #9b1c2c, inset 12px 0 0 #d4a017; }
+:root[data-theme="persia"] .brand-title { font-family: var(--font-word); font-size: 19px; color: #e9c46a; }
+:root[data-theme="persia"] .logo rect { fill: #9b1c2c; }
+:root[data-theme="persia"] .logo path:last-child { fill: #d4a017; }
+:root[data-theme="persia"] .theme-option[aria-pressed="true"] { background: #9b1c2c; color: #f3e6c4; box-shadow: 0 0 0 1px #d4a017; }
+:root[data-theme="persia"] h1 { font-family: var(--font-word); font-size: 30px; color: var(--accent); }
+:root[data-theme="persia"] h1::after { content: " ❖"; color: var(--saffron); font-size: .7em; vertical-align: middle; }
+:root[data-theme="persia"] .page-head { padding-bottom: 16px; position: relative; }
+:root[data-theme="persia"] .page-head::after { content: ""; position: absolute; inset: auto 0 0; height: 12px; background: var(--rug); }
+:root[data-theme="persia"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title) { color: var(--navy); letter-spacing: .1em; }
+:root[data-theme="persia"] .dict-dot { background: var(--accent); border-radius: 0; transform: rotate(45deg); box-shadow: 0 0 0 2px var(--saffron); }
+/* Panels with a carpet border. */
+:root[data-theme="persia"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) { border: 0; border-radius: 4px;
+  position: relative; padding-top: 22px; background: var(--panel); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+:root[data-theme="persia"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc)::before { content: "";
+  position: absolute; inset: 0 0 auto; height: 12px; background: var(--rug); border-radius: 4px 4px 0 0; }
+:root[data-theme="persia"] .dict-hit-section, :root[data-theme="persia"] .dict-also { padding-top: 16px; }
+:root[data-theme="persia"] :is(.dict-hit-section, .dict-also, .dict-toc)::before { height: 7px; }
+/* The word on a crimson medallion. */
+:root[data-theme="persia"] .dict-head { background: radial-gradient(ellipse 60% 120% at 50% 50%, #b3263a 0%, #8a1626 55%, #6d0f1d 100%); }
+:root[data-theme="persia"] .dict-head :is(.dict-word, .dict-bases-label) { color: #fcf3dc; }
+:root[data-theme="persia"] .dict-word { font-size: 46px; font-weight: 700; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+:root[data-theme="persia"] .dict-head .dict-pill { background: rgba(252, 246, 233, .92); border-color: transparent; }
+:root[data-theme="persia"] .dict-head .dict-chip.accent { background: var(--saffron); color: var(--navy); }
+:root[data-theme="persia"] .dict-play { background: var(--saffron); color: var(--navy); box-shadow: 0 0 0 3px #fcf3dc; }
+:root[data-theme="persia"] .dict-head .dict-copy { background: transparent; color: #fcf3dc; border-color: rgba(252, 243, 220, .5); }
+:root[data-theme="persia"] .dict-search { border: 2px solid var(--navy); border-radius: 6px; background: var(--panel); }
+:root[data-theme="persia"] .dict-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(212, 160, 23, .3); }
+:root[data-theme="persia"] :is(.btn, .dict-go, .dict-chip, .dict-search .dict-picker) { border-radius: 6px; }
+:root[data-theme="persia"] .btn.primary, :root[data-theme="persia"] .dict-go { background: var(--accent); border-color: var(--navy); box-shadow: inset 0 -3px 0 var(--saffron); }
+:root[data-theme="persia"] .dict-chip.toggle.on { background: var(--navy); color: #f3e6c4; }
+:root[data-theme="persia"] mark.dict-hit-mark { background: #f8e3a3; color: var(--accent); }
+
+/* ================================================================ Norway theme
+   Nordic and calm: snow white, fjord blue and the flag's red, the flag's cross on the sidebar and a flag
+   stripe on each panel, light thin type, plenty of air. Light. */
+:root[data-theme="norway"] {
+  color-scheme: light;
+  --bg: #f3f6fa;
+  --panel: #ffffff;
+  --panel-2: #f6f8fb;
+  --line: #dfe5ee;
+  --text: #0d1f3c;
+  --muted: #5d6f8a;
+  --accent: #ba0c2f;
+  --accent-soft: #fbe5ea;
+  --accent-text: #ffffff;
+  --blue: #00205b;
+  --ok: #1d6b4f;
+  --ok-soft: #e0f2ea;
+  --warn: #8a5a00;
+  --warn-soft: #fbf0d6;
+  --bad: #ba0c2f;
+  --bad-soft: #fbe5ea;
+  --shadow: 0 1px 2px rgba(13, 31, 60, .05), 0 6px 20px rgba(13, 31, 60, .06);
+  --font: "Vazirmatn Fa", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", "Segoe UI Variable Display", "Segoe UI Light", "Segoe UI", system-ui, sans-serif;
+  --flag: linear-gradient(var(--accent) 0 30%, #fff 30% 40%, var(--blue) 40% 60%, #fff 60% 70%, var(--accent) 70%);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 50% 0%, #ffffff 0, transparent 60%),
+    radial-gradient(rgba(0, 32, 91, .07) 1.2px, transparent 1.6px);
+  background-size: auto, 26px 26px;
+}
+:root[lang="fa"][data-theme="norway"], :root[lang="fa"][data-theme="norway"] :is(button, input, select, textarea) { font-family: var(--font); }
+/* Sidebar: the flag on top, fjord blue below it. */
+:root[data-theme="norway"] .sidebar { color: #fff; border-inline-end: 0;
+  background:
+    linear-gradient(transparent 30px, #fff 30px 38px, #00205b 38px 50px, #fff 50px 58px, transparent 58px) 0 0 / 100% 88px no-repeat,
+    linear-gradient(90deg, transparent 60px, #fff 60px 68px, #00205b 68px 80px, #fff 80px 88px, transparent 88px) 0 0 / 100% 88px no-repeat,
+    linear-gradient(#ba0c2f, #ba0c2f) 0 0 / 100% 88px no-repeat,
+    #0b2a63;
+  --line: rgba(255, 255, 255, .22); --muted: #c3d0ea; --text: #ffffff; --panel: #12367a; --panel-2: #163d86; --accent: #ffffff; --accent-soft: #1d4796; }
+:root[data-theme="norway"][dir="rtl"] .sidebar {
+  background:
+    linear-gradient(transparent 30px, #fff 30px 38px, #00205b 38px 50px, #fff 50px 58px, transparent 58px) 0 0 / 100% 88px no-repeat,
+    linear-gradient(270deg, transparent 60px, #fff 60px 68px, #00205b 68px 80px, #fff 80px 88px, transparent 88px) 0 0 / 100% 88px no-repeat,
+    linear-gradient(#ba0c2f, #ba0c2f) 0 0 / 100% 88px no-repeat,
+    #0b2a63; }
+:root[data-theme="norway"] .brand { padding-top: 76px; }
+:root[data-theme="norway"] .brand-title { font-family: var(--font-word); font-weight: 600; font-size: 17px; }
+:root[data-theme="norway"] .version { background: #fff; color: #ba0c2f; }
+:root[data-theme="norway"] .logo rect { fill: #00205b; }
+:root[data-theme="norway"] .logo path:last-child { fill: #ba0c2f; }
+:root[data-theme="norway"] .logo svg { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .25)); }
+:root[data-theme="norway"] .lang-current, :root[data-theme="norway"] .theme-options { background: rgba(255, 255, 255, .12); }
+:root[data-theme="norway"] .lang-menu { --panel: #ffffff; --panel-2: #f6f8fb; --text: #0d1f3c; --accent: #ba0c2f; --accent-soft: #fbe5ea; --line: #dfe5ee; }
+:root[data-theme="norway"] .theme-option[aria-pressed="true"] { background: #fff; color: #ba0c2f; }
+:root[data-theme="norway"] .folder code { color: #fff; }
+/* Thin, airy headings; a flag stripe over each panel. */
+:root[data-theme="norway"] h1 { font-family: var(--font-word); font-weight: 300; font-size: 34px; color: var(--blue); letter-spacing: -.01em; }
+:root[data-theme="norway"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title) { color: var(--blue); letter-spacing: .14em; font-weight: 600; }
+:root[data-theme="norway"] .dict-dot { background: var(--accent); box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--blue); }
+:root[data-theme="norway"] :is(.dict-head, .settings-card) { border-radius: 10px; border: 1px solid var(--line); overflow: hidden; position: relative; padding-top: 28px; }
+:root[data-theme="norway"] :is(.dict-head, .settings-card)::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; background: var(--flag); }
+:root[data-theme="norway"] .dict-head { background: var(--panel); }
+:root[data-theme="norway"] .dict-word { font-family: var(--font-word); font-weight: 300; font-size: 50px; color: var(--blue); letter-spacing: -.02em; }
+:root[data-theme="norway"] .dict-play { background: var(--blue); box-shadow: 0 6px 16px rgba(0, 32, 91, .3); }
+:root[data-theme="norway"] .dict-search { border-radius: 10px; border: 1.5px solid var(--line); }
+:root[data-theme="norway"] .dict-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(0, 32, 91, .1); }
+:root[data-theme="norway"] :is(.btn, .dict-go, .dict-chip, .dict-search .dict-picker, .dict-hit-section, .dict-also, .dict-toc) { border-radius: 8px; }
+:root[data-theme="norway"] .btn.primary, :root[data-theme="norway"] .dict-go { background: var(--blue); border-color: var(--blue); }
+:root[data-theme="norway"] .dict-chip.toggle.on, :root[data-theme="norway"] .dict-chip.accent { background: #e6ecf6; color: var(--blue); }
+:root[data-theme="norway"] .dict-hit-row:hover { background: #eef2f8; }
+:root[data-theme="norway"] mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); }

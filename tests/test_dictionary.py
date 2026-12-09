@@ -190,6 +190,18 @@ class CardTest(Base):
         persian = self.app.dictionary('bok', dictionary='lexin:persian')['sources']
         self.assertEqual([s['translation'] for s in persian], ['persian'])
 
+    def test_lexin_entry_waiting_to_be_indexed_is_found(self):
+        copy = Path(self.temp.name) / 'Queued'
+        copy.mkdir()
+        shutil.copy(self.english, copy / 'English.sqlite3')
+        with sqlite3.connect(copy / 'English.sqlite3') as db:  # The copy only, never a real database.
+            number = db.execute("SELECT id FROM search_refs WHERE ref = ?", ('e:' + 'a' * 64,)).fetchone()[0]
+            db.execute('DELETE FROM search_docs WHERE rowid = ?', (number * store.ROWS,))
+            db.execute('INSERT INTO search_queue VALUES (?)', ('e:' + 'a' * 64,))
+        db.close()
+        cards = store.saved_cards(copy / 'English.sqlite3', 'bok')
+        self.assertEqual(sorted(c['translation'] for c in cards if c['source'] == 'lexin'), ['english', 'persian'])
+
     def test_lexin_form_shows_its_base_word(self):
         html = self.app.dictionary('boka', dictionary='lexin:english')['sources'][0]['html']
         self.assertIn('<div class="lexin-form-note">boka → <b>bok</b></div>', html)

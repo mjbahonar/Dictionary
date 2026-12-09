@@ -7,6 +7,7 @@ files (rollback journal), and a long read would make it wait. Nothing here write
 goes online. A database without a search index (search_docs ...) is searched by headword only.
 """
 from contextlib import contextmanager
+from functools import lru_cache
 import json
 import re
 import sqlite3
@@ -275,7 +276,18 @@ def search(paths, query, limit=50, sources=None):
 # ------------------------------------------------------------------------------------------ cards
 def restyled(source, key, content, documents):
     """A saved card in today's design, rebuilt from its saved pages (never saved); the card as saved when it
-    cannot be rebuilt."""
+    cannot be rebuilt. Kept in memory: rebuilding a rich card takes a few tenths of a second."""
+    if isinstance(documents, str):
+        return _restyled(source, key, content, documents)
+    return _restyle(source, key, content, documents)
+
+
+@lru_cache(maxsize=96)
+def _restyled(source, key, content, documents):
+    return _restyle(source, key, content, documents)
+
+
+def _restyle(source, key, content, documents):
     try:
         pages = json.loads(documents) if isinstance(documents, str) else documents
         return restyle_card(source, key, content, pages) or content
@@ -340,16 +352,46 @@ def _one_per_meaning(rows):
     return sorted(chosen.values(), key=lambda e: (normalize_headword(e['headword']), e['id']))
 
 
-def lexin_answer(db, word, variant):
-    """A Lexin card from the saved entries: the word's own entries, then those of the words it is a form
-    of, each meaning once (dictionary_cache.offline_answer, without restoring any file)."""
+LEXIN_COLUMNS = 'e.id, e.variant, e.headword, e.html, e.saved_at'
+
+
+def lexin_entries(db, word, indexed):
+    """(own, bases): the Lexin entries [(id, variant, headword, html, saved_at)] whose headword is the word,
+    and those of the words it is a form of. entries has no index on headword_key (and this app never makes
+    one), so with a search index the word's entries are found through it (milliseconds, not a scan of the
+    whole table), plus any entries still waiting to be indexed."""
     key = normalize_headword(word)
-    own = _one_per_meaning(db.execute(
-        'SELECT id, headword, html FROM entries WHERE headword_key = ? AND variant = ? ORDER BY saved_at DESC',
-        (key, variant)).fetchall())
-    bases = _one_per_meaning(db.execute(
-        'SELECT e.id, e.headword, e.html FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
-        'WHERE f.form = ? AND e.variant = ? AND e.headword_key != ? ORDER BY e.saved_at DESC', (key, variant, key)).fetchall())
+    if indexed:
+        ids = {ref[2:] for ref, in db.execute(
+            "SELECT r.ref FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? WHERE search_docs MATCH ? "
+            "AND d.kind = 'main' AND r.ref LIKE 'e:%' LIMIT 500", (ROWS, 'text : ' + _phrase(words(word))))}
+        try:
+            ids.update(ref[2:] for ref, in db.execute("SELECT ref FROM search_queue WHERE ref LIKE 'e:%' LIMIT 5000"))
+        except sqlite3.Error:
+            pass
+        own = []
+        ids = sorted(ids)
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            own += db.execute(f'SELECT {LEXIN_COLUMNS} FROM entries e WHERE e.id IN ({",".join("?" * len(chunk))}) '
+                              'AND e.headword_key = ?', (*chunk, key)).fetchall()
+    else:
+        own = db.execute(f'SELECT {LEXIN_COLUMNS} FROM entries e WHERE e.headword_key = ?', (key,)).fetchall()
+    bases = db.execute(f'SELECT {LEXIN_COLUMNS} FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
+                       'WHERE f.form = ? AND e.headword_key != ?', (key, key)).fetchall()
+    newest = lambda rows: sorted(rows, key=lambda r: r[4] or '', reverse=True)
+    return newest(own), newest(bases)
+
+
+def lexin_answer(db, word, variant, entries=None):
+    """A Lexin card from the saved entries: the word's own entries, then those of the words it is a form
+    of, each meaning once (dictionary_cache.offline_answer, without restoring any file). entries: (own,
+    bases) from lexin_entries; read here (a scan) when not given."""
+    key = normalize_headword(word)
+    if entries is None:
+        entries = lexin_entries(db, word, False)
+    own = _one_per_meaning([(r[0], r[2], r[3]) for r in entries[0] if r[1] == variant])
+    bases = _one_per_meaning([(r[0], r[2], r[3]) for r in entries[1] if r[1] == variant])
     shown, parts = '', []
     for entry in own + bases:
         html = lexin.clean_entry(entry['html'])
@@ -374,7 +416,8 @@ def saved_cards(path, word, wanted=None):
     found = []
     with read_only(path) as db:
         keys = {}
-        if has_index(db):
+        indexed = has_index(db)
+        if indexed:
             for ref, source, head in db.execute(
                     "SELECT r.ref, r.source, d.head FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? "
                     "WHERE search_docs MATCH ? AND d.kind = 'main' LIMIT 300", (ROWS, 'text : ' + _phrase(tokens))):
@@ -399,15 +442,17 @@ def saved_cards(path, word, wanted=None):
                 f"({','.join('?' * len(refs))}) AND content != '' ORDER BY saved_at DESC", refs).fetchall()
         lexin_cards = []
         try:
-            variants = [v for v, in db.execute('SELECT DISTINCT variant FROM entries')]
-            sound = db.execute("SELECT r.sound FROM entries e JOIN result_entries x ON x.entry_id = e.id "
-                               "JOIN results r ON r.key = x.key WHERE e.headword_key = ? AND r.sound != '' LIMIT 1",
-                               (normalize_headword(word),)).fetchone()
+            entries = lexin_entries(db, word, indexed)
+            variants = {r[1] for rows in entries for r in rows}
+            own_ids = [r[0] for r in entries[0]][:200]
+            sound = db.execute(
+                f"SELECT r.sound FROM result_entries x JOIN results r ON r.key = x.key WHERE x.entry_id IN "
+                f"({','.join('?' * len(own_ids))}) AND r.sound != '' LIMIT 1", own_ids).fetchone() if own_ids else None
             for variant in sorted(variants, key=lambda v: (v.count('-'), v)):  # English (no suffix) first.
                 translation = lexin.translation(variant)
                 if not _wants(wanted, 'lexin', translation):
                     continue
-                html = lexin_answer(db, word, variant)
+                html = lexin_answer(db, word, variant, entries)
                 if html:
                     lexin_cards.append({'source': 'lexin', 'translation': translation, 'html': html,
                                         'sound': _sound(sound[0]) if sound else '', 'saved_at': ''})
