@@ -8,13 +8,15 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import sqlite3
 from urllib.parse import parse_qs, unquote
 import webbrowser
 
-from dictionary import __version__, i18n, store
-from dictionary.cards.restyle import ENGLISH, SOURCE_SPECS
+from dictionary import __version__, i18n, settings as settings_file, store
+from dictionary.cards.lexin import LEXIN_TRANSLATIONS
+from dictionary.cards.restyle import SOURCE_SPECS
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).with_name('static')
@@ -22,6 +24,12 @@ STATIC_FILES = {'index.html': 'text/html', 'app.css': 'text/css', 'app.js': 'tex
 FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
+
+
+def static_version():
+    """A short hash of the page's script and style."""
+    import hashlib
+    return hashlib.sha256(b''.join((STATIC / n).read_bytes() for n in ('app.js', 'app.css'))).hexdigest()[:10]
 
 
 def lookup_text(text):
@@ -35,18 +43,32 @@ def lookup_text(text):
 
 
 def search_sources(dictionary):
-    """The page's dictionary choice as a list of sources: None for every (English) dictionary."""
+    """The page's dictionary choice ('all', 'lexin:all', 'lexin:persian', 'oxford' ...) as a source filter
+    [(source, language code or None)]: None for every dictionary."""
     choice = str(dictionary or 'all')
     if choice == 'all':
         return None
-    if choice not in ENGLISH:
+    name, _, translation = choice.partition(':')
+    if not re.fullmatch(r'[a-z_]{1,40}', name) or (translation and translation != 'all' and translation not in LEXIN_TRANSLATIONS):
         raise ValueError('Unknown dictionary')
-    return [choice]
+    if name == 'lexin' and translation and translation != 'all':
+        return [('lexin', LEXIN_TRANSLATIONS[translation])]
+    return [(name, None)]
+
+
+def choice_order(choice):
+    """Dictionaries in the source app's order; Lexin's languages English, Persian, Ukrainian; others last."""
+    names = list(SOURCE_SPECS)
+    languages = list(LEXIN_TRANSLATIONS)
+    return (names.index(choice[0]) if choice[0] in names else len(names), choice[0],
+            languages.index(choice[1]) if choice[1] in languages else len(languages), choice[1])
 
 
 class DictionaryApp:
-    def __init__(self, settings):
+    def __init__(self, settings, settings_path=None):
         self.settings = settings
+        self.settings_path = Path(settings_path) if settings_path else None
+        self._dictionaries = {}  # Database path -> (file stamp, dictionaries saved in it).
         self.token = secrets.token_urlsafe(24)
 
     # Databases ------------------------------------------------------------------------------------
@@ -67,37 +89,44 @@ class DictionaryApp:
     def audio_dir(self, path):
         return store.audio_dir(self.settings.audio, path)
 
+    def has_sound(self, path, name):
+        """Whether a recording can be played: in the database's audio folder."""
+        return bool(name) and name == Path(name).name and (self.audio_dir(path) / name).is_file()
+
     def css(self):
         return CARD_CSS.read_text(encoding='utf-8') if CARD_CSS.is_file() else ''
 
     # Answers --------------------------------------------------------------------------------------
     def state(self, language):
         return {'strings': i18n.strings(language), 'languages': i18n.languages(), 'app_version': __version__,
-                'databases_folder': str(self.settings.databases), 'audio_folder': str(self.settings.audio)}
+                'databases_folder': str(self.settings.databases), 'audio_folder': str(self.settings.audio),
+                'settings': self.settings_state()}
 
     def dictionary(self, word, dictionary=None, names=None):
         """One card per dictionary (the newest saved in a chosen database) and the headword's recording."""
         text = ' '.join(str(word).split())
         if not text or len(text) > 200:
             raise ValueError('Type a word to look up')
-        sources = search_sources(dictionary)
+        wanted = search_sources(dictionary)
         lookup = lookup_text(text)
         result = {'word': text, 'lookup': lookup, 'sources': [], 'suggestions': [], 'audio': '', 'audio_db': ''}
         chosen = self.chosen(names)
-        best = {}
+        best = {}  # One card per dictionary (each Lexin language apart): the newest saved in a chosen database.
         for order, path in enumerate(chosen):
-            for card in store.saved_cards(path, lookup, sources):
+            for card in store.saved_cards(path, lookup, wanted):
+                ident = (card['source'], card['translation'])
                 rank = (card['saved_at'], -order)
-                if card['source'] not in best or rank > best[card['source']][0]:
-                    best[card['source']] = (rank, card, path)
+                if ident not in best or rank > best[ident][0]:
+                    best[ident] = (rank, card, path)
         for _, card, path in sorted(best.values(), key=lambda item: -item[0][1]):  # In database order.
-            spec = SOURCE_SPECS[card['source']]
-            result['sources'].append({'name': card['source'], 'title': spec.title, 'rtl': spec.rtl, 'status': 'ok',
-                                      'html': card['html'], 'message': '', 'cached': True, 'offline': False,
-                                      'translation': '', 'db': path.stem})
-            if not result['audio'] and card['sound'] and (self.audio_dir(path) / card['sound']).is_file():
+            spec = SOURCE_SPECS.get(card['source'])
+            result['sources'].append({'name': card['source'], 'title': spec.title if spec else card['source'],
+                                      'rtl': bool(spec and spec.rtl), 'status': 'ok', 'html': card['html'],
+                                      'message': '', 'cached': True, 'offline': False,
+                                      'translation': card['translation'], 'db': path.stem})
+            if not result['audio'] and card['sound'] and self.has_sound(path, card['sound']):
                 result['audio'], result['audio_db'] = card['sound'], path.stem
-        if not result['audio']:
+        if not result['audio']:  # The headword recording saved in a chosen database's audio folder.
             for path in chosen:
                 sound = store.find_sound(self.audio_dir(path), lookup, self.settings.english_accent)
                 if sound:
@@ -107,12 +136,54 @@ class DictionaryApp:
         return result
 
     def choices(self, names=None):
-        """The dictionary picker: the English dictionaries saved in the chosen databases."""
+        """The dictionary picker: every dictionary saved in the chosen databases, Lexin once per language."""
         saved = set()
         for path in self.chosen(names):
-            saved.update(store.dictionaries(path))
-        return [{'id': s, 'source': s, 'translation': '', 'enabled': False, 'saved': True, 'online': False}
-                for s in ENGLISH if s in saved]
+            stamp = (str(path), path.stat().st_mtime)  # Read again only when the file changed.
+            if self._dictionaries.get(str(path), (None,))[0] != stamp:
+                self._dictionaries[str(path)] = (stamp, store.dictionaries(path))
+            saved.update(self._dictionaries[str(path)][1])
+        return [{'id': f'lexin:{translation}' if source == 'lexin' else source, 'source': source,
+                 'translation': translation, 'saved': True} for source, translation in sorted(saved, key=choice_order)]
+
+    def settings_state(self):
+        return {'databases': str(self.settings.databases), 'audio': str(self.settings.audio),
+                'english_accent': self.settings.english_accent, 'file': str(self.settings_path or ''),
+                'found': [p.name for p in self.databases()]}
+
+    def save_settings(self, values):
+        """Check and save the folders (settings.toml) and use them from now on."""
+        databases = Path(str(values.get('databases') or '').strip()).expanduser()
+        audio = Path(str(values.get('audio') or '').strip()).expanduser()
+        if not databases.is_absolute() or not databases.is_dir():
+            raise ValueError(f'Not a folder: {databases}')
+        if not audio.is_absolute() or not audio.is_dir():
+            raise ValueError(f'Not a folder: {audio}')
+        accent = values.get('english_accent', 'us')
+        if accent not in ('us', 'uk'):
+            raise ValueError('english_accent must be us or uk')
+        if self.settings_path is None:
+            raise ValueError('No settings file')
+        on_file = settings_file.load(self.settings_path)  # Its port and open_browser, not a --port given at start.
+        settings_file.save(self.settings_path, settings_file.Settings(
+            databases=databases, audio=audio, english_accent=accent, port=on_file.port, open_browser=on_file.open_browser))
+        self.settings = settings_file.Settings(databases=databases, audio=audio, english_accent=accent,
+                                               port=self.settings.port, open_browser=self.settings.open_browser)
+        return self.settings_state()
+
+    def browse(self, current=''):
+        """A native "Choose a folder" dialog on this computer; the chosen folder or None."""
+        import tkinter as tk
+        from tkinter import filedialog
+        start = Path(current) if current and Path(current).is_dir() else Path.home()
+        root = tk.Tk()
+        try:
+            root.withdraw()
+            root.attributes('-topmost', True)
+            chosen = filedialog.askdirectory(parent=root, initialdir=str(start), mustexist=True)
+        finally:
+            root.destroy()
+        return str(Path(chosen)) if chosen else None
 
     def search(self, query, names=None, dictionary=None):
         query = str(query or '').strip()[:200]
@@ -129,7 +200,7 @@ class DictionaryApp:
             return None
         found['css'] = self.css()
         found['db'] = name
-        if found['audio'] and not (self.audio_dir(path) / found['audio']).is_file():
+        if found['audio'] and not self.has_sound(path, found['audio']):
             found['audio'] = ''
         if not found['audio']:
             found['audio'] = store.find_sound(self.audio_dir(path), found.get('word', ''), self.settings.english_accent)
@@ -145,7 +216,8 @@ class DictionaryApp:
         path = folder / name
         if path.is_file() and path.resolve().parent == folder.resolve():
             return path.read_bytes(), kind
-        return None
+        data = store.saved_media(self.database(database), name)  # Kept in the database itself (Lexin tables).
+        return (data, kind) if data else None
 
 
 def make_handler(app, port_holder):
@@ -199,7 +271,10 @@ def make_handler(app, port_holder):
                 name = 'index.html' if route == '/' else route[len('/static/'):]
                 if name not in STATIC_FILES:
                     return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
-                return self._send(HTTPStatus.OK, (STATIC / name).read_bytes(), STATIC_FILES[name])
+                data = (STATIC / name).read_bytes()
+                if name == 'index.html':  # A new script or style is fetched again, not taken from the cache.
+                    data = data.replace(b'{version}', static_version().encode())
+                return self._send(HTTPStatus.OK, data, STATIC_FILES[name])
             if not self._authorized():
                 return self._send(HTTPStatus.FORBIDDEN, {'error': 'Missing or wrong session token'})
             try:
@@ -209,6 +284,8 @@ def make_handler(app, port_holder):
                     names = params.get('dbs')
                     return self._send(HTTPStatus.OK, app.search(
                         params.get('q', ''), None if names is None else [n for n in names.split('|') if n], params.get('dict')))
+                if route == '/api/settings':
+                    return self._send(HTTPStatus.OK, app.settings_state())
                 if route == '/api/search/status':
                     return self._send(HTTPStatus.OK, {'status': store.status(app.databases())})
                 if route == '/api/search/card':
@@ -233,6 +310,10 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, app.dictionary(str(body.get('word') or ''), body.get('dictionary'), names))
                 if self.path == '/api/dictionary/choices':
                     return self._send(HTTPStatus.OK, {'choices': app.choices(names)})
+                if self.path == '/api/settings':
+                    return self._send(HTTPStatus.OK, app.save_settings(body))
+                if self.path == '/api/browse':
+                    return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''))})
             except (OSError, ValueError, sqlite3.Error) as exc:
                 return self._send(HTTPStatus.BAD_REQUEST, {'error': str(exc)})
             return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
@@ -240,8 +321,8 @@ def make_handler(app, port_holder):
     return Handler
 
 
-def create_server(settings, port=None):
-    app = DictionaryApp(settings)
+def create_server(settings, port=None, settings_path=None):
+    app = DictionaryApp(settings, settings_path)
     port = settings.port if port is None else port
     holder = {'port': port}
     server = ThreadingHTTPServer(('127.0.0.1', port), make_handler(app, holder))
@@ -250,8 +331,8 @@ def create_server(settings, port=None):
     return server, app
 
 
-def serve(settings, open_browser=None):
-    server, app = create_server(settings)
+def serve(settings, open_browser=None, settings_path=None):
+    server, app = create_server(settings, settings_path=settings_path)
     url = f'http://127.0.0.1:{server.server_address[1]}/#token={app.token}'
     print(f'Dictionary: {url}\nDatabases: {settings.databases}\nKeep this window open while you use the '
           'dictionary. Press Ctrl+C here to close it.', flush=True)

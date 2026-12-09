@@ -12,8 +12,8 @@ from dictionary import store
 from dictionary.cards.restyle import restyle_card
 from dictionary.cards.text import audio_filename
 from dictionary.server import DictionaryApp, create_server
-from dictionary.settings import Settings, load
-from tests.fixtures import OXFORD_PAGE, standard_folder
+from dictionary.settings import Settings, load, save
+from tests.fixtures import OXFORD_PAGE, TABLE_SOUND, standard_folder
 
 
 def digest(folder):
@@ -48,6 +48,9 @@ class ReadOnlyTest(Base):
         self.app.search('کتاب')
         self.app.dictionary('book')
         self.app.dictionary('ran')
+        self.app.dictionary('boka')
+        self.app.card('English', 'e:' + 'a' * 64)
+        self.app.media(TABLE_SOUND, 'English')
         self.app.choices()
         self.app.card('English', 'r:' + json.dumps([1, 'oxford', 'book', {}]))
         store.status(self.app.databases())
@@ -91,30 +94,33 @@ class SearchTest(Base):
         self.assertEqual([store._plain(r['head']) for r in self.rows(store.search([self.english], 'note'), 'head')],
                          ['notebook'])
 
-    def test_english_only(self):
-        result = store.search([self.english], 'bok')  # Only Lexin has it.
-        self.assertEqual(result['sections'], [])
-        self.assertNotIn('lexin', {r['source'] for s in store.search([self.english], 'book')['sections'] for r in s['rows']})
+    def test_lexin_in_each_language(self):
+        rows = self.rows(store.search([self.english], 'bok'), 'head')
+        self.assertEqual(sorted((r['source'], r['language']) for r in rows), [('lexin', 'en'), ('lexin', 'fa')])
+        result = self.app.search('bok', dictionary='lexin:persian')
+        self.assertEqual([(r['source'], r['language']) for s in result['sections'] for r in s['rows']], [('lexin', 'fa')])
+        self.assertEqual(len(self.rows(self.app.search('bok', dictionary='lexin:all'), 'head')), 2)
 
     def test_persian_meaning_finds_english_word(self):
         result = store.search([self.english], 'كتاب')  # Arabic kaf: the same as Persian ک.
         main = self.rows(result, 'main')
-        self.assertEqual([store._plain(r['head']) for r in main], ['book'])
+        self.assertEqual(sorted(store._plain(r['head']) for r in main), ['bok', 'book'])
         self.assertIn(store.MARK_START, main[0]['meaning'])
         examples = self.rows(result, 'example')
         self.assertEqual(store._plain(examples[0]['text']), 'a good book')
 
     def test_dictionary_filter(self):
-        result = store.search([self.english], 'book', sources=['oxford'])
+        result = store.search([self.english], 'book', sources=[('oxford', None)])
         self.assertEqual({r['source'] for s in result['sections'] for r in s['rows']}, {'oxford'})
         with self.assertRaises(ValueError):
-            self.app.search('book', dictionary='lexin')
+            self.app.search('book', dictionary='lexin:klingon')
 
     def test_without_index_searches_headwords(self):
         result = store.search([self.english, self.old], 'book')
         self.assertEqual(result['headword_only'], ['Old'])
         old = [r for r in self.rows(result, 'head') if r['db'] == 'Old']
         self.assertEqual(sorted(store._plain(r['head']) for r in old), ['book', 'bookshelf'])
+        self.assertEqual(store.search([self.old], 'bok')['sections'], [])
         self.assertEqual(store.search([self.old], 'کتاب')['sections'], [])  # Meanings need the index.
 
     def test_database_choice(self):
@@ -162,10 +168,26 @@ class CardTest(Base):
         card = self.app.card(hit['db'], hit['ref'])
         self.assertEqual(card['word'], 'notebook')
         self.assertEqual(card['audio'], audio_filename('notebook', 'google_tts', 'en'))
-        self.assertIsNone(self.app.card('English', 'e:1'))  # Lexin entries are not shown.
+        self.assertIsNone(self.app.card('English', 'e:1'))
 
-    def test_choices(self):
-        self.assertEqual([c['id'] for c in self.app.choices()], ['fastdic', 'cambridge', 'oxford'])
+    def test_lexin_cards_one_per_language(self):
+        result = self.app.dictionary('bok')
+        self.assertEqual([(s['name'], s['translation']) for s in result['sources']], [('lexin', 'english'), ('lexin', 'persian')])
+        self.assertIn('<b>book</b>', result['sources'][0]['html'])
+        persian = self.app.dictionary('bok', dictionary='lexin:persian')['sources']
+        self.assertEqual([s['translation'] for s in persian], ['persian'])
+
+    def test_lexin_form_shows_its_base_word(self):
+        html = self.app.dictionary('boka', dictionary='lexin:english')['sources'][0]['html']
+        self.assertIn('<div class="lexin-form-note">boka → <b>bok</b></div>', html)
+
+    def test_lexin_search_hit_card(self):
+        card = self.app.card('English', 'e:' + 'b' * 64)
+        self.assertEqual((card['source'], card['translation'], card['word']), ('lexin', 'persian', 'bok'))
+
+    def test_choices_come_from_the_databases(self):
+        self.assertEqual([c['id'] for c in self.app.choices()],
+                         ['lexin:english', 'lexin:persian', 'fastdic', 'cambridge', 'oxford'])
         self.assertEqual([c['id'] for c in self.app.choices(['Old'])], ['fastdic', 'cambridge'])
 
 
@@ -188,6 +210,10 @@ class SoundTest(Base):
         self.assertIsNone(self.app.media('settings.toml', 'English'))
         with self.assertRaises(ValueError):
             self.app.media(name, '../Cache/English')
+
+    def test_table_sound_kept_in_the_database(self):
+        self.assertEqual(self.app.media(TABLE_SOUND, 'English'), (b'ID3table', 'audio/mpeg'))
+        self.assertFalse((self.audio / 'English' / TABLE_SOUND).exists())  # Served, not written out.
 
 
 class ServerTest(Base):
@@ -235,6 +261,22 @@ class SettingsTest(unittest.TestCase):
             settings = load(path)
             self.assertEqual(settings.databases, (Path(folder) / 'Cache').resolve())
             self.assertEqual(settings.english_accent, 'uk')
+
+    def test_saved_from_the_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache, audio = standard_folder(folder)
+            path = Path(folder) / 'settings.toml'
+            app = DictionaryApp(Settings(databases=Path(folder), audio=Path(folder), port=8765), path)  # --port 8765
+            self.assertEqual(app.databases(), [])
+            state = app.save_settings({'databases': str(cache), 'audio': str(audio), 'english_accent': 'uk'})
+            self.assertEqual(state['found'], ['English.sqlite3', 'Old.sqlite3'])
+            self.assertEqual(load(path).databases, cache)
+            self.assertEqual(load(path).english_accent, 'uk')
+            self.assertEqual(load(path).port, 0)  # A port given at start is not saved.
+            with self.assertRaises(ValueError):
+                app.save_settings({'databases': str(Path(folder) / 'missing'), 'audio': str(audio)})
+            save(path, load(path))
+            self.assertEqual(load(path).databases, app.settings.databases)
 
 
 if __name__ == '__main__':

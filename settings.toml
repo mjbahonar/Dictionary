@@ -1,4 +1,4 @@
-# Dictionary settings. Relative paths start from this file's folder.
+# Dictionary settings (also changed on the page: Settings). Relative paths start from this file's folder.
 
 # Folder of the dictionary databases: every *.sqlite3 in it is read (never written);
 # *.before-* backups are skipped.

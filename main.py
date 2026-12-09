@@ -21,11 +21,9 @@ def main(argv=None):
     settings = settings_module.load(args.settings)
     if args.port is not None:
         settings = settings_module.Settings(**{**settings.__dict__, 'port': args.port})
-    if not settings.databases.is_dir():
-        print(f'The databases folder does not exist: {settings.databases}\nSet "databases" in {args.settings}.',
-              file=sys.stderr)
-        return 1
-    return serve(settings, open_browser=False if args.no_browser else None)
+    if not settings.databases.is_dir():  # Still starts: the folders can be chosen on the page (Settings).
+        print(f'The databases folder does not exist: {settings.databases}', file=sys.stderr)
+    return serve(settings, open_browser=False if args.no_browser else None, settings_path=args.settings)
 
 
 if __name__ == '__main__':

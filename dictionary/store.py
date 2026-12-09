@@ -1,11 +1,10 @@
 """Read-only access to the source app's dictionary databases (search, saved cards, recordings).
 
-Search and card logic come from the source app's app/search_index.py, limited to the English
-dictionaries. Every database is opened with ``?mode=ro`` and ``PRAGMA query_only``, in autocommit mode
-(no transaction is ever held open), and closed again before the function returns: the source app keeps
-writing to these files (rollback journal), and a long read would make it wait. Nothing here writes,
-builds an index or goes online. A database without a search index (search_docs ...) is searched by
-headword only.
+Search and card logic come from the source app's app/search_index.py and app/dictionary_cache.py. Every
+database is opened with ``?mode=ro`` and ``PRAGMA query_only``, in autocommit mode (no transaction is
+ever held open), and closed again before the function returns: the source app keeps writing to these
+files (rollback journal), and a long read would make it wait. Nothing here writes, builds an index or
+goes online. A database without a search index (search_docs ...) is searched by headword only.
 """
 from contextlib import contextmanager
 import json
@@ -14,13 +13,15 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 
-from dictionary.cards.restyle import ENGLISH, restyle_card
-from dictionary.cards.text import audio_filename
+from dictionary.cards import lexin
+from dictionary.cards.restyle import SOURCE_SPECS, restyle_card
+from dictionary.cards.text import audio_filename, normalize_headword
 
 ROWS = 4096  # Rows one indexed document may have: its rowids are doc id * ROWS ... (search_index.ROWS).
 SECTIONS = ('head', 'main', 'meaning', 'phrase', 'example')  # Shown in this order.
 MARK_START, MARK_END = '\x02', '\x03'  # Around a match in a returned text.
 TIMEOUT = 5  # Seconds to wait for the source app to finish a write.
+PERSIAN_SOURCES = ('fastdic', 'faraazin', 'b_amooz')  # Their meanings are Persian (search_refs.language 'fa').
 
 
 # ------------------------------------------------------------------------------------- connection
@@ -85,21 +86,26 @@ def has_index(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'search_docs'").fetchone() is not None
 
 
-def _english(sources):
-    """The dictionaries to show: the English ones, or those of them in sources (None: all)."""
-    return [s for s in ENGLISH if sources is None or s in sources]
+def _wants(wanted, source, translation=''):
+    """wanted: None (every dictionary) or [(source, language code or None)]."""
+    language = lexin.LEXIN_TRANSLATIONS.get(translation, translation)
+    return wanted is None or (source, None) in wanted or (source, language) in wanted
 
 
 # ----------------------------------------------------------------------------------------- search
 def word_forms(db, token):
-    """Other forms of a word that the saved pages list (ran -> run, runs ...): source_forms."""
+    """Other forms of a word saved in this database: Lexin's inflection index and the forms Fastdic and
+    Oxford pages list (search_index.word_forms)."""
     forms = set()
-    try:
-        keys = [k for k, in db.execute('SELECT key FROM source_forms WHERE form = ? LIMIT 10', (token,))]
-        for key in keys[:5]:
-            forms.update(f for f, in db.execute('SELECT form FROM source_forms WHERE key = ? LIMIT 40', (key,)))
-    except sqlite3.Error:
-        pass
+    for first, second in (('SELECT entry_id FROM entry_forms WHERE form = ? LIMIT 5',
+                           'SELECT form FROM entry_forms WHERE entry_id = ? LIMIT 40'),
+                          ('SELECT key FROM source_forms WHERE form = ? LIMIT 10',
+                           'SELECT form FROM source_forms WHERE key = ? LIMIT 40')):
+        try:
+            for ident in [i for i, in db.execute(first, (token,))][:5]:
+                forms.update(f for f, in db.execute(second, (ident,)))
+        except sqlite3.Error:
+            pass
     found = set()
     for form in forms:
         found.update(w for w in words(form) if w)
@@ -152,47 +158,67 @@ def _mark(text, tokens):
     return pattern.sub(lambda m: MARK_START + m.group(0) + MARK_END, text)
 
 
+def _like(text):
+    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+
+
 def _headword_rows(db, tokens, sources, limit):
-    """Search without an index: saved results whose word is the searched words or starts with them."""
+    """Search without an index: saved results (and Lexin entries) whose word is the searched words or
+    starts with them."""
     wanted = ' '.join(tokens)
     found = []
-    marks = ','.join('?' * len(sources))
-    for key, source, word in db.execute(
-            f"SELECT key, source, word FROM results WHERE source IN ({marks}) AND content != '' "
-            "AND (word = ? COLLATE NOCASE OR word LIKE ? ESCAPE '\\') LIMIT ?",
-            (*sources, wanted, wanted.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%', limit * 4)):
+
+    def add(ref, source, language, word):
+        if not _wants(sources, source, language):
+            return
         exact = ' '.join(words(word)) == wanted
-        found.append({'ref': 'r:' + key, 'source': source, 'language': 'fa' if source in ('fastdic', 'faraazin', 'b_amooz') else '',
-                      'head': _mark(word, tokens), 'text': _mark(word, tokens), 'meaning': '',
-                      'match': 'exact' if exact else 'prefix', 'closeness': 0 if exact else 2, 'size': len(word)})
+        found.append({'ref': ref, 'source': source, 'language': language, 'head': _mark(word, tokens),
+                      'text': _mark(word, tokens), 'meaning': '', 'match': 'exact' if exact else 'prefix',
+                      'closeness': 0 if exact else 2, 'size': len(word)})
+
+    for key, source, word in db.execute(
+            "SELECT key, source, word FROM results WHERE source != 'lexin' AND content != '' "
+            "AND (word = ? COLLATE NOCASE OR word LIKE ? ESCAPE '\\') LIMIT ?", (wanted, _like(wanted), limit * 4)):
+        add('r:' + key, source, 'fa' if source in PERSIAN_SOURCES else '', word)
+    try:
+        for ident, variant, headword in db.execute(
+                "SELECT id, variant, headword FROM entries WHERE headword_key = ? OR headword_key LIKE ? ESCAPE '\\' "
+                'LIMIT ?', (normalize_headword(wanted), _like(normalize_headword(wanted)), limit * 4)):
+            add('e:' + ident, 'lexin', lexin.LEXIN_TRANSLATIONS.get(lexin.translation(variant), ''), headword)
+    except sqlite3.Error:
+        pass
     return found
 
 
 def search_database(path, query, limit=50, scan=4000, sources=None):
     """Hits in one database: ({section: [row]}, {section: count}, indexed). A row: {ref, source, language,
     head, text, meaning, match, closeness, size}, text and meaning with MARK_START / MARK_END around the
-    matched words. sources: the dictionaries to search (None: every English one)."""
+    matched words. sources: only these [(source, language or None)], e.g. [('lexin', 'en')]; None for
+    every dictionary."""
     tokens = words(query)
     sections, counts = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}
-    chosen = _english(sources)
-    if not tokens or not Path(path).is_file() or not chosen:
+    if not tokens or not Path(path).is_file() or sources == []:
         return sections, counts, True
+    where, values = '', []
+    if sources:
+        where = ' AND (' + ' OR '.join('(r.source = ?' + (' AND r.language = ?)' if language else ')')
+                                      for _, language in sources) + ')'
+        values = [value for source, language in sources for value in ((source, language) if language else (source,))]
     with read_only(path) as db:
         if not has_index(db):
-            rows = _headword_rows(db, tokens, chosen, limit)
+            rows = _headword_rows(db, tokens, sources, limit)
             counts['head'] = len(rows)
             sections['head'] = sorted(rows, key=_order)[:limit]
             return sections, counts, False
-        where = ' AND r.source IN (' + ','.join('?' * len(chosen)) + ')'
         seen = set()
         for quality, expression in _queries(db, tokens):
             rows = db.execute(
                 'SELECT d.rowid, d.kind, d.head, highlight(search_docs, 0, ?, ?), highlight(search_docs, 1, ?, ?), '
                 'r.ref, r.source, r.language FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? '
                 'WHERE search_docs MATCH ?' + where + ' ORDER BY rank LIMIT ?',
-                (MARK_START, MARK_END, MARK_START, MARK_END, ROWS, expression, *chosen, scan)).fetchall()
+                (MARK_START, MARK_END, MARK_START, MARK_END, ROWS, expression, *values, scan)).fetchall()
             for rowid, kind, head, text, meaning, ref, source, language in rows:
-                if rowid in seen or not ref.startswith('r:'):
+                if rowid in seen:
                     continue
                 seen.add(rowid)
                 section = 'head' if kind == 'main' and MARK_START in text else kind
@@ -255,11 +281,20 @@ def _sound(tag):
 def card(path, ref):
     """The saved card of a search hit: {'html', 'word', 'audio', 'source', 'translation'}, or None."""
     kind, _, ident = str(ref).partition(':')
-    if kind != 'r':
-        return None
     with read_only(path) as db:
+        if kind == 'e':
+            row = db.execute('SELECT source, variant, headword, html FROM entries WHERE id = ?', (ident,)).fetchone()
+            if not row:
+                return None
+            sound = db.execute("SELECT r.sound FROM result_entries x JOIN results r ON r.key = x.key "
+                               "WHERE x.entry_id = ? AND r.sound != '' LIMIT 1", (ident,)).fetchone()
+            source, variant, headword, blob = row
+            return {'html': lexin.unpack(blob), 'word': headword, 'audio': _sound(sound[0]) if sound else '',
+                    'source': source, 'translation': lexin.translation(variant)}
+        if kind != 'r':
+            return None
         row = db.execute('SELECT source, word, content, sound, documents FROM results WHERE key = ?', (ident,)).fetchone()
-    if not row or not row[2] or row[0] not in ENGLISH:
+    if not row or not row[2]:
         return None
     source, word, content, sound, documents = row
     return {'html': restyled(source, ident, content, documents), 'word': word, 'audio': _sound(sound),
@@ -267,24 +302,63 @@ def card(path, ref):
 
 
 def dictionaries(path):
-    """The English dictionaries saved in a database: [source]."""
+    """The dictionaries saved in a database: [(source, translation)], Lexin once per translation language
+    ('english', 'persian' ...) and '' for the others (search_index.dictionaries)."""
     try:
         with read_only(path) as db:
-            marks = ','.join('?' * len(ENGLISH))
-            found = {s for s, in db.execute(f'SELECT DISTINCT source FROM results WHERE source IN ({marks})', ENGLISH)}
+            found = [(s, '') for s, in db.execute('SELECT DISTINCT source FROM results') if s != 'lexin']
+            try:
+                variants = {v for v, in db.execute('SELECT DISTINCT variant FROM entries')}
+            except sqlite3.Error:
+                variants = set()
     except sqlite3.Error:
         return []
-    return [s for s in ENGLISH if s in found]
+    return found + sorted({('lexin', lexin.translation(v)) for v in variants})
 
 
-def saved_cards(path, word, sources=None):
-    """The cards one database has saved for a word: [{'source', 'html', 'sound', 'saved_at'}], one per
-    dictionary (the newest). The result whose headword is the word (through the search index, or by its
-    saved word without one), or else the results whose page lists it as a form (ran -> run)."""
+def _one_per_meaning(rows):
+    """(id, headword, html blob) rows, newest first -> one entry per meaning, the copy with table audio
+    preferred (dictionary_cache._one_per_meaning)."""
+    chosen = {}
+    for entry_id, headword, blob in rows:
+        html = lexin.unpack(blob)
+        identity = lexin.visible_text(html)
+        if identity in chosen and ('<audio' not in html or '<audio' in chosen[identity]['html']):
+            continue
+        chosen[identity] = {'id': entry_id, 'headword': headword, 'html': html}
+    return sorted(chosen.values(), key=lambda e: (normalize_headword(e['headword']), e['id']))
+
+
+def lexin_answer(db, word, variant):
+    """A Lexin card from the saved entries: the word's own entries, then those of the words it is a form
+    of, each meaning once (dictionary_cache.offline_answer, without restoring any file)."""
+    key = normalize_headword(word)
+    own = _one_per_meaning(db.execute(
+        'SELECT id, headword, html FROM entries WHERE headword_key = ? AND variant = ? ORDER BY saved_at DESC',
+        (key, variant)).fetchall())
+    bases = _one_per_meaning(db.execute(
+        'SELECT e.id, e.headword, e.html FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
+        'WHERE f.form = ? AND e.variant = ? AND e.headword_key != ? ORDER BY e.saved_at DESC', (key, variant, key)).fetchall())
+    shown, parts = '', []
+    for entry in own + bases:
+        html = lexin.clean_entry(entry['html'])
+        text = lexin.visible_text(html)
+        if text in shown:
+            continue
+        shown += ' ' + text
+        parts.append(html if normalize_headword(entry['headword']) == key else lexin.form_note(word, entry['headword']) + html)
+    return lexin.merge_form_notes(''.join(parts))
+
+
+def saved_cards(path, word, wanted=None):
+    """The cards one database has saved for a word: [{'source', 'translation', 'html', 'sound', 'saved_at'}]
+    (search_index.saved_cards). Lexin: the saved entries of the word and of the words it is a form of, one
+    card per translation language. Other dictionaries: the saved result whose headword is the word (through
+    the search index, or by its saved word without one), else the results whose page lists it as a form
+    (ran -> run). wanted: None for every dictionary, or [(source, language code or None)]."""
     path = Path(path)
     tokens = words(word)
-    chosen = _english(sources)
-    if not tokens or not path.is_file() or not chosen:
+    if not tokens or not path.is_file():
         return []
     found = []
     with read_only(path) as db:
@@ -293,17 +367,17 @@ def saved_cards(path, word, sources=None):
             for ref, source, head in db.execute(
                     "SELECT r.ref, r.source, d.head FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? "
                     "WHERE search_docs MATCH ? AND d.kind = 'main' LIMIT 300", (ROWS, 'text : ' + _phrase(tokens))):
-                if ref.startswith('r:') and words(head) == tokens and source in chosen:
+                if ref.startswith('r:') and words(head) == tokens and _wants(wanted, source):
                     keys.setdefault(source, []).append(ref[2:])
         else:
-            marks = ','.join('?' * len(chosen))
-            for key, source, saved in db.execute(
-                    f"SELECT key, source, word FROM results WHERE source IN ({marks}) AND content != '' "
-                    'AND word = ? COLLATE NOCASE LIMIT 50', (*chosen, ' '.join(tokens))):
-                keys.setdefault(source, []).append(key)
+            for key, source in db.execute(
+                    "SELECT key, source FROM results WHERE source != 'lexin' AND content != '' "
+                    'AND word = ? COLLATE NOCASE LIMIT 50', (' '.join(tokens),)):
+                if _wants(wanted, source):
+                    keys.setdefault(source, []).append(key)
         try:
             for source, key in db.execute('SELECT source, key FROM source_forms WHERE form = ? LIMIT 20', (' '.join(tokens),)):
-                if source not in keys and source in chosen:
+                if source not in keys and _wants(wanted, source):
                     keys.setdefault('~' + source, []).append(key)  # A form: only when the word has no page itself.
         except sqlite3.Error:
             pass
@@ -312,6 +386,22 @@ def saved_cards(path, word, sources=None):
             rows_by_group[group] = db.execute(
                 f"SELECT key, word, content, sound, documents, saved_at FROM results WHERE key IN "
                 f"({','.join('?' * len(refs))}) AND content != '' ORDER BY saved_at DESC", refs).fetchall()
+        lexin_cards = []
+        try:
+            variants = [v for v, in db.execute('SELECT DISTINCT variant FROM entries')]
+            sound = db.execute("SELECT r.sound FROM entries e JOIN result_entries x ON x.entry_id = e.id "
+                               "JOIN results r ON r.key = x.key WHERE e.headword_key = ? AND r.sound != '' LIMIT 1",
+                               (normalize_headword(word),)).fetchone()
+            for variant in sorted(variants, key=lambda v: (v.count('-'), v)):  # English (no suffix) first.
+                translation = lexin.translation(variant)
+                if not _wants(wanted, 'lexin', translation):
+                    continue
+                html = lexin_answer(db, word, variant)
+                if html:
+                    lexin_cards.append({'source': 'lexin', 'translation': translation, 'html': html,
+                                        'sound': _sound(sound[0]) if sound else '', 'saved_at': ''})
+        except sqlite3.Error:
+            pass
     for group, rows in rows_by_group.items():  # Rebuilt after the connection is closed.
         source, form = group.lstrip('~'), group.startswith('~')
         seen = set()
@@ -319,11 +409,11 @@ def saved_cards(path, word, sources=None):
             if saved_word.lower() in seen or (not form and seen):
                 continue  # One card per word: the newest version.
             seen.add(saved_word.lower())
-            found.append({'source': source, 'html': restyled(source, key, content, documents),
+            found.append({'source': source, 'translation': '', 'html': restyled(source, key, content, documents),
                           'sound': _sound(sound), 'saved_at': saved_at or ''})
             if len(seen) >= 3:
                 break
-    return found
+    return found + lexin_cards
 
 
 def status(paths):
@@ -338,8 +428,24 @@ def status(paths):
     return found
 
 
+def saved_media(path, name):
+    """A recording kept inside the database (assets), for a Lexin table sound not in the audio folder."""
+    with read_only(path) as db:
+        for table in ('entry_media', 'result_media'):
+            try:
+                row = db.execute(f'SELECT a.data FROM {table} m JOIN assets a ON a.digest = m.digest '
+                                 'WHERE m.filename = ? LIMIT 1', (name,)).fetchone()
+            except sqlite3.Error:
+                row = None
+            if row:
+                return bytes(row[0])
+    return None
+
+
 # ----------------------------------------------------------------------------------------- sounds
-SOUND_PROVIDERS = ('fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'google_tts', 'google')
+# Headword recordings are named by audio_filename(word, provider, language); the first found is played.
+SOUND_PROVIDERS = ('lexin', 'fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'google_tts', 'google')
+SOUND_LANGUAGES = ('no', 'en', 'nb', 'nn')
 
 
 def find_sound(folder, word, accent='us'):
@@ -350,7 +456,8 @@ def find_sound(folder, word, accent='us'):
     folder = Path(folder)
     for spoken in dict.fromkeys((word, word.lower())):
         for provider in dict.fromkeys(p.format(accent=accent) for p in SOUND_PROVIDERS):
-            name = audio_filename(spoken, provider, 'en')
-            if (folder / name).is_file():
-                return name
+            for language in SOUND_LANGUAGES:
+                name = audio_filename(spoken, provider, language)
+                if (folder / name).is_file():
+                    return name
     return ''

@@ -104,7 +104,55 @@ async function load() {
   renderLanguagePicker(info.languages);
   $('#language-picker').hidden = info.languages.length < 2;
   banner('', '');
+  if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());
   $('#page').replaceChildren(renderDictionary());
+}
+
+// ---------------------------------------------------------------- settings
+// The folders and the English recording, saved in settings.toml. A folder is typed or chosen in the
+// computer's own folder dialog (Browse).
+function renderSettings() {
+  const current = state.info.settings;
+  const folderField = (key, label, help) => {
+    const input = el('input', { type: 'text', value: current[key], spellcheck: 'false', dir: 'ltr' });
+    const browse = el('button', { class: 'btn', type: 'button', text: t('settings.browse'), onclick: async () => {
+      browse.disabled = true;
+      try {
+        const r = await api('POST', '/api/browse', { current: input.value });
+        if (r.path) input.value = r.path;
+      } catch (e) { banner('error', e.error); } finally { browse.disabled = false; }
+    } });
+    return { input, node: el('div', { class: 'settings-field' }, el('label', { text: label }),
+      el('div', { class: 'settings-row' }, input, browse), el('div', { class: 'hint', text: help })) };
+  };
+  const databases = folderField('databases', t('settings.databases'), t('settings.databases_help'));
+  const audio = folderField('audio', t('settings.audio'), t('settings.audio_help'));
+  const accent = el('select', {}, ['us', 'uk'].map((a) => el('option', { value: a, text: a.toUpperCase(), selected: current.english_accent === a })));
+  const found = el('div', { class: 'hint settings-found', text: current.found.length
+    ? t('settings.found', { names: current.found.join(', ') }) : t('settings.none') });
+  const close = () => { $('#settings').hidden = true; };
+  const save = el('button', { class: 'btn primary', type: 'button', text: t('settings.save'), onclick: async () => {
+    save.disabled = true;
+    try {
+      await api('POST', '/api/settings', { databases: databases.input.value, audio: audio.input.value, english_accent: accent.value });
+      $('#settings').hidden = true;
+      Object.assign(dict, { databases: null, choices: null, result: null, hits: null, card: null, saved: null });
+      await load();
+      banner('ok', t('settings.saved'));
+      setTimeout(() => { if ($('#banner').classList.contains('ok')) banner('', ''); }, 2500);
+    } catch (e) { banner('error', e.error); save.disabled = false; }
+  } });
+  return el('div', { class: 'settings-card' },
+    el('h2', { text: t('settings.title') }), el('p', { class: 'hint', text: t('settings.desc', { file: current.file }) }),
+    databases.node, found, audio.node,
+    el('div', { class: 'settings-field' }, el('label', { text: t('settings.accent') }), el('div', { class: 'settings-row' }, accent)),
+    el('div', { class: 'settings-actions' }, el('button', { class: 'btn ghost', type: 'button', text: t('settings.cancel'), onclick: close }), save));
+}
+
+function toggleSettings() {
+  const box = $('#settings');
+  if (box.hidden) box.replaceChildren(renderSettings());
+  box.hidden = !box.hidden;
 }
 
 function renderLanguagePicker(languages) {
@@ -145,7 +193,10 @@ const dict = { q: '', result: null, loading: false, recent: savedList('dict.rece
   source: localStorage.getItem('dict.source') || 'all', hits: null, card: null, saved: null,
   databases: null, off: savedList('dict.off_databases') };
 const sourceName = (s) => t('source.' + s, {}, humanize(s));
-const dictSourceName = (name) => sourceName(name);
+// "Lexin · Persian" for a Lexin card in one of its languages; the dictionary's name otherwise.
+const dictSourceName = (name, translation) =>
+  name === 'lexin' && translation ? `${sourceName(name)} · ${t('option.' + translation, {}, humanize(translation))}` : sourceName(name);
+const LANGUAGE_NAMES = { en: 'english', fa: 'persian', uk: 'ukrainian' };
 
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>';
@@ -438,7 +489,7 @@ function rememberSearch(word) {
 
 function renderDictionary() {
   const input = el('input', { type: 'search', value: dict.q, placeholder: t('dict.placeholder'), 'aria-label': t('dict.title'),
-    autocomplete: 'off', spellcheck: 'false', lang: 'en' });
+    autocomplete: 'off', spellcheck: 'false', dir: 'auto' });
   const button = el('button', { class: 'btn primary dict-go', text: t('dict.search') });
   const recent = el('div', { class: 'dict-recent' });
   const out = el('div', { class: 'dict-results', 'aria-live': 'polite' });
@@ -450,8 +501,10 @@ function renderDictionary() {
       if (dict.q) search(dict.q);
     } });
   const fillPicker = (choices) => {
-    const option = (c) => el('option', { value: c.id, selected: c.id === dict.source, text: dictSourceName(c.source) });
+    const option = (c) => el('option', { value: c.id, selected: c.id === dict.source, text: dictSourceName(c.source, c.translation) });
     picker.replaceChildren(...[el('option', { value: 'all', text: t('dict.all_dictionaries'), selected: dict.source === 'all' }),
+      choices.filter((c) => c.source === 'lexin').length > 1
+        ? el('option', { value: 'lexin:all', text: t('dict.all_lexin'), selected: dict.source === 'lexin:all' }) : null,
       choices.length ? el('optgroup', { label: t('dict.saved_dictionaries') }, choices.map(option)) : null].filter(Boolean));
     if (choices.length && picker.value !== dict.source) { dict.source = 'all'; picker.value = 'all'; }  // Not before they load.
   };
@@ -535,17 +588,17 @@ function renderDictionary() {
     const play = result.audio ? el('button', { class: 'dict-play', title: t('dict.play'), 'aria-label': t('dict.play'), html: SPEAKER,
       onclick: (e) => playSound(mediaUrl(result.audio, result.audio_db), e.currentTarget) }) : null;
     const head = el('div', { class: 'dict-head' },
-      el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', lang: 'en', dir: 'ltr', text: result.word }), play,
+      el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: result.word }), play,
         el('button', { class: 'dict-copy', title: t('dict.copy'), 'aria-label': t('dict.copy'), html: COPY_ICON,
           onclick: (e) => copyText(result.word, e.currentTarget) })),
       bases.length ? el('div', { class: 'dict-bases' }, el('span', { class: 'dict-bases-label', text: t('dict.also_form') }),
-        bases.map((b) => el('button', { class: 'dict-chip accent', lang: 'en', text: b, title: t('dict.look_up', { word: b }), onclick: () => search(b) }))) : null,
+        bases.map((b) => el('button', { class: 'dict-chip accent', dir: 'auto', text: b, title: t('dict.look_up', { word: b }), onclick: () => search(b) }))) : null,
       el('div', { class: 'dict-pills' },
-        found.map((s) => el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(s.name) }), ' · ' + t('dict.saved')))));
+        found.map((s) => el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(s.name, s.translation) }), ' · ' + t('dict.saved')))));
     const strip = elsewhere ? el('details', { class: 'dict-also' },
       el('summary', {}, el('span', { text: t('dict.also_in', { count: elsewhere.count }) })), elsewhere) : null;
     const sections = found.map((s) => el('section', { class: 'dict-source' },
-      el('div', { class: 'dict-source-head' }, el('span', { class: 'dict-dot' }), el('h3', { text: dictSourceName(s.name) }),
+      el('div', { class: 'dict-source-head' }, el('span', { class: 'dict-dot' }), el('h3', { text: dictSourceName(s.name, s.translation) }),
         el('span', { class: 'badge', text: s.db })),
       resultSheet(s.html, result.css, s.rtl, result.lookup || result.word, s.db)));
     // The pills under the word jump to their dictionary.
@@ -554,7 +607,7 @@ function renderDictionary() {
       pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
     });
     out.replaceChildren(withToc([head, indexState(dict.hits), strip].filter(Boolean), sections, {
-      word: result.word, strip, names: found.map((s) => dictSourceName(s.name)) }));
+      word: result.word, strip, names: found.map((s) => dictSourceName(s.name, s.translation)) }));
   };
 
   // A hit's saved card, with a way back to the list.
@@ -585,11 +638,11 @@ function renderDictionary() {
       onclick: (e) => playSound(mediaUrl(card.audio, card.db), e.currentTarget) }) : null;
     const cardHead = el('div', { class: 'dict-head' },
         el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: card.word }), play,
-          el('button', { class: 'dict-chip accent', text: t('dict.look_up', { word: card.word }), lang: 'en', onclick: () => search(card.word) })),
-        el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source) }),
+          el('button', { class: 'dict-chip accent', text: t('dict.look_up', { word: card.word }), dir: 'auto', onclick: () => search(card.word) })),
+        el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source, card.translation) }),
           ' · ' + t('dict.saved')), el('span', { class: 'dict-pill', text: t('dict.from_database', { name: card.db }) })));
     out.replaceChildren(withToc([back, cardHead], [el('section', { class: 'dict-source' }, sheet)],
-      { word: card.word, names: [dictSourceName(card.source)] }));
+      { word: card.word, names: [dictSourceName(card.source, card.translation)] }));
     const line = card.row ? findHitLine(sheet.shadowRoot, card.row) : null;
     if (line) line.classList.add('dict-found');
     const target = line || sheet.shadowRoot.querySelector('mark.dict-term');
@@ -636,7 +689,7 @@ function renderDictionary() {
       openHit(row);
     } },
       el('b', { class: 'dict-hit-head', dir: 'auto' }, marked(row.head || plainHit(row.text))),
-      el('span', { class: 'dict-hit-source', text: dictSourceName(row.source) }),
+      el('span', { class: 'dict-hit-source', text: dictSourceName(row.source, row.source === 'lexin' ? LANGUAGE_NAMES[row.language] : '') }),
       snippet);
   };
   // Which databases are read (all but the ones turned off here), as chips.
@@ -778,6 +831,7 @@ async function boot() {
   takeToken();
   window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
   $('#language-button').addEventListener('click', () => toggleLanguageMenu());
+  $('#settings-button').addEventListener('click', toggleSettings);
   document.addEventListener('click', (e) => { if (!e.target.closest('.lang-select')) toggleLanguageMenu(false); });
   $('#language-menu').addEventListener('keydown', (e) => {
     const items = [...$('#language-menu').children];

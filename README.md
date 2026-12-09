@@ -1,8 +1,8 @@
 # Dictionary
 
-An offline English dictionary that reads the databases saved by
-[Anki Card Generator](../Meaning-Ankidroid) (Meaning-Ankidroid). It is that app's Dictionary page on its own,
-limited to the English dictionaries (Fastdic, Cambridge, Oxford and any other English source saved there).
+An offline dictionary that reads the databases saved by [Anki Card Generator](../Meaning-Ankidroid)
+(Meaning-Ankidroid). It is that app's Dictionary page on its own: every dictionary saved in the databases
+(Lexin in each of its languages, Fastdic, Cambridge, Oxford …) is shown, as listed in the databases.
 
 It only reads. A word that was never saved is not looked up: nothing goes online, nothing is written,
 no search index or backup is made.
@@ -19,6 +19,9 @@ Options: `--settings other.toml`, `--port 8765`, `--no-browser`.
 
 ## Settings (`settings.toml`)
 
+The folders can also be chosen on the page: **Settings**, with **Browse…** for the computer's own folder
+dialog. Saving writes only `settings.toml`.
+
 | Key | Default | What it is |
 | --- | --- | --- |
 | `databases` | `C:/Anki-Card-Generator/Cache` | Folder whose `*.sqlite3` files are read; `*.before-*` backups are skipped |
@@ -31,13 +34,15 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 
 ## What the page does
 
-- Type an English word: one card per dictionary, the newest copy saved in the chosen databases, in
-  today's card design (Fastdic, Cambridge and Oxford cards are rebuilt from the pages saved with them,
-  without saving anything), and the headword's recording.
+- Type a word: one card per dictionary (each Lexin language apart), the newest copy saved in the chosen
+  databases, in today's card design (Fastdic, Cambridge and Oxford cards are rebuilt from the pages saved
+  with them, Lexin cards from the saved entries, without saving anything), and the headword's recording.
+  Lexin's table sounds are played from the audio folder or, when missing there, from the database itself.
 - Full-text search in everything saved: headwords, idioms and phrases, examples and meanings. Type
-  Persian (کتاب) to find the English words that mean it. Hits are grouped, with Show more, and open the
+  Persian (کتاب) to find the words that mean it. Hits are grouped, with Show more, and open the
   whole entry with the matching line marked; Back returns to the results.
-- Database chips choose which databases are read; the picker chooses one dictionary.
+- Database chips choose which databases are read; the picker, filled from the databases, chooses one
+  dictionary (or Lexin in every language).
 - On a wide window a contents list on the left jumps to each dictionary and part of speech.
 - English and Persian interface.
 

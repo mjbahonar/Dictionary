@@ -1,6 +1,7 @@
 """settings.toml: where the databases and their recordings are. Relative paths start from the folder of
 the settings file."""
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import tomllib
 
@@ -39,3 +40,31 @@ def load(path):
     return Settings(databases=resolve(values['databases']), audio=resolve(values['audio']),
                     english_accent=accent if accent in ('us', 'uk') else 'us',
                     port=int(values['port']), open_browser=bool(values['open_browser']))
+
+
+TEMPLATE = """# Dictionary settings (also changed on the page: Settings). Relative paths start from this file's folder.
+
+# Folder of the dictionary databases: every *.sqlite3 in it is read (never written);
+# *.before-* backups are skipped.
+databases = {databases}
+
+# Folder of the recordings: each database's are in <audio>/<database file name without .sqlite3>,
+# e.g. Audio/dictionaries-English.
+audio = {audio}
+
+# Which Fastdic recording to play first: "us" or "uk".
+english_accent = {english_accent}
+
+# Port of the local page (0 = any free port) and whether to open it in the browser at start.
+port = {port}
+open_browser = {open_browser}
+"""
+
+
+def save(path, settings):
+    """Write the settings file (only this file; nothing else is written)."""
+    text = TEMPLATE.format(databases=json.dumps(Path(settings.databases).as_posix()),
+                           audio=json.dumps(Path(settings.audio).as_posix()),
+                           english_accent=json.dumps(settings.english_accent), port=int(settings.port),
+                           open_browser='true' if settings.open_browser else 'false')
+    Path(path).write_text(text, encoding='utf-8', newline='\n')
