@@ -71,6 +71,7 @@ STRINGS = {
         'source.google_dictionary': 'Google Dictionary',
         'source.cambridge': 'Cambridge',
         'source.oxford': 'Oxford',
+        'dict.clear': 'Clear',
         'theme.label': 'Theme',
         'theme.modern': 'Modern',
         'theme.paper': 'Paper',

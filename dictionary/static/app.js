@@ -557,6 +557,7 @@ function renderDictionary() {
     if (!q) return;
     const request = dict.request = (dict.request || 0) + 1;
     input.value = q;
+    clear.hidden = false;
     dict.q = q;
     dict.loading = true;
     rememberSearch(q);
@@ -774,9 +775,21 @@ function renderDictionary() {
     return el('div', { class: 'hint dict-index-state' }, t('dict.no_index', { names: names.join(', ') }));
   };
 
+  // Clear: empties the box and the answer, and stops a search still running (its answer is dropped).
+  const clear = el('button', { class: 'dict-clear', type: 'button', title: t('dict.clear'), 'aria-label': t('dict.clear'),
+    html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => {
+      dict.request = (dict.request || 0) + 1;
+      Object.assign(dict, { q: '', result: null, hits: null, card: null, saved: null, loading: false });
+      input.value = '';
+      clear.hidden = true;
+      out.replaceChildren(welcome());
+      input.focus();
+    } });
+  clear.hidden = !input.value;
+  input.addEventListener('input', () => { clear.hidden = !input.value; });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') search();
-    if (e.key === 'Escape') { input.value = ''; }
+    if (e.key === 'Escape') clear.click();
   });
   button.addEventListener('click', () => search());
   drawRecent();
@@ -784,7 +797,7 @@ function renderDictionary() {
   else out.replaceChildren(welcome());
   setTimeout(() => input.focus(), 0);
   return el('div', { class: 'dict' },
-    el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, picker, button),
+    el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, clear, picker, button),
     databases, recent, out);
 }
 

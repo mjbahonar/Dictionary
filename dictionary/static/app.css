@@ -138,6 +138,11 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 .dict-search input { flex: 1; min-width: 0; border: 0 !important; outline: 0 !important; box-shadow: none !important;
   background: transparent !important; font-size: 19px; padding: 8px 4px; color: var(--text); direction: ltr; }
 .dict-search input::placeholder { color: var(--muted); font-size: 16px; }
+.dict-search input::-webkit-search-cancel-button { display: none; }  /* Our own Clear button instead. */
+.dict-clear { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--panel-2); color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.dict-clear:hover { background: var(--accent-soft); color: var(--accent); }
+.dict-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 :root[dir="rtl"] .dict-search { padding: 8px 18px 8px 8px; }
 :root[dir="rtl"] .dict-search input::placeholder { direction: rtl; }
 .dict-search .dict-picker { flex: 0 1 auto; width: auto; max-width: 38%; border-radius: 999px; padding: 8px 12px;

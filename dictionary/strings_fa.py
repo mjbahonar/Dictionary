@@ -54,6 +54,7 @@ FA = {
     'option.english': 'انگلیسی',
     'option.persian': 'فارسی',
     'option.ukrainian': 'اوکراینی',
+    'dict.clear': 'پاک کردن',
     'theme.label': 'پوسته',
     'theme.modern': 'مدرن',
     'theme.paper': 'کاغذی',
