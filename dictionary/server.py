@@ -116,8 +116,16 @@ class DictionaryApp:
         result = {'word': text, 'lookup': lookup, 'sources': [], 'suggestions': [], 'audio': '', 'audio_db': ''}
         chosen = self.chosen(names)
         best = {}  # One card per dictionary (each Lexin language apart): the newest saved in a chosen database.
+        result['busy'] = []
         for order, path in enumerate(chosen):
-            for card in store.saved_cards(path, lookup, wanted):
+            try:
+                cards = store.saved_cards(path, lookup, wanted)
+            except sqlite3.OperationalError as exc:  # Being written to: answered from the other databases.
+                if not store.is_busy(exc):
+                    raise
+                result['busy'].append(path.stem)
+                continue
+            for card in cards:
                 ident = (card['source'], card['translation'])
                 rank = (card['saved_at'], -order)
                 if ident not in best or rank > best[ident][0]:
@@ -146,7 +154,10 @@ class DictionaryApp:
             info = path.stat()
             stamp = (info.st_mtime_ns, info.st_size)  # Read again only when the file changed.
             if self._dictionaries.get(str(path), (None,))[0] != stamp:
-                self._dictionaries[str(path)] = (stamp, store.dictionaries(path))
+                found = store.dictionaries(path)
+                if found is None:  # Busy now: not kept, read again next time.
+                    continue
+                self._dictionaries[str(path)] = (stamp, found)
             saved.update(self._dictionaries[str(path)][1])
         return [{'id': f'lexin:{translation}' if source == 'lexin' else source, 'source': source,
                  'translation': translation, 'saved': True} for source, translation in sorted(saved, key=choice_order)]
@@ -235,6 +246,12 @@ class DictionaryApp:
         return (data, kind) if data else None
 
 
+def error_text(exc):
+    if store.is_busy(exc):
+        return 'The database is busy: Anki Card Generator is writing to it. Try again in a moment.'
+    return str(exc)
+
+
 def make_handler(app, port_holder):
     class Handler(BaseHTTPRequestHandler):
         server_version = 'Dictionary'
@@ -307,7 +324,7 @@ def make_handler(app, port_holder):
                     found = app.card(params.get('db', ''), params.get('ref', ''))
                     return self._send(HTTPStatus.OK if found else HTTPStatus.NOT_FOUND, found or {'error': 'Not found'})
             except (OSError, ValueError, sqlite3.Error) as exc:
-                return self._send(HTTPStatus.BAD_REQUEST, {'error': str(exc)})
+                return self._send(HTTPStatus.BAD_REQUEST, {'error': error_text(exc)})
             except Exception as exc:  # Always an answer the page can show, never a dropped connection.
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'{type(exc).__name__}: {exc}'})
             return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
@@ -334,7 +351,7 @@ def make_handler(app, port_holder):
                 if self.path == '/api/browse':
                     return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''))})
             except (OSError, ValueError, sqlite3.Error) as exc:
-                return self._send(HTTPStatus.BAD_REQUEST, {'error': str(exc)})
+                return self._send(HTTPStatus.BAD_REQUEST, {'error': error_text(exc)})
             except Exception as exc:
                 return self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {'error': f'{type(exc).__name__}: {exc}'})
             return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})

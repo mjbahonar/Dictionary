@@ -112,8 +112,9 @@ async function load() {
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary, always light) or Forest
 // (deep green, always dark), Isfahan (Persian tilework), Traditional Iran (a Persian carpet), Norway (Nordic,
-// the flag's colours) or Bold (black borders, yellow). Kept in this browser; theme.js puts it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'isfahan', 'persia', 'norway', 'bold'];
+// the flag's colours), Bold (black borders, yellow), Retro (an amber monitor, always dark) or Pastel (soft
+// colours). Kept in this browser; theme.js puts it on the page before it is drawn.
+const THEMES = ['modern', 'paper', 'forest', 'isfahan', 'persia', 'norway', 'bold', 'retro', 'pastel'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -273,6 +274,10 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.persia .gt-container { position: relative; overflow: hidden; border-radius: 4px !important; padding-top: 28px !important; }
   .dict-sheet.persia .gt-container::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; background: var(--rug); }
   .dict-sheet.norway .gt-container { border-top: 8px solid transparent !important; border-image: linear-gradient(90deg, #ba0c2f 0 30%, #fff 30% 34%, #00205b 34% 46%, #fff 46% 50%, #ba0c2f 50%) 1 !important; border-radius: 0 !important; }
+  /* Retro: dashed frame, monospaced; Pastel: very round with a soft pink edge. */
+  .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
+  .dict-sheet.pastel .gt-container { border-radius: 28px !important; border-color: #f5d0e6 !important; background: rgba(255, 255, 255, .9) !important; }
   .dict-sheet.bold .gt-container { border: 3px solid #000 !important; border-radius: 0 !important; box-shadow: 5px 5px 0 #000 !important; }
   .dict-sheet.bold .lexin-content table { border: 2px solid #000; border-radius: 0; }
   .dict-sheet.bold mark.dict-hit.self, .dict-sheet.bold .dict-found { background: #ffe14d; color: #000; box-shadow: none; }
@@ -310,7 +315,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', isfahan: ' isfahan', persia: ' persia', norway: ' norway', bold: ' bold' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', isfahan: ' isfahan', persia: ' persia', norway: ' norway', bold: ' bold', retro: ' nightMode retro', pastel: ' pastel' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
@@ -617,7 +622,7 @@ function renderDictionary() {
     if (!result) {  // Meanings only (Persian ...).
       const list = hitList(dict.hits);
       out.replaceChildren(...[el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.meanings_title', { word: dict.q }) }),
-        el('span', { class: 'hint', text: t('dict.meanings_hint') })), indexState(dict.hits),
+        el('span', { class: 'hint', text: t('dict.meanings_hint') })), indexState(dict.hits, dict.result),
         list || el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
           el('h3', { text: t('dict.no_hits', { word: dict.q }) }))].filter(Boolean));
       return;
@@ -626,7 +631,7 @@ function renderDictionary() {
     if (!found.length) {
       const list = hitList(dict.hits);
       out.replaceChildren(...[list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
-        el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits), list,
+        el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits, dict.result), list,
         el('div', { class: 'dict-empty' + (list ? ' small' : '') },
         el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
         el('h3', { text: t('dict.nothing', { word: result.word }) }))].filter(Boolean));
@@ -656,7 +661,7 @@ function renderDictionary() {
       pill.classList.add('jump');
       pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
     });
-    out.replaceChildren(withToc([head, indexState(dict.hits), strip].filter(Boolean), sections, {
+    out.replaceChildren(withToc([head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
       word: result.word, strip, names: found.map((s) => dictSourceName(s.name, s.translation)) }));
   };
 
@@ -778,11 +783,15 @@ function renderDictionary() {
     if (!dict.q && !dict.databases.length) out.replaceChildren(welcome());
   }).catch(() => loadChoices());
 
-  // Databases without a search index: only their headwords are searched.
-  const indexState = (hits) => {
+  // Databases without a search index (only their headwords are searched), and databases that could not be
+  // read just now because Anki Card Generator was writing to them.
+  const indexState = (hits, result) => {
     const names = (hits && hits.headword_only) || [];
-    if (!names.length) return null;
-    return el('div', { class: 'hint dict-index-state' }, t('dict.no_index', { names: names.join(', ') }));
+    const busy = [...new Set([...((hits && hits.busy) || []), ...((result && result.busy) || [])])];
+    const lines = [names.length ? t('dict.no_index', { names: names.join(', ') }) : null,
+      busy.length ? t('dict.busy', { names: busy.join(', ') }) : null].filter(Boolean);
+    if (!lines.length) return null;
+    return el('div', { class: 'hint dict-index-state' }, ...lines.map((line) => el('div', { text: line })));
   };
 
   // Clear: empties the box and the answer, and stops a search still running (its answer is dropped).

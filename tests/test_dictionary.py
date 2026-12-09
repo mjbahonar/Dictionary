@@ -79,6 +79,24 @@ class ReadOnlyTest(Base):
         finally:
             writer.close()
 
+    def test_busy_database_is_skipped_not_an_error(self):
+        writer = sqlite3.connect(self.old, timeout=0, isolation_level=None)  # A temp copy, never a real database.
+        saved, store.TIMEOUT = store.TIMEOUT, 0.1
+        try:
+            writer.execute('BEGIN EXCLUSIVE')  # Anki Card Generator writing for a long time: no one can read.
+            result = self.app.search('book')
+            self.assertEqual(result['busy'], ['Old'])
+            self.assertTrue(result['sections'])  # English still answers.
+            answer = self.app.dictionary('book')
+            self.assertEqual(answer['busy'], ['Old'])
+            self.assertTrue(answer['sources'])
+            self.assertEqual({c['id'] for c in self.app.choices()} >= {'fastdic', 'oxford'}, True)
+            writer.execute('COMMIT')
+            self.assertIn('cambridge', {c['id'] for c in self.app.choices()})  # Read again once it is free.
+        finally:
+            store.TIMEOUT = saved
+            writer.close()
+
     def test_databases_skip_backups(self):
         self.assertEqual([p.name for p in store.databases(self.cache)], ['English.sqlite3', 'Old.sqlite3'])
         self.assertEqual(store.databases(Path(self.temp.name) / 'missing'), [])

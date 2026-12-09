@@ -21,7 +21,7 @@ from dictionary.cards.text import audio_filename, normalize_headword
 ROWS = 4096  # Rows one indexed document may have: its rowids are doc id * ROWS ... (search_index.ROWS).
 SECTIONS = ('head', 'main', 'meaning', 'phrase', 'example')  # Shown in this order.
 MARK_START, MARK_END = '\x02', '\x03'  # Around a match in a returned text.
-TIMEOUT = 5  # Seconds to wait for the source app to finish a write.
+TIMEOUT = 2  # Seconds to wait for the source app to finish a write; then that database is skipped (busy).
 PERSIAN_SOURCES = ('fastdic', 'faraazin', 'b_amooz')  # Their meanings are Persian (search_refs.language 'fa').
 
 
@@ -37,6 +37,11 @@ def read_only(path):
         yield db
     finally:
         db.close()
+
+
+def is_busy(error):
+    """Whether a database error means another program (Anki Card Generator) is writing to the file."""
+    return isinstance(error, sqlite3.OperationalError) and ('locked' in str(error) or 'busy' in str(error))
 
 
 def databases(folder):
@@ -250,9 +255,15 @@ def search(paths, query, limit=50, sources=None):
     """Search every database in paths. Rows the same in several databases (a copy such as Template) are
     shown once. Returns {'query', 'persian', 'sections': [{'id', 'total', 'rows'}], 'headword_only': [db]};
     each row also has 'db', the database's file name without extension."""
-    merged, totals, seen, plain = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}, set(), []
+    merged, totals, seen, plain, busy = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}, set(), [], []
     for path in paths:
-        sections, counts, indexed = search_database(path, query, limit, sources=sources)
+        try:
+            sections, counts, indexed = search_database(path, query, limit, sources=sources)
+        except sqlite3.OperationalError as exc:  # Being written to (locked) for too long: the others are still searched.
+            if not is_busy(exc):
+                raise
+            busy.append(Path(path).stem)
+            continue
         if not indexed:
             plain.append(Path(path).stem)
         for section in SECTIONS:
@@ -270,7 +281,7 @@ def search(paths, query, limit=50, sources=None):
         rows = sorted(merged[section], key=_order)[:limit]
         if rows:
             result.append({'id': section, 'total': max(totals[section], len(rows)), 'rows': rows})
-    return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain}
+    return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain, 'busy': busy}
 
 
 # ------------------------------------------------------------------------------------------ cards
@@ -326,7 +337,8 @@ def card(path, ref):
 
 def dictionaries(path):
     """The dictionaries saved in a database: [(source, translation)], Lexin once per translation language
-    ('english', 'persian' ...) and '' for the others (search_index.dictionaries)."""
+    ('english', 'persian' ...) and '' for the others (search_index.dictionaries); None when it cannot be
+    read now (busy)."""
     try:
         with read_only(path) as db:
             found = [(s, '') for s, in db.execute('SELECT DISTINCT source FROM results') if s != 'lexin']
@@ -335,7 +347,7 @@ def dictionaries(path):
             except sqlite3.Error:
                 variants = set()
     except sqlite3.Error:
-        return []
+        return None
     return found + sorted({('lexin', lexin.translation(v)) for v in variants})
 
 

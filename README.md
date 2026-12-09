@@ -44,14 +44,17 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - Database chips choose which databases are read; the picker, filled from the databases, chooses one
   dictionary (or Lexin in every language).
 - On a wide window a contents list on the left jumps to each dictionary and part of speech.
-- English and Persian interface, and seven themes (in the sidebar, kept in the browser): **Modern** follows
+- English and Persian interface, and nine themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Isfahan** Persian tilework (turquoise, lapis, gold); **Iran** a traditional Persian carpet (crimson, navy,
-  saffron); **Norway** Nordic, in the flag's colours; **Bold** black borders and yellow. Persian text is always
+  saffron); **Norway** Nordic, in the flag's colours; **Bold** black borders and yellow; **Retro** an amber monitor (always
+  dark); **Pastel** soft pink, lavender and mint. Persian text is always
   shown in Vazirmatn, in every theme.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
 says so.
+A database that Anki Card Generator is writing to for more than two seconds is skipped for that search,
+and the page says so; the other databases still answer.
 
 ## Safe next to Anki Card Generator
 

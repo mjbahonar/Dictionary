@@ -347,6 +347,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.persia { background: conic-gradient(from 45deg, #d4a017 0 25%, #9b1c2c 0 50%, #d4a017 0 75%, #9b1c2c 0); box-shadow: 0 0 0 2px #1b2a4a; }
 .theme-swatch.norway { border-radius: 3px; background: linear-gradient(90deg, transparent 32%, #fff 32% 36%, #00205b 36% 50%, #fff 50% 54%, transparent 54%),
   linear-gradient(transparent 36%, #fff 36% 42%, #00205b 42% 58%, #fff 58% 64%, transparent 64%), #ba0c2f; }
+.theme-swatch.retro { border-radius: 2px; background: repeating-linear-gradient(#0a0805 0 2px, #2a1f08 2px 3px); box-shadow: 0 0 0 1px #ffb000, 0 0 6px #ffb000; }
+.theme-swatch.pastel { background: conic-gradient(#f9a8d4, #c4b5fd, #99f6e4, #fde68a, #f9a8d4); }
 
 /* ================================================================ Paper theme
    A printed dictionary: cream paper, ink text, a red ink accent, serif type for Latin text (Persian is always
@@ -795,3 +797,140 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="norway"] .dict-chip.toggle.on, :root[data-theme="norway"] .dict-chip.accent { background: #e6ecf6; color: var(--blue); }
 :root[data-theme="norway"] .dict-hit-row:hover { background: #eef2f8; }
 :root[data-theme="norway"] mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); }
+
+/* ================================================================ Retro theme
+   An old amber monitor: black glass, amber text that glows, faint scan lines, everything monospaced (Persian
+   still Vazirmatn), dashed frames, square corners. Always dark. */
+:root[data-theme="retro"] {
+  color-scheme: dark;
+  --bg: #0a0805;
+  --panel: #110d07;
+  --panel-2: #17120a;
+  --line: #4a3613;
+  --text: #ffcf70;
+  --muted: #b98c3c;
+  --accent: #ffb000;
+  --accent-soft: #2e2208;
+  --accent-text: #0a0805;
+  --ok: #ffd27a;
+  --ok-soft: #2a2008;
+  --warn: #ffb000;
+  --warn-soft: #2e2208;
+  --bad: #ff6a3d;
+  --bad-soft: #2e1208;
+  --shadow: none;
+  --font: "Vazirmatn Fa", "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --font-word: "Vazirmatn Fa", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  background: radial-gradient(ellipse at 50% 40%, #16100a 0%, #0a0805 70%, #050403 100%) fixed;
+}
+:root[data-theme="retro"] body { text-shadow: 0 0 6px rgba(255, 176, 0, .35); }
+:root[data-theme="retro"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .22) 2px 3px); }
+:root[data-theme="retro"], :root[data-theme="retro"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="retro"], :root[lang="fa"][data-theme="retro"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="retro"] ::selection { background: #ffb000; color: #0a0805; text-shadow: none; }
+:root[data-theme="retro"] :is(.btn, .dict-search, .dict-search .dict-picker, .dict-go, .dict-chip, .dict-head, .dict-pill, .dict-hit-section,
+  .dict-hit-row, .dict-hit-count, .dict-hit-source, .dict-also, .dict-toc, .dict-toc-link, .dict-toc-top, .settings-card, .settings-row input,
+  .settings-row select, .banner, .lang-current, .lang-menu, .lang-menu li, .version, .badge, .sk, .sk-block, .theme-options, .theme-option,
+  mark.dict-hit-mark, .dict-copy, .dict-clear, .dict-toc-pos, .dict-play, .dict-empty-icon) { border-radius: 0; }
+:root[data-theme="retro"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) { border: 1px dashed var(--line); background: var(--panel); }
+:root[data-theme="retro"] .sidebar { background: #0c0906; border-inline-end: 1px dashed var(--line); }
+:root[data-theme="retro"] .brand-title::before { content: "> "; }
+:root[data-theme="retro"] .brand-title::after { content: "_"; animation: retro-blink 1s steps(1) infinite; }
+@keyframes retro-blink { 50% { opacity: 0; } }
+:root[data-theme="retro"] .logo svg { filter: sepia(1) saturate(4) hue-rotate(-12deg) drop-shadow(0 0 6px rgba(255, 176, 0, .6)); }
+:root[data-theme="retro"] h1 { font-family: var(--font-word); font-size: 26px; text-transform: uppercase; letter-spacing: .08em; }
+:root[data-theme="retro"] h1::before { content: "[ "; color: var(--muted); }
+:root[data-theme="retro"] h1::after { content: " ]"; color: var(--muted); }
+:root[data-theme="retro"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { color: var(--accent); letter-spacing: .1em; }
+:root[data-theme="retro"] .dict-source-head h3::before { content: "== "; }
+:root[data-theme="retro"] .dict-dot { display: none; }
+:root[data-theme="retro"] .dict-search { border: 1px solid var(--accent); background: #0c0906; }
+:root[data-theme="retro"] .dict-search:focus-within { box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(255, 176, 0, .35); }
+:root[data-theme="retro"] .dict-search input { caret-color: var(--accent); }
+:root[data-theme="retro"] .btn { text-transform: uppercase; letter-spacing: .06em; background: transparent; border-color: var(--line); }
+:root[data-theme="retro"] .btn.primary, :root[data-theme="retro"] .dict-go { background: var(--accent); color: var(--accent-text); text-shadow: none; }
+:root[data-theme="retro"] .dict-chip { background: transparent; border-style: dashed; }
+:root[data-theme="retro"] .dict-chip.toggle.on, :root[data-theme="retro"] .dict-chip.accent { background: var(--accent); color: var(--accent-text); text-shadow: none; }
+:root[data-theme="retro"] .dict-chip.toggle.on::before { content: "[x]"; }
+:root[data-theme="retro"] .dict-chip.toggle::before { content: "[ ]"; }
+:root[data-theme="retro"] .dict-word { font-family: var(--font-word); font-size: 40px; text-shadow: 0 0 12px rgba(255, 176, 0, .6); }
+:root[data-theme="retro"] .dict-play { background: transparent; color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 12px rgba(255, 176, 0, .35); }
+:root[data-theme="retro"] .dict-pill, :root[data-theme="retro"] .dict-pill.ok { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+:root[data-theme="retro"] .dict-hit-row:hover, :root[data-theme="retro"] .dict-hit-row.last { background: var(--accent); color: var(--accent-text); text-shadow: none; box-shadow: none; }
+:root[data-theme="retro"] .dict-hit-row:hover :is(.dict-hit-snippet, .dict-hit-head, .dict-hit-sep), :root[data-theme="retro"] .dict-hit-row.last :is(.dict-hit-snippet, .dict-hit-head) { color: var(--accent-text); }
+:root[data-theme="retro"] mark.dict-hit-mark { background: transparent; color: #fff1c9; text-decoration: underline; }
+:root[data-theme="retro"] .theme-option[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); text-shadow: none; box-shadow: none; }
+:root[data-theme="retro"] .dict-empty-icon { background: transparent; border: 1px dashed var(--line); }
+:root[data-theme="retro"] .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+:root[data-theme="retro"] .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+:root[data-theme="retro"] .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+:root[data-theme="retro"] .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+:root[data-theme="retro"] .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+
+/* ================================================================ Pastel theme
+   Soft and friendly: a pink, lavender and mint wash, frosted white panels, big round shapes, coloured
+   soft shadows, a pink-to-violet headword. Light. */
+:root[data-theme="pastel"] {
+  color-scheme: light;
+  --bg: #fbf3fb;
+  --panel: rgba(255, 255, 255, .82);
+  --panel-2: #fbf5ff;
+  --line: #eadcf3;
+  --text: #3a2e57;
+  --muted: #8b7da9;
+  --accent: #d9468f;
+  --accent-soft: #fde3f1;
+  --accent-text: #ffffff;
+  --lavender: #8b5cf6;
+  --ok: #0f8a6c;
+  --ok-soft: #d7f7ee;
+  --warn: #9a6700;
+  --warn-soft: #fff1c7;
+  --bad: #d9465a;
+  --bad-soft: #ffe1e6;
+  --shadow: 0 2px 6px rgba(139, 92, 246, .06), 0 14px 34px rgba(217, 70, 143, .10);
+  --font: "Vazirmatn Fa", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  background:
+    radial-gradient(45vw 45vh at 0% 0%, #ffd6ea 0%, transparent 70%),
+    radial-gradient(45vw 50vh at 100% 10%, #e3d7ff 0%, transparent 70%),
+    radial-gradient(50vw 50vh at 30% 100%, #ccf7ea 0%, transparent 70%),
+    radial-gradient(40vw 40vh at 100% 100%, #fff1c2 0%, transparent 70%),
+    #fbf3fb fixed;
+}
+:root[lang="fa"][data-theme="pastel"], :root[lang="fa"][data-theme="pastel"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="pastel"] .sidebar { background: rgba(255, 255, 255, .55); backdrop-filter: blur(18px); border-inline-end: 1px solid rgba(234, 220, 243, .9); }
+:root[data-theme="pastel"] .logo rect { fill: #f472b6; }
+:root[data-theme="pastel"] .logo path:last-child { fill: #8b5cf6; }
+:root[data-theme="pastel"] .logo svg { filter: drop-shadow(0 4px 10px rgba(244, 114, 182, .4)); }
+:root[data-theme="pastel"] .brand-title { color: var(--accent); font-weight: 700; }
+:root[data-theme="pastel"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) { border-radius: 28px; border-color: rgba(234, 220, 243, .9);
+  backdrop-filter: blur(12px); }
+:root[data-theme="pastel"] :is(.btn, .dict-chip, .dict-pill, .lang-current, .theme-option, .dict-search .dict-picker) { border-radius: 999px; }
+:root[data-theme="pastel"] .theme-options { padding: 4px; border-radius: 20px; }
+:root[data-theme="pastel"] h1 { font-family: var(--font-word); font-weight: 700; font-size: 30px; background: linear-gradient(90deg, #d9468f, #8b5cf6);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="pastel"] .dict-word { font-family: var(--font-word); font-weight: 750; font-size: 48px; background: linear-gradient(90deg, #d9468f, #8b5cf6 70%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 4px; }
+:root[data-theme="pastel"] .dict-head { background: linear-gradient(135deg, rgba(255, 228, 242, .9), rgba(237, 229, 255, .9) 55%, rgba(214, 249, 238, .9)); }
+:root[data-theme="pastel"] .dict-search { background: rgba(255, 255, 255, .85); backdrop-filter: blur(12px); border-color: #eadcf3; }
+:root[data-theme="pastel"] .dict-search:focus-within { border-color: #f9a8d4; box-shadow: 0 0 0 5px rgba(249, 168, 212, .25), var(--shadow); }
+:root[data-theme="pastel"] .btn.primary, :root[data-theme="pastel"] .dict-go { background: linear-gradient(135deg, #f472b6, #a78bfa); border: 0;
+  box-shadow: 0 8px 20px rgba(217, 70, 143, .3); }
+:root[data-theme="pastel"] .dict-play { background: linear-gradient(135deg, #f472b6, #a78bfa); box-shadow: 0 8px 20px rgba(167, 139, 250, .45); }
+:root[data-theme="pastel"] .dict-chip.toggle.on { background: #ede5ff; color: #6d3fd6; }
+:root[data-theme="pastel"] .dict-chip.accent { background: #d7f7ee; color: #0f6f58; }
+:root[data-theme="pastel"] .dict-pill.ok { background: #d7f7ee; }
+:root[data-theme="pastel"] .dict-dot { background: linear-gradient(135deg, #f472b6, #a78bfa); width: 10px; height: 10px; }
+:root[data-theme="pastel"] .dict-hit-row:hover { background: #fdeaf4; }
+:root[data-theme="pastel"] .dict-hit-row.last { background: #ede5ff; box-shadow: inset 3px 0 0 var(--lavender); }
+:root[data-theme="pastel"] mark.dict-hit-mark { background: #fde3f1; }
+:root[data-theme="pastel"] .theme-option[aria-pressed="true"] { background: #fff; color: var(--accent); box-shadow: 0 4px 12px rgba(217, 70, 143, .2); }
+:root[data-theme="pastel"] .dict-empty-icon { background: linear-gradient(135deg, #ffe4f2, #ede5ff); }
+
+/* Narrow windows: the theme picker wide and short (it sits above the page). */
+@media (max-width: 860px) {
+  .theme-picker { flex: 1 1 100%; }
+  .theme-options { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+}
