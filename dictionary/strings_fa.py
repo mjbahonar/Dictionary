@@ -62,7 +62,7 @@ FA = {
     'theme.forest': 'جنگل',
     'theme.bold': 'جسور',
     'theme.retro': 'رترو',
-    'theme.pastel': 'پاستلی',
+    'theme.middleearth': 'ارباب حلقه‌ها',
     'theme.ubuntu': 'اوبونتو',
     'theme.xp': 'ویندوز XP',
     'theme.mac': 'مک',

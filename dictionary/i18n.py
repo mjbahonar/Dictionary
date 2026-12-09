@@ -79,7 +79,7 @@ STRINGS = {
         'theme.forest': 'Forest',
         'theme.bold': 'Bold',
         'theme.retro': 'Retro',
-        'theme.pastel': 'Pastel',
+        'theme.middleearth': 'Lord of the Rings',
         'theme.ubuntu': 'Ubuntu',
         'theme.xp': 'Windows XP',
         'theme.mac': 'macOS',

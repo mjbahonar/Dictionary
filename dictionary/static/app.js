@@ -111,10 +111,10 @@ async function load() {
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
-// Bold (black borders, yellow), Retro (an amber monitor, dark), Pastel (soft colours), and three in the style of
+// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (parchment, gold and a ring), and three in the style of
 // desktop systems: Ubuntu (aubergine and orange), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'pastel', 'ubuntu', 'xp', 'mac'];
+const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'ubuntu', 'xp', 'mac'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -269,10 +269,17 @@ const PAPER_CSS = `:host { display: block; }
   /* Forest theme: round cards with a soft green edge. */
   .dict-sheet.forest .gt-container { border-radius: 24px !important; border-color: color-mix(in srgb, var(--accent) 22%, var(--line)) !important; }
   /* Bold: black frame and hard shadow. */
-  /* Retro: dashed frame, monospaced; Pastel: very round with a soft pink edge. */
+  /* Retro: dashed frame, monospaced. */
   .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
   .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
-  .dict-sheet.pastel .gt-container { border-radius: 28px !important; border-color: #f5d0e6 !important; background: rgba(255, 255, 255, .9) !important; }
+  /* Lord of the Rings: parchment sheets in a double gold frame, red initials, ink type. */
+  .dict-sheet.middleearth .gt-container { border-radius: 3px !important; border: 1px solid var(--gold) !important; outline: 1px solid rgba(184, 134, 47, .45);
+    outline-offset: 3px; background: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 230, .85), transparent 70%), #f6ecd2 !important;
+    box-shadow: 0 3px 10px rgba(60, 35, 10, .18) !important; margin-top: 6px !important; }
+  .dict-sheet.middleearth .gt-container, .dict-sheet.middleearth .gt-container :not(code, pre) { font-family: var(--font) !important; }
+  .dict-sheet.middleearth .gt-title { font-variant: small-caps; letter-spacing: .12em; color: #8c1c13 !important; }
+  .dict-sheet.middleearth .lexin-content .grunnform::first-letter { color: #8c1c13; }
+  .dict-sheet.middleearth mark.dict-hit.self { background: #f3dfa6; color: #2b1d10; }
   /* Ubuntu: round white window with an orange edge; Windows XP: beige body in a blue frame; macOS: round white window. */
   .dict-sheet.ubuntu .gt-container { border-radius: 12px !important; border: 0 !important; border-top: 3px solid #e95420 !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12) !important; }
   .dict-sheet.xp .gt-container { border-radius: 3px !important; border: 3px solid #0831d9 !important; background: #ece9d8 !important; box-shadow: 2px 2px 6px rgba(0, 0, 0, .35) !important; }
@@ -315,7 +322,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', pastel: ' pastel', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' middleearth', ubuntu: ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
