@@ -1,0 +1,64 @@
+# Dictionary
+
+An offline English dictionary that reads the databases saved by
+[Anki Card Generator](../Meaning-Ankidroid) (Meaning-Ankidroid). It is that app's Dictionary page on its own,
+limited to the English dictionaries (Fastdic, Cambridge, Oxford and any other English source saved there).
+
+It only reads. A word that was never saved is not looked up: nothing goes online, nothing is written,
+no search index or backup is made.
+
+## Start
+
+```
+pip install -r requirements.txt
+python main.py
+```
+
+The page opens in the browser. Keep the window open while you use it; Ctrl+C closes it.
+Options: `--settings other.toml`, `--port 8765`, `--no-browser`.
+
+## Settings (`settings.toml`)
+
+| Key | Default | What it is |
+| --- | --- | --- |
+| `databases` | `C:/Anki-Card-Generator/Cache` | Folder whose `*.sqlite3` files are read; `*.before-*` backups are skipped |
+| `audio` | `C:/Anki-Card-Generator/Audio` | Recordings: each database's are in `<audio>/<database file name without .sqlite3>` |
+| `english_accent` | `us` | Which Fastdic recording is played first (`us` or `uk`) |
+| `port` | `0` | Port of the local page (0: any free one) |
+| `open_browser` | `true` | Open the page at start |
+
+Relative paths start from the settings file's folder. Anki's `collection.media` is never used.
+
+## What the page does
+
+- Type an English word: one card per dictionary, the newest copy saved in the chosen databases, in
+  today's card design (Fastdic, Cambridge and Oxford cards are rebuilt from the pages saved with them,
+  without saving anything), and the headword's recording.
+- Full-text search in everything saved: headwords, idioms and phrases, examples and meanings. Type
+  Persian (کتاب) to find the English words that mean it. Hits are grouped, with Show more, and open the
+  whole entry with the matching line marked; Back returns to the results.
+- Database chips choose which databases are read; the picker chooses one dictionary.
+- On a wide window a contents list on the left jumps to each dictionary and part of speech.
+- English and Persian interface.
+
+A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
+says so.
+
+## Safe next to Anki Card Generator
+
+Anki Card Generator keeps writing to these files while it runs. Every database is opened with
+`?mode=ro` and `PRAGMA query_only`, in autocommit mode, with short queries, and closed at the end of each
+request, so its writes never wait for long.
+
+## Tests
+
+```
+python -m unittest
+```
+
+The tests build small databases in a temp folder; they never open the real ones.
+
+## Credits
+
+Card code and styles come from Anki Card Generator (MIT). Vazirmatn font: SIL Open Font License
+(`fonts/OFL-Vazirmatn.txt`).

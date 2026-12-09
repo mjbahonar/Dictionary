@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Dictionary</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='6' width='20' height='22' rx='4' fill='%236366f1'/%3E%3Crect x='9' y='3' width='20' height='22' rx='4' fill='%23a5b4fc'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"><span></span><span></span></div>
+        <div>
+          <div class="brand-title" data-t="app.title"></div>
+          <div class="brand-sub"><span data-t="app.subtitle"></span> <span id="version" class="version"></span></div>
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <div id="language-picker" class="language-picker" hidden>
+          <span id="language-label" data-t="language.label"></span>
+          <div class="lang-select">
+            <button id="language-button" type="button" class="lang-current" aria-haspopup="listbox"
+                    aria-expanded="false" aria-labelledby="language-label language-button"></button>
+            <ul id="language-menu" class="lang-menu" role="listbox" hidden></ul>
+          </div>
+        </div>
+        <div class="folder"><span data-t="app.databases"></span><code id="databases-folder"></code></div>
+        <div class="folder"><span data-t="app.audio"></span><code id="audio-folder"></code></div>
+      </div>
+    </aside>
+
+    <main class="content content-wide">
+      <header class="page-head">
+        <div>
+          <h1 data-t="tab.dictionary"></h1>
+          <p data-t="tab.dictionary.desc"></p>
+        </div>
+      </header>
+      <div id="banner" class="banner" hidden></div>
+      <section id="page" class="page"></section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,798 @@
+'use strict';
+// Dictionary page: an offline, read-only English dictionary over the saved databases. Interface text comes
+// from dictionary/i18n.py. Taken from Anki Card Generator's Dictionary page, without online lookups.
+
+const $ = (selector) => document.querySelector(selector);
+const state = { token: '', lang: localStorage.getItem('gui.lang') || 'en', strings: {}, info: null };
+
+// Flags for the interface language picker, drawn inline (flag emoji do not render on Windows).
+function usFlag() {
+  const stripe = 20 / 13;
+  let svg = '<rect width="30" height="20" fill="#b22234"/>';
+  for (let i = 1; i < 13; i += 2) svg += `<rect y="${(i * stripe).toFixed(3)}" width="30" height="${stripe.toFixed(3)}" fill="#fff"/>`;
+  svg += `<rect width="12" height="${(7 * stripe).toFixed(3)}" fill="#3c3b6e"/>`;
+  for (let row = 0; row < 5; row += 1) {
+    for (let col = 0; col < 6 - (row % 2); col += 1) {
+      svg += `<circle cx="${(1.1 + col * 2 + (row % 2)).toFixed(2)}" cy="${(1.1 + row * 2.05).toFixed(2)}" r="0.42" fill="#fff"/>`;
+    }
+  }
+  return svg;
+}
+const FLAGS = {
+  us: usFlag(),
+  // Iran's lion-and-sun flag, simplified for a small icon: tricolour, the sun rising behind a lion that
+  // faces left with a raised sword.
+  'ir-lion-sun': '<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#239f40"/>'
+    + '<rect y="13.33" width="30" height="6.67" fill="#da0000"/>'
+    + '<g stroke="#f2a900" stroke-width="0.5" stroke-linecap="round">'
+    + [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => {
+      const r = Math.PI * a / 180;
+      return `<line x1="${(16.9 + 1.6 * Math.cos(r)).toFixed(2)}" y1="${(8.2 + 1.6 * Math.sin(r)).toFixed(2)}" x2="${(16.9 + 2.5 * Math.cos(r)).toFixed(2)}" y2="${(8.2 + 2.5 * Math.sin(r)).toFixed(2)}"/>`;
+    }).join('') + '</g>'
+    + '<circle cx="16.9" cy="8.2" r="1.6" fill="#f7b500"/>'
+    + '<g fill="#c8901c">'
+    + '<rect x="12.6" y="9.45" width="5.2" height="1.75" rx="0.85"/>'
+    + '<rect x="12.85" y="10.6" width="0.5" height="2.05" rx="0.2"/><rect x="13.7" y="10.6" width="0.5" height="2.05" rx="0.2"/>'
+    + '<rect x="16.35" y="10.6" width="0.5" height="2.05" rx="0.2"/><rect x="17.15" y="10.6" width="0.5" height="2.05" rx="0.2"/>'
+    + '</g>'
+    + '<path d="M17.7 10c.7-.2 1-.8 1-1.6" fill="none" stroke="#c8901c" stroke-width="0.4" stroke-linecap="round"/>'
+    + '<circle cx="18.7" cy="8.3" r="0.4" fill="#9a6410"/>'
+    + '<circle cx="12.75" cy="9.35" r="1.35" fill="#9a6410"/>'
+    + '<circle cx="12.25" cy="9.45" r="0.75" fill="#d9a43a"/>'
+    + '<circle cx="11.95" cy="9.3" r="0.12" fill="#3a2a10"/>'
+    + '<line x1="13.25" y1="9.7" x2="11.6" y2="6.35" stroke="#9aa0a6" stroke-width="0.38" stroke-linecap="round"/>'
+    + '<line x1="12.45" y1="8.35" x2="13.35" y2="7.95" stroke="#9aa0a6" stroke-width="0.32" stroke-linecap="round"/>',
+};
+const flagIcon = (code) => (FLAGS[code] ? `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[code]}</svg>` : '');
+
+
+// ---------------------------------------------------------------- helpers
+function t(key, vars = {}, fallback) {
+  let text = state.strings[key] ?? fallback ?? key;
+  for (const [name, value] of Object.entries(vars)) text = text.replaceAll('{' + name + '}', value);
+  return text;
+}
+const humanize = (key) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else if (key === 'html') node.innerHTML = value; // Only used for built-in icons.
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined) node.append(child);
+  return node;
+}
+
+async function api(method, url, body) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method, headers: { 'X-Token': state.token, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw { status: 0, error: t('error.network') };
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw { status: response.status, error: data.error || response.statusText };
+  return data;
+}
+
+function banner(kind, text) {
+  const node = $('#banner');
+  node.hidden = !text;
+  node.className = 'banner ' + kind;
+  node.textContent = text || '';
+}
+
+async function load() {
+  const info = await api('GET', '/api/state?lang=' + encodeURIComponent(state.lang));
+  state.info = info;
+  state.strings = info.strings;
+  const meta = info.strings._meta || { dir: 'ltr' };
+  document.documentElement.dir = meta.dir;
+  document.documentElement.lang = state.lang;
+  document.title = t('app.title') + ' — ' + t('app.subtitle');
+  document.querySelectorAll('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
+  $('#version').textContent = 'v' + info.app_version;
+  $('#databases-folder').textContent = info.databases_folder;
+  $('#audio-folder').textContent = info.audio_folder;
+  renderLanguagePicker(info.languages);
+  $('#language-picker').hidden = info.languages.length < 2;
+  banner('', '');
+  $('#page').replaceChildren(renderDictionary());
+}
+
+function renderLanguagePicker(languages) {
+  const current = languages.find((l) => l.code === state.lang) || languages[0];
+  $('#language-button').innerHTML = flagIcon(current.flag) + '<span class="lang-name"></span><span class="lang-caret">▾</span>';
+  $('#language-button .lang-name').textContent = current.name;
+  $('#language-menu').replaceChildren(...languages.map((l) => el('li', {
+    role: 'option', tabindex: '-1', 'aria-selected': String(l.code === state.lang), 'data-code': l.code,
+    onclick: () => chooseLanguage(l.code),
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseLanguage(l.code); } },
+  }, el('span', { html: flagIcon(l.flag), style: 'display:contents' }), el('span', { class: 'lang-name', text: l.name, dir: l.dir }))));
+}
+
+function toggleLanguageMenu(open) {
+  const menu = $('#language-menu');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  $('#language-button').setAttribute('aria-expanded', String(show));
+  if (show) (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus();
+}
+
+async function chooseLanguage(code) {
+  toggleLanguageMenu(false);
+  if (code === state.lang) return;
+  state.lang = code;
+  localStorage.setItem('gui.lang', state.lang);
+  await load();
+}
+
+// ---------------------------------------------------------------- dictionary page
+function savedList(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(list) ? list.filter((w) => typeof w === 'string') : [];
+  } catch { return []; }
+}
+const dict = { q: '', result: null, loading: false, recent: savedList('dict.recent'), choices: null,
+  source: localStorage.getItem('dict.source') || 'all', hits: null, card: null, saved: null,
+  databases: null, off: savedList('dict.off_databases') };
+const sourceName = (s) => t('source.' + s, {}, humanize(s));
+const dictSourceName = (name) => sourceName(name);
+
+const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+// Copy text to the clipboard; the button shows a tick for a moment.
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = el('textarea', { style: 'position:fixed;opacity:0' });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  button.innerHTML = CHECK_ICON;
+  button.classList.add('copied');
+  button.title = t('dict.copied');
+  clearTimeout(button._reset);
+  button._reset = setTimeout(() => { button.innerHTML = COPY_ICON; button.classList.remove('copied'); button.title = t('dict.copy'); }, 1400);
+}
+const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+// Inside a result sheet: the card style, plus clickable pronunciation buttons.
+const PAPER_CSS = `:host { display: block; }
+  .dict-group, .dict-extra, .gt-container { scroll-margin-top: 18px; }
+  .lexin-form-play { cursor: pointer; transition: background .15s, color .15s, border-color .15s, transform .1s; }
+  .lexin-form-play:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .lexin-form-play:active { transform: scale(.94); }
+  .lexin-form-play.playing { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .gt-container { background: var(--panel) !important; max-width: none !important; margin: 0 0 16px !important; padding: 18px 22px !important;
+    border: 1px solid var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow) !important; }
+  .gt-container:last-child { margin-bottom: 0 !important; }
+  .lexin-form-note { margin-top: 6px !important; }
+  img { max-width: 100%; height: auto; }
+  .lexin-content { font-size: 15px; line-height: 1.55; }
+  .lexin-content dt { color: var(--muted) !important; font-size: 11.5px !important; letter-spacing: .02em; }
+  .lexin-content dt span + span { text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; opacity: .85; }
+  .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) { color: var(--muted); }
+  .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) b { color: var(--text); font-size: 1.08em; }
+  .lexin-content dd[lang="fa"] { font-family: "Vazirmatn", "Segoe UI", system-ui, sans-serif; font-size: 1.05em; text-align: start; }
+  .lexin-content .grunnform { font-size: 1.35em; font-weight: 750; color: var(--accent); font-family: Georgia, "Times New Roman", serif; }
+  .lexin-content .pronunciation { color: var(--muted); margin-inline-start: 6px; }
+  .lexin-content hr { border-top-color: var(--line) !important; opacity: .8; }
+  /* Inflection tables: rounded, quiet headers, each form a chip with its own play button. */
+  .lexin-content .dictionary-ordbank { margin: 14px 0 !important; }
+  .lexin-content table { border-collapse: separate !important; border-spacing: 0; min-width: 420px; font-size: 14px !important;
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel-2); margin-bottom: 10px; }
+  .lexin-content th, .lexin-content td { border: 0 !important; border-inline-end: 1px solid var(--line) !important;
+    border-bottom: 1px solid var(--line) !important; padding: 8px 12px !important; }
+  .lexin-content tr > :last-child { border-inline-end: 0 !important; }
+  .lexin-content tbody tr:last-child > *, .lexin-content table > tr:last-child > * { border-bottom: 0 !important; }
+  .lexin-content th { background: color-mix(in srgb, var(--accent) 7%, var(--panel)) !important; color: var(--muted);
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .lexin-content td { background: var(--panel); font-weight: 600; color: var(--text); }
+  .lexin-content td > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .lexin-content td em { font-weight: 400; color: var(--muted); }
+  .lexin-content td.dict-current { background: var(--accent-soft); color: var(--accent); }
+  .lexin-content td.dict-current em { color: inherit; opacity: .8; }
+  .lexin-form-play { width: 28px !important; min-height: 28px !important; height: 28px; margin: 0 !important; font-size: 11px !important;
+    border-color: var(--line) !important; color: var(--muted) !important; background: var(--panel) !important; flex: none; }
+  .lexin-form-play:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft) !important; }
+  .lexin-form-play.playing { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; }
+  /* The word and its forms in examples. */
+  mark.dict-hit { background: none; color: var(--accent); font-weight: 650; }
+  mark.dict-hit.self { background: var(--accent-soft); border-radius: 5px; padding: 0 3px; font-weight: 750; }
+  .dict-found { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 4px var(--accent-soft); }
+  @media (max-width: 600px) {
+    .gt-container { padding: 14px 12px !important; }
+    .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 11px; }
+    .lexin-content table { min-width: 340px; font-size: 13px !important; }
+    .lexin-content th, .lexin-content td { padding: 6px 8px !important; }
+  }`;
+let dictPlayer = null;
+const DARK = matchMedia('(prefers-color-scheme: dark)');
+DARK.addEventListener('change', () => document.querySelectorAll('.dict-paper').forEach((paper) =>
+  paper.shadowRoot?.querySelector('.dict-sheet')?.classList.toggle('nightMode', DARK.matches)));
+
+// db: a database's name, for a card from another database (full-text search); the open one otherwise.
+const mediaUrl = (name, db) => '/media/' + encodeURIComponent(name) + (db ? '?db=' + encodeURIComponent(db) : '');
+
+function playSound(src, button) {
+  if (dictPlayer) { dictPlayer.audio.pause(); dictPlayer.button?.classList.remove('playing'); }
+  const audio = new Audio(src);
+  dictPlayer = { audio, button };
+  button?.classList.add('playing');
+  const done = () => { button?.classList.remove('playing'); if (dictPlayer?.audio === audio) dictPlayer = null; };
+  audio.addEventListener('ended', done);
+  audio.addEventListener('error', done);
+  audio.play().catch(done);
+}
+
+// Dictionary HTML on its own sheet: shadow DOM keeps the card style apart from the page. Scripts and
+// event attributes are removed (the page's security policy would block them anyway); sounds and
+// images point to /media/.
+// Forms in an entry's inflection tables, without the "å", "har" and "!" around them.
+function tableForms(entry) {
+  const forms = new Set();
+  entry.querySelectorAll('td span').forEach((span) => {
+    if (span.closest('button')) return;
+    const copy = span.cloneNode(true);
+    copy.querySelectorAll('em').forEach((em) => em.remove());
+    copy.textContent.split(/[\s,/;()]+/).forEach((form) => { if (form.length > 1) forms.add(form.toLowerCase()); });
+  });
+  return forms;
+}
+
+// Marks the looked-up word (and the other forms of each entry's word) in the Norwegian examples, and its
+// cell in the inflection table.
+function markWord(content, word) {
+  const self = (word || '').toLowerCase().trim();
+  if (!self) return;
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const entries = content.querySelectorAll('.gt-container');
+  (entries.length ? [...entries] : [content]).forEach((entry) => {
+    entry.querySelectorAll('td').forEach((td) => {
+      const span = td.querySelector('span');
+      if (!span) return;
+      const copy = span.cloneNode(true);
+      copy.querySelectorAll('em').forEach((em) => em.remove());
+      if (copy.textContent.trim().toLowerCase() === self) td.classList.add('dict-current');
+    });
+    const forms = [...new Set([self, ...tableForms(entry)])].sort((a, b) => b.length - a.length);
+    const pattern = new RegExp('(?<![\\p{L}\\p{N}])(' + forms.map(escape).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+    entry.querySelectorAll('dd[lang="nb"], dd[lang="nn"]').forEach((dd) => {
+      if (dd.querySelector('.grunnform, table')) return;
+      const walker = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const text = node.nodeValue;
+        pattern.lastIndex = 0;
+        if (!pattern.test(text)) return;
+        pattern.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        for (const match of text.matchAll(pattern)) {
+          frag.append(text.slice(last, match.index));
+          const mark = document.createElement('mark');
+          mark.className = 'dict-hit' + (match[0].toLowerCase() === self ? ' self' : '');
+          mark.textContent = match[0];
+          frag.append(mark);
+          last = match.index + match[0].length;
+        }
+        frag.append(text.slice(last));
+        node.replaceWith(frag);
+      });
+    });
+  });
+}
+
+// An inert document of dictionary HTML. Event attributes are dropped from the text first: the page's
+// security policy would block them anyway, but parsing them still logs a warning for each one.
+function parseInert(html) {
+  const text = String(html || '').replace(/<[a-z][^>]*>/gi, (tag) =>
+    tag.replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+  return new DOMParser().parseFromString(text, 'text/html');
+}
+
+function resultSheet(html, css, rtl, word, db, terms) {
+  const host = el('div', { class: 'dict-paper', dir: rtl ? 'rtl' : 'ltr' });
+  const root = host.attachShadow({ mode: 'open' });
+  const parsed = parseInert(html).body;
+  parsed.querySelectorAll('script, iframe, object, embed, link, meta, style, form, base').forEach((node) => node.remove());
+  parsed.querySelectorAll('*').forEach((node) => {
+    for (const attr of [...node.attributes]) {
+      if (/^on/i.test(attr.name) || (/^(href|src|xlink:href)$/i.test(attr.name) && /^\s*javascript:/i.test(attr.value))) node.removeAttribute(attr.name);
+    }
+  });
+  parsed.querySelectorAll('audio[src], img[src], source[src]').forEach((node) => {
+    const src = node.getAttribute('src');
+    if (src && !/[/\\:]/.test(src)) node.setAttribute('src', mediaUrl(src, db));
+  });
+  parsed.querySelectorAll('a[href]').forEach((a) => { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer'); });
+  const content = document.createDocumentFragment();
+  content.append(...[...parsed.childNodes].map((node) => document.adoptNode(node)));
+  markWord(content, word);
+  if (terms && terms.length) markTerms(content, terms);
+  const style = document.createElement('style');
+  style.textContent = (css || '') + PAPER_CSS;
+  // The card style's own night mode (as in AnkiDroid) follows the page's light/dark theme.
+  const sheet = el('div', { class: 'dict-sheet' + (DARK.matches ? ' nightMode' : '') });
+  sheet.append(content);
+  root.append(style, sheet);
+  root.addEventListener('click', (e) => {
+    const button = e.target.closest('.lexin-form-play');
+    if (!button) return;
+    const audio = button.nextElementSibling;
+    if (audio && audio.tagName === 'AUDIO' && audio.src) playSound(audio.src, button);
+  });
+  return host;
+}
+
+// The Dictionary page's contents on the left (wide windows): the word, the "also appears" strip, each
+// dictionary and, under it, the parts of its card (parts of speech, word family, idioms ... or Lexin's
+// entries). A link scrolls to its part; the part in view is marked.
+function withToc(top, sections, { word, strip = null, names = [] }) {
+  const main = el('div', { class: 'dict-main' }, ...top, ...sections);
+  if (sections.length < 2 && !sections.some((s) => cardParts(s).length > 2)) return main;  // Short: no list.
+  const links = [];
+  const link = (text, target, cls, pos = '') => {
+    const tag = posTag(pos);
+    const a = el('button', { class: 'dict-toc-link ' + cls, type: 'button', title: pos ? `${text} (${pos})` : text },
+      el('span', { class: 'dict-toc-text', text }), tag ? el('span', { class: 'dict-toc-pos ' + tag.cls, text: tag.short }) : null);
+    Object.assign(a, {
+      onclick: () => {
+        if (target.tagName === 'DETAILS') target.open = true;
+        target.scrollIntoView({ block: 'start' });
+      } });
+    links.push([a, target]);
+    return a;
+  };
+  const items = [link(word, top[top.length - 1], 'word')];
+  if (strip) items.push(link(t('dict.toc_elsewhere'), strip, 'aside'));
+  sections.forEach((section, i) => {
+    items.push(link(names[i] || '', section, 'source'));
+    for (const [text, node, pos] of cardParts(section)) items.push(link(text, node, 'part', pos));
+  });
+  const nav = el('nav', { class: 'dict-toc', 'aria-label': t('dict.toc') }, el('div', { class: 'dict-toc-title', text: t('dict.toc') }), ...items,
+    el('button', { class: 'dict-toc-top', type: 'button', text: '↑ ' + t('dict.toc_top'), onclick: () => window.scrollTo(0, 0) }));
+  const watch = new IntersectionObserver(() => {  // The last part whose top has passed the upper third.
+    let current = links[0];
+    for (const pair of links) if (pair[1].getBoundingClientRect().top < window.innerHeight / 3) current = pair;
+    links.forEach(([a]) => a.classList.toggle('on', a === current[0]));
+  }, { threshold: [0, 1], rootMargin: '0px 0px -60% 0px' });
+  setTimeout(() => links.forEach(([, target]) => watch.observe(target)), 0);
+  return el('div', { class: 'dict-with-toc' }, nav, main);
+}
+
+// [label, element] for the parts of the card in a section: dictionary groups by part of speech and the parts
+// after the meanings (dict-v2 cards), or Lexin's entries (headword and word class).
+function cardParts(section) {
+  const root = section.querySelector('.dict-paper')?.shadowRoot;
+  if (!root) return [];
+  const found = [];
+  // A part of speech: the headword with its tag (book n., book v.); a part after the meanings: its title.
+  const word = (root.querySelector('.dict-hw')?.textContent || '').trim();
+  root.querySelectorAll('.dict-group > .dict-pos, .dict-oxford > .dict-head, .dict-extra > .dict-extra-title').forEach((node) => {
+    const pos = node.querySelector('.dict-pos-en')?.textContent.trim() || '';
+    const own = node.closest('.dict-oxford')?.querySelector('.dict-hw')?.textContent.trim();
+    if (pos) found.push([own || word || pos, node.parentElement, pos]);
+    else if (node.textContent.trim()) found.push([node.textContent.trim(), node.parentElement, '']);
+  });
+  if (!found.length) {
+    const entries = root.querySelectorAll('.lexin-container');
+    if (entries.length > 1) entries.forEach((entry) => {
+      const head = entry.querySelector('.grunnform')?.textContent.trim() || '';
+      // The headword and its first translation (two entries of one word differ there), with its word class.
+      const meaning = entry.querySelector('dd[lang]:not([lang="nb"]):not([lang="nn"]) b')?.textContent.trim() || '';
+      const kind = entry.querySelector('.ordbank-boyning dd span span span')?.textContent.trim() || '';
+      if (head) found.push([meaning ? `${head} · ${meaning}` : head, entry, kind]);
+    });
+  }
+  return found;
+}
+
+// A part of speech (English or Lexin's Norwegian word class) as a short coloured tag: noun -> n.
+const POS_TAGS = [
+  [/phrasal verb/, 'phr. v.', 'pos-verb'], [/modal|auxiliary/, 'aux.', 'pos-verb'],
+  [/^(noun|substantiv)/, 'n.', 'pos-noun'], [/^(verb)/, 'v.', 'pos-verb'], [/^(adjective|adjektiv)/, 'adj.', 'pos-adjective'],
+  [/^(adverb)/, 'adv.', 'pos-adverb'], [/^(preposition|preposisjon)/, 'prep.', 'pos-other'],
+  [/^(pronoun|pronomen)/, 'pron.', 'pos-other'], [/^(conjunction|konjunksjon|subjunksjon)/, 'conj.', 'pos-other'],
+  [/^(determiner|determinativ|article)/, 'det.', 'pos-other'], [/^(exclamation|interjection|interjeksjon)/, 'interj.', 'pos-other'],
+  [/^(number|tallord)/, 'num.', 'pos-other'], [/^(abbreviation|forkortelse)/, 'abbr.', 'pos-other'],
+  [/^(prefix|prefiks)/, 'pref.', 'pos-other'], [/^(suffix|suffiks)/, 'suff.', 'pos-other'],
+  [/^(idiom|uttrykk|phrase)/, 'phr.', 'pos-other'], [/^(infinitive marker|infinitivsmerke)/, 'inf.', 'pos-other'],
+];
+function posTag(text) {
+  const name = String(text || '').trim().toLowerCase();
+  if (!name) return null;
+  for (const [pattern, short, cls] of POS_TAGS) if (pattern.test(name)) return { short, cls };
+  return { short: name.split(/[\s-]/)[0].slice(0, 5) + '.', cls: 'pos-other' };
+}
+
+function baseWords(result) {
+  const bases = new Set();
+  for (const source of result.sources) {
+    if (source.status !== 'ok' || !source.html.includes('lexin-form-note')) continue;
+    parseInert(source.html).querySelectorAll('.lexin-form-note b').forEach((b) => bases.add(b.textContent.trim()));
+  }
+  const looked = (result.lookup || result.word).toLowerCase();
+  return [...bases].filter((b) => b && b.toLowerCase() !== looked);
+}
+
+
+function rememberSearch(word) {
+  dict.recent = [word, ...dict.recent.filter((w) => w.toLowerCase() !== word.toLowerCase())].slice(0, 10);
+  localStorage.setItem('dict.recent', JSON.stringify(dict.recent));
+}
+
+function renderDictionary() {
+  const input = el('input', { type: 'search', value: dict.q, placeholder: t('dict.placeholder'), 'aria-label': t('dict.title'),
+    autocomplete: 'off', spellcheck: 'false', lang: 'en' });
+  const button = el('button', { class: 'btn primary dict-go', text: t('dict.search') });
+  const recent = el('div', { class: 'dict-recent' });
+  const out = el('div', { class: 'dict-results', 'aria-live': 'polite' });
+  // Which dictionary to show: all of them, or one of the English dictionaries saved in the chosen databases.
+  const picker = el('select', { class: 'dict-picker', 'aria-label': t('dict.search_in'), title: t('dict.search_in'),
+    onchange: () => {
+      dict.source = picker.value;
+      localStorage.setItem('dict.source', dict.source);
+      if (dict.q) search(dict.q);
+    } });
+  const fillPicker = (choices) => {
+    const option = (c) => el('option', { value: c.id, selected: c.id === dict.source, text: dictSourceName(c.source) });
+    picker.replaceChildren(...[el('option', { value: 'all', text: t('dict.all_dictionaries'), selected: dict.source === 'all' }),
+      choices.length ? el('optgroup', { label: t('dict.saved_dictionaries') }, choices.map(option)) : null].filter(Boolean));
+    if (choices.length && picker.value !== dict.source) { dict.source = 'all'; picker.value = 'all'; }  // Not before they load.
+  };
+  const loadChoices = () => api('POST', '/api/dictionary/choices', { databases: chosenDatabases() })
+    .then((r) => { dict.choices = r.choices; fillPicker(r.choices); }).catch(() => {});
+  if (dict.choices) fillPicker(dict.choices);
+  else fillPicker([]);
+
+  const search = async (word) => {
+    const q = (word ?? input.value).trim();
+    if (!q) return;
+    const request = dict.request = (dict.request || 0) + 1;
+    input.value = q;
+    dict.q = q;
+    dict.loading = true;
+    rememberSearch(q);
+    drawRecent();
+    dict.card = null;
+    dict.hits = null;
+    const meaningsOnly = INDEX_ONLY.test(q);  // Persian, Cyrillic ...: no dictionary has it as a headword.
+    out.replaceChildren(el('div', { class: 'dict-skeleton' }, el('div', { class: 'sk sk-title' }), el('div', { class: 'sk sk-line' }),
+      el('div', { class: 'sk sk-block' }), el('div', { class: 'hint', text: t(meaningsOnly ? 'dict.searching_meanings' : 'dict.searching', { word: q }) })));
+    dict.saved = null;
+    const hits = api('GET', '/api/search?q=' + encodeURIComponent(q) + hitFilter()).catch(() => null);
+    try {
+      if (meaningsOnly) {
+        const found = await hits;
+        if (request !== dict.request) return;
+        dict.result = null;
+        dict.hits = found;
+        show(null);
+        return;
+      }
+      const result = await api('POST', '/api/dictionary', { word: q, dictionary: dict.source, databases: chosenDatabases() });
+      const found = await hits;
+      if (request !== dict.request) return;  // Another search began.
+      dict.result = result;
+      dict.hits = found;
+      show(dict.result);
+    } catch (e) {
+      if (request !== dict.request) return;
+      out.replaceChildren(el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
+        el('p', { text: e.error })));
+    } finally {
+      if (request === dict.request) dict.loading = false;
+    }
+  };
+
+  const drawRecent = () => {
+    recent.replaceChildren(...(dict.recent.length ? [
+      el('span', { class: 'dict-recent-label', text: t('dict.recent') }),
+      ...dict.recent.map((w) => el('button', { class: 'dict-chip', text: w, dir: 'auto', onclick: () => search(w) })),
+      el('button', { class: 'dict-chip ghost', text: t('dict.clear_recent'), onclick: () => {
+        dict.recent = []; localStorage.removeItem('dict.recent'); drawRecent();
+      } })] : []));
+  };
+
+  const show = (result) => {
+    if (dict.card) { showCard(dict.card); return; }
+    if (!result) {  // Meanings only (Persian ...).
+      const list = hitList(dict.hits);
+      out.replaceChildren(...[el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.meanings_title', { word: dict.q }) }),
+        el('span', { class: 'hint', text: t('dict.meanings_hint') })), indexState(dict.hits),
+        list || el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
+          el('h3', { text: t('dict.no_hits', { word: dict.q }) }))].filter(Boolean));
+      return;
+    }
+    const found = result.sources.filter((s) => s.status === 'ok');
+    if (!found.length) {
+      const list = hitList(dict.hits);
+      out.replaceChildren(...[list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
+        el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits), list,
+        el('div', { class: 'dict-empty' + (list ? ' small' : '') },
+        el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
+        el('h3', { text: t('dict.nothing', { word: result.word }) }))].filter(Boolean));
+      return;
+    }
+    const looked = new Set([result.word, result.lookup].filter(Boolean).map((w) => w.toLowerCase()));
+    const elsewhere = hitList(dict.hits, { skipHead: looked });
+    const bases = baseWords(result);
+    const play = result.audio ? el('button', { class: 'dict-play', title: t('dict.play'), 'aria-label': t('dict.play'), html: SPEAKER,
+      onclick: (e) => playSound(mediaUrl(result.audio, result.audio_db), e.currentTarget) }) : null;
+    const head = el('div', { class: 'dict-head' },
+      el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', lang: 'en', dir: 'ltr', text: result.word }), play,
+        el('button', { class: 'dict-copy', title: t('dict.copy'), 'aria-label': t('dict.copy'), html: COPY_ICON,
+          onclick: (e) => copyText(result.word, e.currentTarget) })),
+      bases.length ? el('div', { class: 'dict-bases' }, el('span', { class: 'dict-bases-label', text: t('dict.also_form') }),
+        bases.map((b) => el('button', { class: 'dict-chip accent', lang: 'en', text: b, title: t('dict.look_up', { word: b }), onclick: () => search(b) }))) : null,
+      el('div', { class: 'dict-pills' },
+        found.map((s) => el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(s.name) }), ' · ' + t('dict.saved')))));
+    const strip = elsewhere ? el('details', { class: 'dict-also' },
+      el('summary', {}, el('span', { text: t('dict.also_in', { count: elsewhere.count }) })), elsewhere) : null;
+    const sections = found.map((s) => el('section', { class: 'dict-source' },
+      el('div', { class: 'dict-source-head' }, el('span', { class: 'dict-dot' }), el('h3', { text: dictSourceName(s.name) }),
+        el('span', { class: 'badge', text: s.db })),
+      resultSheet(s.html, result.css, s.rtl, result.lookup || result.word, s.db)));
+    // The pills under the word jump to their dictionary.
+    head.querySelectorAll('.dict-pill.ok').forEach((pill, i) => {
+      pill.classList.add('jump');
+      pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
+    });
+    out.replaceChildren(withToc([head, indexState(dict.hits), strip].filter(Boolean), sections, {
+      word: result.word, strip, names: found.map((s) => dictSourceName(s.name)) }));
+  };
+
+  // A hit's saved card, with a way back to the list.
+  const openHit = async (row) => {
+    try {
+      const card = await api('GET', `/api/search/card?db=${encodeURIComponent(row.db)}&ref=${encodeURIComponent(row.ref)}`);
+      // The results stay as they are (folded or open, Show more, where the page was) for Back.
+      dict.saved = { nodes: [...out.childNodes], scroll: window.scrollY, out };
+      const matched = [...`${row.text}\n${row.meaning}`.matchAll(/\x02([^\x03]*)\x03/g)].map((m) => m[1]);
+      dict.card = Object.assign(card, { row, terms: [...new Set([...matched, ...dict.q.split(/\s+/)])] });
+      showCard(dict.card);
+      window.scrollTo(0, 0);
+    } catch (e) {
+      banner('error', e.error);
+    }
+  };
+  const showCard = (card) => {
+    const sheet = resultSheet(card.html, card.css, false, '', card.db, card.terms);
+    const back = el('button', { class: 'btn dict-back', text: t('dict.back_to_results'), onclick: () => {
+      dict.card = null;
+      if (dict.saved && dict.saved.out === out) {  // Not after the page was drawn again (language changed).
+        out.replaceChildren(...dict.saved.nodes);
+        const scroll = dict.saved.scroll;
+        setTimeout(() => window.scrollTo(0, scroll), 0);
+      } else show(dict.result);
+    } });
+    const play = card.audio ? el('button', { class: 'dict-play', title: t('dict.play'), 'aria-label': t('dict.play'), html: SPEAKER,
+      onclick: (e) => playSound(mediaUrl(card.audio, card.db), e.currentTarget) }) : null;
+    const cardHead = el('div', { class: 'dict-head' },
+        el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: card.word }), play,
+          el('button', { class: 'dict-chip accent', text: t('dict.look_up', { word: card.word }), lang: 'en', onclick: () => search(card.word) })),
+        el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source) }),
+          ' · ' + t('dict.saved')), el('span', { class: 'dict-pill', text: t('dict.from_database', { name: card.db }) })));
+    out.replaceChildren(withToc([back, cardHead], [el('section', { class: 'dict-source' }, sheet)],
+      { word: card.word, names: [dictSourceName(card.source)] }));
+    const line = card.row ? findHitLine(sheet.shadowRoot, card.row) : null;
+    if (line) line.classList.add('dict-found');
+    const target = line || sheet.shadowRoot.querySelector('mark.dict-term');
+    if (target) setTimeout(() => target.scrollIntoView({ block: 'center' }), 50);
+  };
+
+  // Where the search index finds the words: grouped by section, 3 rows each with "show more"; examples
+  // folded. skipHead leaves out headword rows of the word on show. null when nothing is found.
+  const hitList = (hits, { skipHead = null } = {}) => {
+    if (!hits || !hits.sections) return null;
+    let count = 0;
+    const blocks = [];
+    for (const section of hits.sections) {
+      const rows = skipHead && section.id === 'head'
+        ? section.rows.filter((r) => !skipHead.has(plainHit(r.head).toLowerCase())) : section.rows;
+      if (!rows.length) continue;
+      const total = Math.max(rows.length, section.total - (section.rows.length - rows.length));
+      count += total;
+      const list = el('div', { class: 'dict-hit-rows' });
+      const draw = (n) => {
+        list.replaceChildren(...rows.slice(0, n).map((row) => hitRow(row, section.id)));
+        if (rows.length > n) list.append(el('button', { class: 'dict-more', text: t('dict.show_more', { count: rows.length - n }),
+          onclick: () => draw(n + 20) }));
+        else if (total > rows.length) list.append(el('div', { class: 'hint dict-more-note', text: t('dict.more_hits', { count: total - rows.length }) }));
+      };
+      draw(3);
+      const title = el('span', { class: 'dict-hit-title' }, t('dict.section.' + section.id), el('span', { class: 'dict-hit-count', text: String(total) }));
+      blocks.push(section.id === 'example'
+        ? el('details', { class: 'dict-hit-section' }, el('summary', {}, title), list)
+        : el('div', { class: 'dict-hit-section' }, el('div', { class: 'dict-hit-summary' }, title), list));
+    }
+    if (!blocks.length) return null;
+    return Object.assign(el('div', { class: 'dict-hits' }, blocks), { count });
+  };
+  const hitRow = (row, section) => {
+    const snippet = el('span', { class: 'dict-hit-snippet', dir: 'auto' });
+    const text = section === 'head' || (section === 'main' && !/\x02/.test(row.text)) ? '' : row.text;
+    if (text) snippet.append(marked(text));
+    if (text && row.meaning) snippet.append(el('span', { class: 'dict-hit-sep', text: ' — ' }));
+    if (row.meaning) snippet.append(el('span', { class: 'dict-hit-meaning', dir: 'auto' }, marked(row.meaning)));
+    return el('button', { class: 'dict-hit-row', title: t('dict.open_card'), onclick: (e) => {
+      out.querySelectorAll('.dict-hit-row.last').forEach((node) => node.classList.remove('last'));
+      e.currentTarget.classList.add('last');  // Still marked after Back.
+      openHit(row);
+    } },
+      el('b', { class: 'dict-hit-head', dir: 'auto' }, marked(row.head || plainHit(row.text))),
+      el('span', { class: 'dict-hit-source', text: dictSourceName(row.source) }),
+      snippet);
+  };
+  // Which databases are read (all but the ones turned off here), as chips.
+  const databases = el('div', { class: 'dict-dbs' });
+  const drawDatabases = () => {
+    const names = dict.databases || [];
+    databases.replaceChildren(...(names.length > 1 ? [
+      el('span', { class: 'dict-recent-label', text: t('dict.search_databases') }),
+      ...names.map((name) => el('button', { class: 'dict-chip toggle' + (dict.off.includes(name) ? '' : ' on'),
+        'aria-pressed': String(!dict.off.includes(name)), text: name, title: t('dict.database_toggle'), onclick: () => {
+          const off = dict.off.includes(name) ? dict.off.filter((n) => n !== name) : [...dict.off, name];
+          if (names.every((n) => off.includes(n))) return;  // At least one database.
+          dict.off = off;
+          localStorage.setItem('dict.off_databases', JSON.stringify(off));
+          drawDatabases();
+          loadChoices();
+          if (dict.q) search(dict.q);  // The cards and the hits both follow the databases.
+        } }))] : []));
+  };
+  const welcome = () => {
+    if (dict.databases && !dict.databases.length) {
+      return el('div', { class: 'dict-welcome' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
+        el('h3', { text: t('dict.no_databases', { folder: state.info.databases_folder }) }));
+    }
+    return el('div', { class: 'dict-welcome' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
+      el('h3', { text: t('dict.welcome_title') }), el('p', { text: t('dict.help') }));
+  };
+  if (dict.databases) { drawDatabases(); if (!dict.choices) loadChoices(); }
+  else api('GET', '/api/search/status').then((r) => {
+    dict.databases = r.status.map((s) => s.db);
+    dict.off = dict.off.filter((n) => dict.databases.includes(n));
+    drawDatabases();
+    loadChoices();
+    if (!dict.q && !dict.databases.length) out.replaceChildren(welcome());
+  }).catch(() => loadChoices());
+
+  // Databases without a search index: only their headwords are searched.
+  const indexState = (hits) => {
+    const names = (hits && hits.headword_only) || [];
+    if (!names.length) return null;
+    return el('div', { class: 'hint dict-index-state' }, t('dict.no_index', { names: names.join(', ') }));
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') search();
+    if (e.key === 'Escape') { input.value = ''; }
+  });
+  button.addEventListener('click', () => search());
+  drawRecent();
+  if (dict.result || dict.hits || dict.card) show(dict.result);
+  else out.replaceChildren(welcome());
+  setTimeout(() => input.focus(), 0);
+  return el('div', { class: 'dict' },
+    el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, picker, button),
+    databases, recent, out);
+}
+
+// The words a search found, marked wherever the card has them as whole words (ی/ي, ک/ك and the half-space
+// are the same, as in the search).
+function markTerms(content, terms) {
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const loose = (s) => escape(s.trim()).replace(/[یيى]/g, '[یيى]').replace(/[کك]/g, '[کك]').replace(/\s+/g, '[\\s\u200c]+');
+  const list = [...new Set(terms.map((s) => String(s || '').trim()).filter((s) => s.length > 1))].sort((a, b) => b.length - a.length);
+  if (!list.length) return;
+  const pattern = new RegExp('(?<![\\p{L}\\p{N}])(' + list.map(loose).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {  // Not in labels and titles (Bokmål, oppslagsord, table heads).
+    const node = walker.currentNode;
+    if (!node.parentElement || !node.parentElement.closest('style, script, mark, dt, th, .gt-title, .part-of-speech')) nodes.push(node);
+  }
+  for (const node of nodes) {
+    const text = node.nodeValue;
+    pattern.lastIndex = 0;
+    if (!pattern.test(text)) continue;
+    pattern.lastIndex = 0;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    for (const match of text.matchAll(pattern)) {
+      frag.append(text.slice(last, match.index), el('mark', { class: 'dict-hit self dict-term', text: match[0] }));
+      last = match.index + match[0].length;
+    }
+    frag.append(text.slice(last));
+    node.replaceWith(frag);
+  }
+}
+
+// The search inside entries follows the dictionary picker (all, or the chosen one) and the database chips.
+// The line of the card a search hit came from (a compound, an example ...): the smallest part of the card
+// whose text has the hit's text, compared without spaces, Lexin's | marks or Persian letter variants.
+function findHitLine(content, row) {
+  const squash = (s) => plainHit(s).toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\s‌|]+/g, '');
+  const wanted = squash(row.text) || squash(row.meaning);
+  if (!wanted) return null;
+  const parts = [...content.querySelectorAll('dd, .dict-def, .dict-ex, .dict-phrase, .dict-syn-row, .dict-sense, .dict-chip, .example, p, li')]
+    .filter((node) => !node.closest('dt, th') && squash(node.textContent).includes(wanted));
+  parts.sort((a, b) => a.textContent.length - b.textContent.length);
+  return parts[0] || null;
+}
+
+// The databases chosen with the chips (null: all of them, before the list is known).
+function chosenDatabases() {
+  return dict.databases ? dict.databases.filter((n) => !dict.off.includes(n)) : null;
+}
+
+function hitFilter() {
+  let filter = '&dict=' + encodeURIComponent(dict.source || 'all');
+  const names = dict.databases || [];
+  if (names.length && dict.off.length) filter += '&dbs=' + encodeURIComponent(names.filter((n) => !dict.off.includes(n)).join('|'));
+  return filter;
+}
+
+// Search-index text with \x02 ... \x03 around the matched words, as text nodes and <mark>s.
+const INDEX_ONLY = /[\u0600-\u06FF\u0400-\u04FF]/;
+const plainHit = (text) => String(text || '').replace(/[\x02\x03]/g, '');
+function marked(text) {
+  const frag = document.createDocumentFragment();
+  String(text || '').split(/(\x02[^\x03]*\x03)/).forEach((part) => {
+    if (part.startsWith('\x02')) frag.append(el('mark', { class: 'dict-hit-mark', text: part.slice(1, -1) }));
+    else if (part) frag.append(part);
+  });
+  return frag;
+}
+
+
+
+// ---------------------------------------------------------------- start
+function takeToken() {
+  const match = location.hash.match(/token=([\w-]+)/);
+  if (match) {
+    sessionStorage.setItem('dict.token', match[1]);
+    history.replaceState(null, '', location.pathname);
+  }
+  state.token = sessionStorage.getItem('dict.token') || '';
+  return Boolean(match);
+}
+
+async function boot() {
+  takeToken();
+  window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
+  $('#language-button').addEventListener('click', () => toggleLanguageMenu());
+  document.addEventListener('click', (e) => { if (!e.target.closest('.lang-select')) toggleLanguageMenu(false); });
+  $('#language-menu').addEventListener('keydown', (e) => {
+    const items = [...$('#language-menu').children];
+    const index = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { toggleLanguageMenu(false); $('#language-button').focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(index + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+  try {
+    await load();
+  } catch (error) {
+    banner('error', error.status === 403 ? t('error.token', {}, 'Open the page with the link printed by: python main.py') : error.error);
+  }
+}
+
+boot();

@@ -1,0 +1,356 @@
+"""Read-only access to the source app's dictionary databases (search, saved cards, recordings).
+
+Search and card logic come from the source app's app/search_index.py, limited to the English
+dictionaries. Every database is opened with ``?mode=ro`` and ``PRAGMA query_only``, in autocommit mode
+(no transaction is ever held open), and closed again before the function returns: the source app keeps
+writing to these files (rollback journal), and a long read would make it wait. Nothing here writes,
+builds an index or goes online. A database without a search index (search_docs ...) is searched by
+headword only.
+"""
+from contextlib import contextmanager
+import json
+import re
+import sqlite3
+import unicodedata
+from pathlib import Path
+
+from dictionary.cards.restyle import ENGLISH, restyle_card
+from dictionary.cards.text import audio_filename
+
+ROWS = 4096  # Rows one indexed document may have: its rowids are doc id * ROWS ... (search_index.ROWS).
+SECTIONS = ('head', 'main', 'meaning', 'phrase', 'example')  # Shown in this order.
+MARK_START, MARK_END = '\x02', '\x03'  # Around a match in a returned text.
+TIMEOUT = 5  # Seconds to wait for the source app to finish a write.
+
+
+# ------------------------------------------------------------------------------------- connection
+@contextmanager
+def read_only(path):
+    """A read-only connection to a database, closed on leaving. autocommit (isolation_level=None): each
+    SELECT takes its shared lock only while it runs."""
+    uri = Path(path).resolve().as_uri() + '?mode=ro'
+    db = sqlite3.connect(uri, uri=True, timeout=TIMEOUT, isolation_level=None, check_same_thread=False)
+    try:
+        db.execute('PRAGMA query_only = 1')  # Per connection; the file is not changed.
+        yield db
+    finally:
+        db.close()
+
+
+def databases(folder):
+    """The databases in folder: every *.sqlite3 except *.before-* backups, by name."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
+    return [p.resolve() for p in sorted(folder.glob('*.sqlite3'), key=lambda p: p.name.lower())
+            if '.before-' not in p.name and p.is_file()]
+
+
+def audio_dir(audio_root, database):
+    """A database's recordings: <audio folder>/<database file name without extension>."""
+    return Path(audio_root) / Path(database).stem
+
+
+# ------------------------------------------------------------------------------------------- text
+PERSIAN_LETTERS = str.maketrans({'ي': 'ی', 'ى': 'ی', 'ك': 'ک', 'ۀ': 'ه', '‌': ' ', '‍': '',
+                                 '‎': '', '‏': '', 'ـ': '', '\xa0': ' '})
+ARABIC_MARKS = re.compile('[ً-ٰٟ]')
+WORD = re.compile(r'\w+', re.UNICODE)
+
+
+def normalize(text):
+    """The text as the source app indexes and searches it (search_index.normalize)."""
+    text = unicodedata.normalize('NFC', str(text or '')).translate(PERSIAN_LETTERS)
+    text = ARABIC_MARKS.sub('', text).replace('هء', 'ه')
+    return re.sub(r'\s+', ' ', text).strip()
+
+
+def words(text):
+    return WORD.findall(normalize(text).lower())
+
+
+def has_persian(text):
+    return bool(re.search('[؀-ۿ]', str(text or '')))
+
+
+def _plain(text):
+    return text.replace(MARK_START, '').replace(MARK_END, '')
+
+
+def _phrase(tokens, prefix=False):
+    return '"' + ' '.join(tokens) + '"' + ('*' if prefix else '')
+
+
+def has_index(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'search_docs'").fetchone() is not None
+
+
+def _english(sources):
+    """The dictionaries to show: the English ones, or those of them in sources (None: all)."""
+    return [s for s in ENGLISH if sources is None or s in sources]
+
+
+# ----------------------------------------------------------------------------------------- search
+def word_forms(db, token):
+    """Other forms of a word that the saved pages list (ran -> run, runs ...): source_forms."""
+    forms = set()
+    try:
+        keys = [k for k, in db.execute('SELECT key FROM source_forms WHERE form = ? LIMIT 10', (token,))]
+        for key in keys[:5]:
+            forms.update(f for f, in db.execute('SELECT form FROM source_forms WHERE key = ? LIMIT 40', (key,)))
+    except sqlite3.Error:
+        pass
+    found = set()
+    for form in forms:
+        found.update(w for w in words(form) if w)
+    return sorted(f for f in found if f != token and ' ' not in f and len(words(f)) == 1)[:8]
+
+
+def _queries(db, tokens):
+    """[(match quality, FTS query)]: the exact words, other forms of them, a word as the start of longer
+    words and all the words anywhere in one row (search_index._queries)."""
+    queries = [('exact', _phrase(tokens))]
+    if len(tokens) > 1:
+        options = [[token] + word_forms(db, token) for token in tokens]
+        combos = [[]]
+        for choice in options:
+            combos = [combo + [form] for combo in combos for form in choice][:30]
+        others = [_phrase(c) for c in combos if c != tokens]
+        if others:
+            queries.append(('form', ' OR '.join(others)))
+        queries.append(('near', ' AND '.join(f'"{t}"' for t in tokens)))
+    elif len(tokens[0]) >= 3:
+        queries.append(('prefix', _phrase(tokens, prefix=True)))
+    return queries
+
+
+def _closeness(field, tokens):
+    """0 the whole text is the words, 1 one item of a list, 2 the start of the text or an item, 3 elsewhere."""
+    text = ' '.join(words(field))
+    wanted = ' '.join(tokens)
+    if text == wanted:
+        return 0
+    items = [' '.join(words(item)) for item in re.split(r'[،,;؛/()]', normalize(field))]
+    if wanted in items:
+        return 1
+    if text.startswith(wanted) or any(item.startswith(wanted) for item in items):
+        return 2
+    return 3
+
+
+MATCH_ORDER = {'exact': 0, 'form': 1, 'prefix': 2, 'near': 3}
+
+
+def _order(row):
+    return MATCH_ORDER[row['match']], row['closeness'], row['size']
+
+
+def _mark(text, tokens):
+    """text with MARK_START / MARK_END around the searched words (the headword search without an index)."""
+    pattern = re.compile(r'(?<!\w)(' + '|'.join(re.escape(t) for t in sorted(tokens, key=len, reverse=True)) + r')',
+                         re.IGNORECASE)
+    return pattern.sub(lambda m: MARK_START + m.group(0) + MARK_END, text)
+
+
+def _headword_rows(db, tokens, sources, limit):
+    """Search without an index: saved results whose word is the searched words or starts with them."""
+    wanted = ' '.join(tokens)
+    found = []
+    marks = ','.join('?' * len(sources))
+    for key, source, word in db.execute(
+            f"SELECT key, source, word FROM results WHERE source IN ({marks}) AND content != '' "
+            "AND (word = ? COLLATE NOCASE OR word LIKE ? ESCAPE '\\') LIMIT ?",
+            (*sources, wanted, wanted.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%', limit * 4)):
+        exact = ' '.join(words(word)) == wanted
+        found.append({'ref': 'r:' + key, 'source': source, 'language': 'fa' if source in ('fastdic', 'faraazin', 'b_amooz') else '',
+                      'head': _mark(word, tokens), 'text': _mark(word, tokens), 'meaning': '',
+                      'match': 'exact' if exact else 'prefix', 'closeness': 0 if exact else 2, 'size': len(word)})
+    return found
+
+
+def search_database(path, query, limit=50, scan=4000, sources=None):
+    """Hits in one database: ({section: [row]}, {section: count}, indexed). A row: {ref, source, language,
+    head, text, meaning, match, closeness, size}, text and meaning with MARK_START / MARK_END around the
+    matched words. sources: the dictionaries to search (None: every English one)."""
+    tokens = words(query)
+    sections, counts = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}
+    chosen = _english(sources)
+    if not tokens or not Path(path).is_file() or not chosen:
+        return sections, counts, True
+    with read_only(path) as db:
+        if not has_index(db):
+            rows = _headword_rows(db, tokens, chosen, limit)
+            counts['head'] = len(rows)
+            sections['head'] = sorted(rows, key=_order)[:limit]
+            return sections, counts, False
+        where = ' AND r.source IN (' + ','.join('?' * len(chosen)) + ')'
+        seen = set()
+        for quality, expression in _queries(db, tokens):
+            rows = db.execute(
+                'SELECT d.rowid, d.kind, d.head, highlight(search_docs, 0, ?, ?), highlight(search_docs, 1, ?, ?), '
+                'r.ref, r.source, r.language FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? '
+                'WHERE search_docs MATCH ?' + where + ' ORDER BY rank LIMIT ?',
+                (MARK_START, MARK_END, MARK_START, MARK_END, ROWS, expression, *chosen, scan)).fetchall()
+            for rowid, kind, head, text, meaning, ref, source, language in rows:
+                if rowid in seen or not ref.startswith('r:'):
+                    continue
+                seen.add(rowid)
+                section = 'head' if kind == 'main' and MARK_START in text else kind
+                if section not in counts:
+                    continue
+                counts[section] += 1
+                field = text if MARK_START in text else meaning
+                sections[section].append({'ref': ref, 'source': source, 'language': language, 'head': head,
+                                          'text': text, 'meaning': meaning, 'match': quality,
+                                          'closeness': _closeness(_plain(field), tokens), 'size': len(field)})
+    for section in SECTIONS:
+        sections[section] = sorted(sections[section], key=_order)[:limit]
+    return sections, counts, True
+
+
+def search(paths, query, limit=50, sources=None):
+    """Search every database in paths. Rows the same in several databases (a copy such as Template) are
+    shown once. Returns {'query', 'persian', 'sections': [{'id', 'total', 'rows'}], 'headword_only': [db]};
+    each row also has 'db', the database's file name without extension."""
+    merged, totals, seen, plain = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}, set(), []
+    for path in paths:
+        sections, counts, indexed = search_database(path, query, limit, sources=sources)
+        if not indexed:
+            plain.append(Path(path).stem)
+        for section in SECTIONS:
+            for row in sections[section]:
+                key = (row['source'], row['language'], _plain(row['head']).lower(), _plain(row['text']).lower(),
+                       _plain(row['meaning']).lower())
+                if key in seen:
+                    counts[section] -= 1
+                    continue
+                seen.add(key)
+                merged[section].append(dict(row, db=Path(path).stem))
+            totals[section] += max(0, counts[section])
+    result = []
+    for section in SECTIONS:
+        rows = sorted(merged[section], key=_order)[:limit]
+        if rows:
+            result.append({'id': section, 'total': max(totals[section], len(rows)), 'rows': rows})
+    return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain}
+
+
+# ------------------------------------------------------------------------------------------ cards
+def restyled(source, key, content, documents):
+    """A saved card in today's design, rebuilt from its saved pages (never saved); the card as saved when it
+    cannot be rebuilt."""
+    try:
+        pages = json.loads(documents) if isinstance(documents, str) else documents
+        return restyle_card(source, key, content, pages) or content
+    except Exception:
+        return content
+
+
+def _sound(tag):
+    """'book.mp3' from '[sound:book.mp3]'."""
+    match = re.fullmatch(r'\[sound:([^\]]+)\]', str(tag or '').strip())
+    return match.group(1) if match else ''
+
+
+def card(path, ref):
+    """The saved card of a search hit: {'html', 'word', 'audio', 'source', 'translation'}, or None."""
+    kind, _, ident = str(ref).partition(':')
+    if kind != 'r':
+        return None
+    with read_only(path) as db:
+        row = db.execute('SELECT source, word, content, sound, documents FROM results WHERE key = ?', (ident,)).fetchone()
+    if not row or not row[2] or row[0] not in ENGLISH:
+        return None
+    source, word, content, sound, documents = row
+    return {'html': restyled(source, ident, content, documents), 'word': word, 'audio': _sound(sound),
+            'source': source, 'translation': ''}
+
+
+def dictionaries(path):
+    """The English dictionaries saved in a database: [source]."""
+    try:
+        with read_only(path) as db:
+            marks = ','.join('?' * len(ENGLISH))
+            found = {s for s, in db.execute(f'SELECT DISTINCT source FROM results WHERE source IN ({marks})', ENGLISH)}
+    except sqlite3.Error:
+        return []
+    return [s for s in ENGLISH if s in found]
+
+
+def saved_cards(path, word, sources=None):
+    """The cards one database has saved for a word: [{'source', 'html', 'sound', 'saved_at'}], one per
+    dictionary (the newest). The result whose headword is the word (through the search index, or by its
+    saved word without one), or else the results whose page lists it as a form (ran -> run)."""
+    path = Path(path)
+    tokens = words(word)
+    chosen = _english(sources)
+    if not tokens or not path.is_file() or not chosen:
+        return []
+    found = []
+    with read_only(path) as db:
+        keys = {}
+        if has_index(db):
+            for ref, source, head in db.execute(
+                    "SELECT r.ref, r.source, d.head FROM search_docs d JOIN search_refs r ON r.id = d.rowid / ? "
+                    "WHERE search_docs MATCH ? AND d.kind = 'main' LIMIT 300", (ROWS, 'text : ' + _phrase(tokens))):
+                if ref.startswith('r:') and words(head) == tokens and source in chosen:
+                    keys.setdefault(source, []).append(ref[2:])
+        else:
+            marks = ','.join('?' * len(chosen))
+            for key, source, saved in db.execute(
+                    f"SELECT key, source, word FROM results WHERE source IN ({marks}) AND content != '' "
+                    'AND word = ? COLLATE NOCASE LIMIT 50', (*chosen, ' '.join(tokens))):
+                keys.setdefault(source, []).append(key)
+        try:
+            for source, key in db.execute('SELECT source, key FROM source_forms WHERE form = ? LIMIT 20', (' '.join(tokens),)):
+                if source not in keys and source in chosen:
+                    keys.setdefault('~' + source, []).append(key)  # A form: only when the word has no page itself.
+        except sqlite3.Error:
+            pass
+        rows_by_group = {}
+        for group, refs in keys.items():
+            rows_by_group[group] = db.execute(
+                f"SELECT key, word, content, sound, documents, saved_at FROM results WHERE key IN "
+                f"({','.join('?' * len(refs))}) AND content != '' ORDER BY saved_at DESC", refs).fetchall()
+    for group, rows in rows_by_group.items():  # Rebuilt after the connection is closed.
+        source, form = group.lstrip('~'), group.startswith('~')
+        seen = set()
+        for key, saved_word, content, sound, documents, saved_at in rows:
+            if saved_word.lower() in seen or (not form and seen):
+                continue  # One card per word: the newest version.
+            seen.add(saved_word.lower())
+            found.append({'source': source, 'html': restyled(source, key, content, documents),
+                          'sound': _sound(sound), 'saved_at': saved_at or ''})
+            if len(seen) >= 3:
+                break
+    return found
+
+
+def status(paths):
+    """[{'db', 'ready'}]: ready when the database has a search index."""
+    found = []
+    for path in paths:
+        try:
+            with read_only(path) as db:
+                found.append({'db': Path(path).stem, 'ready': has_index(db)})
+        except sqlite3.Error:
+            found.append({'db': Path(path).stem, 'ready': False})
+    return found
+
+
+# ----------------------------------------------------------------------------------------- sounds
+SOUND_PROVIDERS = ('fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'google_tts', 'google')
+
+
+def find_sound(folder, word, accent='us'):
+    """The file name of a recording of word in folder (a database's audio folder), or ''. Only names are
+    tried; the folder is not listed."""
+    if not folder or not word:
+        return ''
+    folder = Path(folder)
+    for spoken in dict.fromkeys((word, word.lower())):
+        for provider in dict.fromkeys(p.format(accent=accent) for p in SOUND_PROVIDERS):
+            name = audio_filename(spoken, provider, 'en')
+            if (folder / name).is_file():
+                return name
+    return ''
