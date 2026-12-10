@@ -159,6 +159,40 @@ class SearchTest(Base):
         self.assertEqual({r['db'] for s in result['sections'] for r in s['rows']}, {'Old'})
 
 
+class CompoundTest(Base):
+    def setUp(self):
+        super().setUp()
+        from tests.fixtures import lexin_entry, make_database
+        words = {'sykkel': ['sykkel', 'sykkelen'], 'veg': ['veg', 'vei', 'veien'], 'barn': ['barn', 'barna'],
+                 'hage': ['hage', 'hagen'], 'buss': ['buss'], 'stopp': ['stopp'], 'arbeid': ['arbeid'], 'dag': ['dag'],
+                 'sommer': ['sommer'], 'ferie': ['ferie'], 'arbeidsklær': ['arbeidsklær']}
+        entries = [(f'{i:064x}', 'bokmal', head, lexin_entry(head, 'english'), forms, []) for i, (head, forms) in enumerate(words.items(), 1)]
+        self.norsk = make_database(self.cache / 'Norsk.sqlite3', [], entries=entries)
+
+    def split(self, word):
+        return [(p['link'], p['form'], p['word']) for p in store.compound_parts([self.english, self.norsk], word)]
+
+    def test_split(self):
+        self.assertEqual(self.split('sykkelveien'), [('', 'sykkel', 'sykkel'), ('', 'veien', 'veg')])
+        self.assertEqual(self.split('barnehagen'), [('', 'barn', 'barn'), ('e', 'hagen', 'hage')])
+        self.assertEqual(self.split('arbeidsdag'), [('', 'arbeid', 'arbeid'), ('s', 'dag', 'dag')])
+        self.assertEqual(self.split('busstopp'), [('', 'buss', 'buss'), ('', 'stopp', 'stopp')])
+        self.assertEqual(self.split('sommerferiedag'), [('', 'sommer', 'sommer'), ('', 'ferie', 'ferie'), ('', 'dag', 'dag')])
+
+    def test_no_split(self):
+        for word in ('arbeidsklær', 'sykkel', 'qwertyzz', 'sykkel vei', 'veg', ''):
+            self.assertEqual(self.split(word), [], word)
+        self.assertEqual(store.compound_parts([self.english], 'sykkelveien'), [])  # No Lexin forms there.
+
+    def test_answer(self):
+        before = digest(self.cache)
+        result = self.app.dictionary('sykkelveien')
+        self.assertEqual(result['sources'], [])
+        self.assertEqual([p['word'] for p in result['parts']], ['sykkel', 'veg'])
+        self.assertEqual(self.app.dictionary('bok')['parts'], [])
+        self.assertEqual(digest(self.cache), before)
+
+
 class CardTest(Base):
     def test_newest_card_per_dictionary(self):
         result = self.app.dictionary('book')

@@ -144,6 +144,8 @@ class DictionaryApp:
                 if sound:
                     result['audio'], result['audio_db'] = sound, path.stem
                     break
+        # Nothing saved for it: perhaps a Norwegian compound of words Lexin has (sykkelveien = sykkel + vei).
+        result['parts'] = store.compound_parts(chosen, lookup) if not result['sources'] else []
         result['css'] = self.css()
         return result
 

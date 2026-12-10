@@ -624,6 +624,19 @@ function renderDictionary() {
       } })] : []));
   };
 
+  // A Norwegian compound no dictionary has, shown as the words it is made of (sykkel + vei); each looks itself up.
+  const compoundBox = (result) => {
+    if (!result.parts || result.parts.length < 2) return null;
+    const row = el('div', { class: 'dict-compound-parts', dir: 'ltr' });
+    result.parts.forEach((part, i) => {
+      if (i) row.append(el('span', { class: 'dict-compound-join', text: part.link ? '+ ' + part.link + ' +' : '+' }));
+      row.append(el('button', { class: 'dict-compound-part', title: t('dict.look_up', { word: part.word }), onclick: () => search(part.word) },
+        el('b', { text: part.word }), part.form !== part.word ? el('small', { text: part.form }) : null));
+    });
+    return el('div', { class: 'dict-compound' },
+      el('h3', { text: t('dict.compound', { word: result.word }) }), row, el('p', { class: 'hint', text: t('dict.compound_hint') }));
+  };
+
   const show = (result) => {
     if (dict.card) { showCard(dict.card); return; }
     if (!result) {  // Meanings only (Persian ...).
@@ -637,9 +650,10 @@ function renderDictionary() {
     const found = result.sources.filter((s) => s.status === 'ok');
     if (!found.length) {
       const list = hitList(dict.hits);
-      out.replaceChildren(...[list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
+      const compound = compoundBox(result);
+      out.replaceChildren(...[compound, list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
         el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits, dict.result), list,
-        el('div', { class: 'dict-empty' + (list ? ' small' : '') },
+        el('div', { class: 'dict-empty' + (list || compound ? ' small' : '') },
         el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
         el('h3', { text: t('dict.nothing', { word: result.word }) }))].filter(Boolean));
       return;

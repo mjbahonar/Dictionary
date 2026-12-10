@@ -21,6 +21,8 @@ STRINGS = {
         'dict.saved_dictionaries': 'Saved in the chosen databases',
         'dict.searching': 'Looking up "{word}"…',
         'dict.saved': 'Saved',
+        'dict.compound': '"{word}" is not saved, but it looks like a compound of these words:',
+        'dict.compound_hint': 'Click a word to look it up.',
         'dict.nothing': 'No saved dictionary has "{word}".',
         'dict.look_up': 'Look up {word}',
         'dict.also_form': 'Also a form of',

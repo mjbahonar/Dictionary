@@ -6,7 +6,7 @@ ever held open), and closed again before the function returns: the source app ke
 files (rollback journal), and a long read would make it wait. Nothing here writes, builds an index or
 goes online. A database without a search index (search_docs ...) is searched by headword only.
 """
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import lru_cache
 import json
 import re
@@ -282,6 +282,88 @@ def search(paths, query, limit=50, sources=None):
         if rows:
             result.append({'id': section, 'total': max(totals[section], len(rows)), 'rows': rows})
     return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain, 'busy': busy}
+
+
+# -------------------------------------------------------------------------------------- compounds
+COMPOUND_MIN = 3  # Shortest part: shorter ones ("en", "is") would split almost any word.
+
+
+def compound_parts(paths, word):
+    """A Norwegian compound that no dictionary has, split into words that Lexin has: [{'form', 'word',
+    'link'}], form as written in the compound, word its headword (veien -> vei), link the letter joining it
+    to the part before ('s' in arbeidsdag, 'e' in barnehage, '' if none). Fewest parts first, then the most
+    even. Also a part ending in a double consonant whose next part starts with that letter (buss + stopp,
+    written busstopp). [] when the word is known as it is or no split is found."""
+    tokens = words(word)
+    if len(tokens) != 1 or len(tokens[0]) < 2 * COMPOUND_MIN or not tokens[0].isalpha():
+        return []
+    text = tokens[0]
+    with ExitStack() as stack:
+        dbs = []
+        for path in paths:
+            try:
+                db = stack.enter_context(read_only(path))
+                if db.execute('SELECT 1 FROM entry_forms LIMIT 1').fetchone():
+                    dbs.append(db)
+            except sqlite3.Error:  # No Lexin tables, or being written to: the others still answer.
+                continue
+        if not dbs:
+            return []
+        cache = {}
+
+        def headword(form):
+            if form not in cache:
+                cache[form] = None
+                for db in dbs:
+                    try:
+                        row = db.execute('SELECT e.headword FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
+                                         'WHERE f.form = ? ORDER BY e.headword = ? DESC, '
+                                         'substr(?, 1, length(e.headword)) = e.headword DESC, length(e.headword) LIMIT 1',
+                                         (form, form, form)).fetchone()
+                    except sqlite3.Error:
+                        continue
+                    if row:
+                        cache[form] = row[0]
+                        break
+            return cache[form]
+
+        if headword(text):
+            return []
+        most = 3 if len(text) < 14 else 4
+
+        @lru_cache(maxsize=None)
+        def best(start, left):
+            """The best split of text[start:] into at most `left` parts: (score, parts) or None."""
+            found = None
+            for end in range(len(text), start + COMPOUND_MIN - 1, -1):
+                form = text[start:end]
+                word = headword(form)
+                if not word:
+                    continue
+                if end == len(text):
+                    tails = [((0, 0, 0), [])]
+                elif left > 1:
+                    tails = []
+                    nexts = [(end, '')]
+                    if text[end] in 'se':
+                        nexts.append((end + 1, text[end]))
+                    if end - start >= 2 and text[end - 1] == text[end - 2] and text[end - 1] not in 'aeiouyæøå':
+                        nexts.append((end - 1, ''))
+                    for following, link in nexts:
+                        rest = best(following, left - 1) if len(text) - following >= COMPOUND_MIN else None
+                        if rest:
+                            (count, even, links), parts = rest
+                            tails.append(((count, even, links), [dict(parts[0], link=link)] + parts[1:]))
+                else:
+                    continue
+                for (count, even, links), parts in tails:
+                    score = (count + 1, even - len(form) ** 2, links + bool(parts and parts[0]['link']))
+                    if found is None or score < found[0]:
+                        found = (score, [{'form': form, 'word': word, 'link': ''}] + parts)
+            return found
+
+        result = best(0, most)
+    return result[1] if result and len(result[1]) > 1 else []
 
 
 # ------------------------------------------------------------------------------------------ cards

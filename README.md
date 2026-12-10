@@ -44,6 +44,9 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - Database chips choose which databases are read; the picker, filled from the databases, chooses one
   dictionary (or Lexin in every language).
 - On a wide window a contents list on the left jumps to each dictionary and part of speech.
+- A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
+  (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
+  look it up.
 - English and Persian interface, and nine themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting

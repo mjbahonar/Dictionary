@@ -18,6 +18,8 @@ FA = {
     'dict.saved_dictionaries': 'ذخیره‌شده در دیتابیس‌های انتخاب‌شده',
     'dict.searching': 'در حال جستجوی «{word}»…',
     'dict.saved': 'ذخیره‌شده',
+    'dict.compound': '«{word}» ذخیره نشده، ولی به نظر کلمه‌ای ترکیبی از این کلمه‌هاست:',
+    'dict.compound_hint': 'روی هر کلمه بزنید تا معنی‌اش بیاید.',
     'dict.nothing': 'هیچ دیکشنری ذخیره‌شده‌ای «{word}» را ندارد.',
     'dict.look_up': 'جستجوی {word}',
     'dict.also_form': 'شکل صرف‌شدهٔ این کلمه‌ها هم هست:',
