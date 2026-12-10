@@ -471,9 +471,11 @@ def card(path, ref, audio_folder=None):
     if not row or not row[2]:
         return None
     source, word, content, sound, documents = row
+    recordings = {}
     html = add_play_buttons(source, restyled(source, ident, content, documents), documents, word, audio_folder,
-                            archive_folder(path))
-    return {'html': html, 'word': word, 'audio': _sound(sound), 'source': source, 'translation': ''}
+                            archive_folder(path), recordings)
+    return {'html': html, 'word': word, 'audio': _sound(sound), 'source': source, 'translation': '',
+            'recordings': recordings}
 
 
 def archive_folder(path):
@@ -625,9 +627,10 @@ def saved_cards(path, word, wanted=None, audio_folder=None):
             if saved_word.lower() in seen or (not form and seen):
                 continue  # One card per word: the newest version.
             seen.add(saved_word.lower())
+            recordings = {}  # {accent: file}: the word's UK / US recordings on the card.
             html = add_play_buttons(source, restyled(source, key, content, documents), documents, word,
-                                    audio_folder, archive_folder(path))
-            found.append({'source': source, 'translation': '', 'html': html,
+                                    audio_folder, archive_folder(path), recordings)
+            found.append({'source': source, 'translation': '', 'html': html, 'recordings': recordings,
                           'sound': _sound(sound), 'saved_at': saved_at or ''})
             if len(seen) >= 3:
                 break

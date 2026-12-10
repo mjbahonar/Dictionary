@@ -219,6 +219,17 @@ class RecordingTest(Base):
         self.assertIn(OXFORD_ARCHIVED, self.app.card('English', ref)['html'])  # A search hit's card too.
         self.assertEqual((digest(self.cache), digest(self.cache / 'media'), digest(self.audio / 'English')), before)
 
+    def test_word_play_button(self):
+        # US is chosen: Fastdic's US recording in the audio folder before Oxford's UK one on the card.
+        self.assertEqual(self.app.dictionary('book', names=['English'])['audio'], audio_filename('book', 'fastdic_us', 'en'))
+        for name in ('fastdic_us', 'fastdic_uk'):
+            (self.audio / 'English' / audio_filename('book', name, 'en')).unlink()
+        # Only the card has one (Oxford, UK, archived): the word's play button uses it.
+        result = self.app.dictionary('book', names=['English'])
+        self.assertEqual((result['audio'], result['audio_db']), (OXFORD_ARCHIVED, 'English'))
+        ref = next(r['ref'] for r in self.app.search('book')['sections'][0]['rows'] if r['source'] == 'oxford')
+        self.assertEqual(self.app.card('English', ref)['audio'], OXFORD_ARCHIVED)
+
     def test_audio_folder(self):
         from dictionary.cards.recordings import add_play_buttons
         html = add_play_buttons('fastdic', self.PHONS.format(word='Book'), [], 'book', self.audio / 'English', None)

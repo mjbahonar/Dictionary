@@ -93,11 +93,12 @@ def plain_name(name):
     return bool(name) and name == Path(name).name and not name.startswith('.') and '/' not in name and '\\' not in name
 
 
-def add_play_buttons(source, html, documents, word, audio_folder, archive_folder):
+def add_play_buttons(source, html, documents, word, audio_folder, archive_folder, found=None):
     """html (an Oxford, Cambridge or Fastdic card) with a play button after each UK / US pronunciation whose
     recording is in audio_folder or archive_folder. The button and its <audio> are the ones Lexin's
     inflection tables use (lexin-form-play), so the page plays them alike. word: the word looked up, so
-    its recordings keep the headword recording's name (a card may show it in other letter case)."""
+    its recordings keep the headword recording's name (a card may show it in other letter case). found: a
+    dict that gets {accent: file name} of the first recordings of the word itself, for its play button."""
     if source not in SOURCES or 'dict-phon' not in (html or '') or audio_folder is None:
         return html
     from bs4 import BeautifulSoup
@@ -126,6 +127,8 @@ def add_play_buttons(source, html, documents, word, audio_folder, archive_folder
             button.string = '▶'
             audio = soup.new_tag('audio', preload='none', src=name)
             audio['class'] = ['lexin-form-audio']
+            if found is not None and normalize_headword(shown) == normalize_headword(word or shown):
+                found.setdefault(accent, name)
             phon.append(button)
             phon.append(audio)
             changed = True

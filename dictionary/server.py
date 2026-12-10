@@ -139,12 +139,17 @@ class DictionaryApp:
                                       'translation': card['translation'], 'db': path.stem})
             if not result['audio'] and card['sound'] and self.has_sound(path, card['sound']):
                 result['audio'], result['audio_db'] = card['sound'], path.stem
+        shown = [(card, path) for _, card, path in sorted(best.values(), key=lambda item: -item[0][1])]
+        if not result['audio']:  # A recording on a card (Oxford, Cambridge ...) in the chosen English accent.
+            result['audio'], result['audio_db'] = self.card_recording(shown, other=False)
         if not result['audio']:  # The headword recording saved in a chosen database's audio folder.
             for path in chosen:
                 sound = store.find_sound(self.audio_dir(path), lookup, self.settings.english_accent)
                 if sound:
                     result['audio'], result['audio_db'] = sound, path.stem
                     break
+        if not result['audio']:  # A recording on a card in the other accent.
+            result['audio'], result['audio_db'] = self.card_recording(shown)
         # Nothing saved for it: perhaps a Norwegian compound of words Lexin has (sykkelveien = sykkel + vei).
         result['parts'] = store.compound_parts(chosen, lookup) if not result['sources'] else []
         result['css'] = self.css()
@@ -232,8 +237,23 @@ class DictionaryApp:
         if found['audio'] and not self.has_sound(path, found['audio']):
             found['audio'] = ''
         if not found['audio']:
+            found['audio'] = self.card_recording([(found, path)], other=False)[0]
+        if not found['audio']:
             found['audio'] = store.find_sound(self.audio_dir(path), found.get('word', ''), self.settings.english_accent)
+        if not found['audio']:
+            found['audio'] = self.card_recording([(found, path)])[0]
         return found
+
+    def card_recording(self, cards, other=True):
+        """(file, database name) of the first UK / US recording of the word on [(card, path)], in the chosen
+        English accent when a card has it, else (other) the other one; ('', '') when none has one."""
+        accent = self.settings.english_accent
+        for choice in (accent, 'uk' if accent == 'us' else 'us')[:2 if other else 1]:
+            for card, path in cards:
+                name = (card.get('recordings') or {}).get(choice)
+                if name:
+                    return name, path.stem
+        return '', ''
 
     def media(self, name, database):
         """(bytes, type) of a recording in a database's audio folder: a plain file name with a sound
