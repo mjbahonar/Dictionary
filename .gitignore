@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# Personal-use fonts for the Lord of the Rings theme (not to be shared): Aniron, Middleearth.
+fonts/Aniron.ttf
+fonts/Aniron-Bold.ttf
+fonts/Middleearth.ttf

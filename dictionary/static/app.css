@@ -4,6 +4,11 @@
    only the Arabic script and is first in every font list. */
 @font-face { font-family: "Vazirmatn Fa"; src: url("/fonts/Vazirmatn.ttf") format("truetype"); font-weight: 100 600; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+066B-066C; }
 @font-face { font-family: "Vazirmatn Fa"; src: url("/fonts/Vazirmatn-Bold.ttf") format("truetype"); font-weight: 650 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+066B-066C; }
+/* Lord of the Rings theme only, when the files are in fonts/ (personal-use fonts, not in the repository).
+   Middleearth has no æ ø å: those letters come from Aniron, which has them. */
+@font-face { font-family: "Middleearth"; src: url("/fonts/Middleearth.ttf") format("truetype"); font-display: swap; unicode-range: U+0020-007E, U+2018-2019, U+201C-201D; }
+@font-face { font-family: "Aniron"; src: url("/fonts/Aniron.ttf") format("truetype"); font-weight: 100 600; font-display: swap; }
+@font-face { font-family: "Aniron"; src: url("/fonts/Aniron-Bold.ttf") format("truetype"); font-weight: 650 900; font-display: swap; }
 :root {
   --bg: #f5f6fa;
   --panel: #ffffff;
@@ -992,7 +997,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --gold-text: linear-gradient(180deg, #fbe9b0 0%, #e2b458 50%, #a8761f 100%);
   --shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 18px 48px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 225, 160, .07);
   --font: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --font-word: "Vazirmatn Fa", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-word: "Vazirmatn Fa", Aniron, "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-title: "Vazirmatn Fa", Middleearth, Aniron, "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%0A%3Cstop offset='0' stop-color='%23fff2b8'/%3E%3Cstop offset='.35' stop-color='%23e8b54a'/%3E%3Cstop offset='.6' stop-color='%239a6a12'/%3E%3Cstop offset='.8' stop-color='%23f4cf6a'/%3E%3Cstop offset='1' stop-color='%237a5208'/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cellipse cx='50' cy='50' rx='40' ry='40' fill='none' stroke='url(%23g)' stroke-width='11'/%3E%0A%3Cellipse cx='50' cy='50' rx='40' ry='40' fill='none' stroke='%23fff6cf' stroke-opacity='.55' stroke-width='1.2' stroke-dasharray='40 210' transform='rotate(-120 50 50)'/%3E%3C/svg%3E");
   background:
     radial-gradient(ellipse 75% 45% at 50% 118%, rgba(255, 96, 24, .30), rgba(150, 34, 8, .14) 45%, transparent 72%),
@@ -1034,7 +1040,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="middleearth"] .brand > div:last-child { display: grid; justify-items: center; gap: 2px; }
 :root[data-theme="middleearth"] .logo { width: 64px; height: 64px; background: var(--ring) no-repeat center / contain; animation: me-glow 4.5s ease-in-out infinite; }
 :root[data-theme="middleearth"] .logo svg { display: none; }
-:root[data-theme="middleearth"] .brand-title { font-family: var(--font-word); font-size: 15px; font-weight: 600; letter-spacing: .32em; text-transform: uppercase;
+:root[data-theme="middleearth"] .brand-title { font-family: var(--font-title); font-size: 19px; font-weight: 400; letter-spacing: .12em;
   padding-inline-start: .32em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 :root[lang="fa"][data-theme="middleearth"] .brand-title { letter-spacing: 0; padding: 0; font-size: 17px; }
 :root[data-theme="middleearth"] .version { background: transparent; color: var(--accent); border: 1px solid rgba(217, 168, 74, .45); }
@@ -1046,7 +1052,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="middleearth"] .folder code { color: #cbbd9e; }
 
 /* --- Headings: gold, in wide capitals. */
-:root[data-theme="middleearth"] h1 { font-family: var(--font-word); font-size: 30px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
+:root[data-theme="middleearth"] h1 { font-family: var(--font-title); font-size: 40px; font-weight: 400; letter-spacing: .06em;
   background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(217, 168, 74, .22)); }
 :root[lang="fa"][data-theme="middleearth"] h1 { letter-spacing: 0; font-weight: 700; }
 :root[data-theme="middleearth"] .page-head p { color: var(--muted); font-style: italic; }
@@ -1054,6 +1060,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) {
   color: var(--accent); text-transform: uppercase; letter-spacing: .18em; font-size: 11.5px; font-weight: 600; }
 :root[lang="fa"][data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { letter-spacing: 0; font-size: 13px; }
+/* The words themselves in Aniron (the film's lettering, with æ ø å): the part words of a compound, the
+   words in the hit list and the contents. Persian stays in Vazirmatn. */
+:root[data-theme="middleearth"] :is(.dict-compound-part b, .dict-hit-head, .dict-toc-link.word, .dict-trail .dict-chip, .dict-bases .dict-chip) {
+  font-family: var(--font-word); }
+:root[data-theme="middleearth"] .dict-compound h3 { font-family: var(--font-word); font-weight: 400; color: var(--accent); }
 :root[data-theme="middleearth"] .dict-dot { background: var(--gold); box-shadow: 0 0 8px rgba(255, 180, 60, .8); }
 
 /* --- Panels: dark glass with a fine gold edge, a glowing line and a small gem on top. */
@@ -1066,7 +1077,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="middleearth"] :is(.dict-head, .settings-card)::after { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
   transform: rotate(45deg); background: linear-gradient(135deg, #fff1c2, #d9a84a 55%, #8a5e10); box-shadow: 0 0 10px rgba(255, 190, 80, .9); pointer-events: none; }
 :root[data-theme="middleearth"] .dict-head { padding: 30px 32px 24px; }
-:root[data-theme="middleearth"] .dict-word { font-family: var(--font-word); font-size: 48px; font-weight: 500; color: #f3e6c4; letter-spacing: .01em;
+:root[data-theme="middleearth"] .dict-word { font-family: var(--font-word); font-size: 46px; font-weight: 400; color: #f3e6c4; letter-spacing: .01em;
   text-shadow: 0 0 26px rgba(217, 168, 74, .35); }
 :root[data-theme="middleearth"] .dict-play { width: 54px; height: 54px; border: 0; color: #f0cf7a; background: var(--ring) no-repeat center / contain; box-shadow: none;
   filter: drop-shadow(0 0 5px rgba(255, 180, 60, .4)); transition: filter .25s, transform .4s; }
