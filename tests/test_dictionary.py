@@ -179,6 +179,13 @@ class CompoundTest(Base):
         self.assertEqual(self.split('busstopp'), [('', 'buss', 'buss'), ('', 'stopp', 'stopp')])
         self.assertEqual(self.split('sommerferiedag'), [('', 'sommer', 'sommer'), ('', 'ferie', 'ferie'), ('', 'dag', 'dag')])
 
+    def test_unknown_first_part(self):
+        self.assertEqual(self.split('oslohagen'), [('', 'oslo', ''), ('', 'hagen', 'hage')])
+        self.assertEqual(self.split('vetrlidsarbeid'), [('', 'vetrlid', ''), ('s', 'arbeid', 'arbeid')])
+        parts = store.compound_parts([self.norsk], 'oslohagen')
+        self.assertTrue(parts[0]['unknown'])
+        self.assertEqual(parts[1]['meanings'], {'en': 'book'})  # The fixture's entries all say "book".
+
     def test_no_split(self):
         for word in ('arbeidsklær', 'sykkel', 'qwertyzz', 'sykkel vei', 'veg', ''):
             self.assertEqual(self.split(word), [], word)

@@ -253,6 +253,15 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; background: var(--accent-soft); color: var(--accent);
   font-family: var(--font-word, inherit); transition: transform .15s, box-shadow .15s; }
 .dict-compound-part b { font-size: 22px; font-weight: 650; }
+.dict-compound-part { max-width: 240px; }
+.dict-compound-word { display: inline-flex; align-items: center; gap: 7px; }
+.dict-compound-meaning { color: var(--text); font-size: 13px; line-height: 1.35; font-family: var(--font); }
+.dict-compound-part.unknown { cursor: default; border-style: dashed; background: transparent; color: var(--muted); }
+.dict-compound-part.unknown:hover { transform: none; box-shadow: none; }
+.dict-compound-part.unknown .dict-compound-meaning { color: var(--muted); font-style: italic; }
+.dict-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.dict-trail-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dict-trail .dict-compound-join { font-size: 14px; }
 .dict-compound-part small { color: var(--muted); font-size: 12px; }
 .dict-compound-part:hover { transform: translateY(-2px); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 25%, transparent); }
 .dict-compound-join { color: var(--muted); font-size: 18px; font-weight: 600; }

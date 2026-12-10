@@ -362,8 +362,64 @@ def compound_parts(paths, word):
                         found = (score, [{'form': form, 'word': word, 'link': ''}] + parts)
             return found
 
-        result = best(0, most)
-    return result[1] if result and len(result[1]) > 1 else []
+        full = best(0, most)
+        # A name or a word no dictionary has in front (Vetrlid-s-allmenningen): only the rest known. Used when
+        # no full split is found, or when it has fewer parts than a full split with a short one (bergen + s +
+        # bane, not berg + ens + bane).
+        result = None
+        for end in range(COMPOUND_MIN, len(text) - COMPOUND_MIN - 1):
+            nexts = [(end, '')] + ([(end + 1, text[end])] if text[end] in 'se' else [])
+            for following, link in nexts:
+                rest = best(following, most - 1) if len(text) - following >= COMPOUND_MIN + 1 else None
+                if rest:
+                    (count, _, _), parts = rest
+                    option = ((count, end), [{'form': text[:end], 'word': '', 'link': '', 'unknown': True},
+                                             dict(parts[0], link=link)] + parts[1:])
+                    if not result or option[0] < result[0]:
+                        result = option
+        if full and (not result or not (len(result[1]) < len(full[1]) and len(result[1][0]['form']) >= 4
+                                        and any(len(p['form']) <= COMPOUND_MIN for p in full[1]))):
+            result = full
+        if not result or len(result[1]) < 2:
+            return []
+        parts = result[1]
+        for part in parts:
+            if part['word']:
+                part.update(_meanings(dbs, part['word']))
+    return parts
+
+
+ORDKLASSE = re.compile(r'ordklasse</span></dt><dd[^>]*>(.*?)</dd>', re.S)
+TRANSLATED = re.compile(r'<dd[^>]*\blang="(?!nb"|nn")[^"]+"[^>]*>.*?<b>(.*?)</b>', re.S)
+
+
+def _meanings(dbs, word):
+    """{'meanings': {'en': 'towel', 'fa': ...}, 'pos': 'substantiv'}: the first translation of each of the
+    word's Lexin entries (at most two meanings per language) and its word class."""
+    meanings, pos = {}, ''
+    for db in dbs:
+        try:
+            rows = db.execute('SELECT e.variant, e.html FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
+                              'WHERE f.form = ? AND e.headword = ? LIMIT 12', (word, word)).fetchall()
+        except sqlite3.Error:
+            continue
+        for variant, blob in rows:
+            try:
+                markup = lexin.unpack(blob)
+            except Exception:  # A damaged entry: the others still answer.
+                continue
+            language = lexin.LEXIN_TRANSLATIONS.get(lexin.translation(variant), '')
+            found = TRANSLATED.search(markup)
+            meaning = lexin.visible_text(found.group(1)) if found else ''
+            listed = meanings.setdefault(language, [])
+            if meaning and meaning not in listed and len(listed) < 2:
+                listed.append(meaning)
+            if not pos:
+                kind = ORDKLASSE.search(markup)
+                pos = lexin.visible_text(kind.group(1)).split(' ')[0] if kind else ''
+        if meanings:
+            break
+    return {'meanings': {language: ', '.join(m) for language, m in meanings.items() if m and language}, 'pos': pos}
 
 
 # ------------------------------------------------------------------------------------------ cards

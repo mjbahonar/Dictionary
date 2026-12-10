@@ -497,7 +497,7 @@ function cardParts(section) {
   });
   if (!found.length) {
     const entries = root.querySelectorAll('.lexin-container');
-    if (entries.length > 1) entries.forEach((entry) => {
+    if (entries.length) entries.forEach((entry) => {
       const head = entry.querySelector('.grunnform')?.textContent.trim() || '';
       // The headword and its first translation (two entries of one word differ there), with its word class.
       const meaning = entry.querySelector('dd[lang]:not([lang="nb"]):not([lang="nn"]) b')?.textContent.trim() || '';
@@ -574,7 +574,8 @@ function renderDictionary() {
   if (dict.choices) fillPicker(dict.choices);
   else fillPicker([]);
 
-  const search = async (word) => {
+  const search = async (word, keepCompound = false) => {
+    if (!keepCompound) dict.compound = null;
     const q = (word ?? input.value).trim();
     if (!q) return;
     const request = dict.request = (dict.request || 0) + 1;
@@ -624,17 +625,47 @@ function renderDictionary() {
       } })] : []));
   };
 
-  // A Norwegian compound no dictionary has, shown as the words it is made of (sykkel + vei); each looks itself up.
+  // A Norwegian compound no dictionary has, shown as the words it is made of (sykkel + vei) with their meaning
+  // and word class; each looks itself up, with a way back here. A part no dictionary has (a name) is shown apart.
+  const partMeaning = (part) => {
+    const meanings = part.meanings || {};
+    return meanings[state.lang === 'fa' ? 'fa' : 'en'] || meanings.en || Object.values(meanings)[0] || '';
+  };
   const compoundBox = (result) => {
     if (!result.parts || result.parts.length < 2) return null;
     const row = el('div', { class: 'dict-compound-parts', dir: 'ltr' });
     result.parts.forEach((part, i) => {
       if (i) row.append(el('span', { class: 'dict-compound-join', text: part.link ? '+ ' + part.link + ' +' : '+' }));
-      row.append(el('button', { class: 'dict-compound-part', title: t('dict.look_up', { word: part.word }), onclick: () => search(part.word) },
-        el('b', { text: part.word }), part.form !== part.word ? el('small', { text: part.form }) : null));
+      if (part.unknown) {
+        row.append(el('div', { class: 'dict-compound-part unknown' }, el('b', { text: part.form }),
+          el('span', { class: 'dict-compound-meaning', text: t('dict.compound_unknown') })));
+        return;
+      }
+      const tag = posTag(part.pos);
+      const meaning = partMeaning(part);
+      row.append(el('button', { class: 'dict-compound-part', title: t('dict.look_up', { word: part.word }), onclick: () => {
+        dict.compound = { word: result.word, parts: result.parts };
+        search(part.word, true);
+      } },
+        el('span', { class: 'dict-compound-word' }, el('b', { text: part.word }),
+          tag ? el('span', { class: 'dict-toc-pos ' + tag.cls, text: tag.short }) : null),
+        part.form !== part.word ? el('small', { text: part.form }) : null,
+        meaning ? el('span', { class: 'dict-compound-meaning', dir: 'auto', text: meaning }) : null));
     });
     return el('div', { class: 'dict-compound' },
       el('h3', { text: t('dict.compound', { word: result.word }) }), row, el('p', { class: 'hint', text: t('dict.compound_hint') }));
+  };
+  // On a part's page: back to the compound, and the other parts.
+  const compoundTrail = (result) => {
+    const from = dict.compound;
+    if (!from) return null;
+    return el('div', { class: 'dict-trail' },
+      el('button', { class: 'btn dict-back', text: t('dict.back_to_compound', { word: from.word }), onclick: () => search(from.word) }),
+      el('div', { class: 'dict-trail-parts', dir: 'ltr' }, ...from.parts.map((part, i) => [
+        i ? el('span', { class: 'dict-compound-join', text: part.link ? '+ ' + part.link + ' +' : '+' }) : null,
+        part.unknown ? el('span', { class: 'dict-chip ghost', text: part.form })
+          : el('button', { class: 'dict-chip' + (part.word === result.word ? ' accent' : ''), text: part.word,
+            onclick: () => { if (part.word !== result.word) search(part.word, true); } })]).flat().filter(Boolean)));
   };
 
   const show = (result) => {
@@ -651,7 +682,7 @@ function renderDictionary() {
     if (!found.length) {
       const list = hitList(dict.hits);
       const compound = compoundBox(result);
-      out.replaceChildren(...[compound, list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
+      out.replaceChildren(...[compoundTrail(result), compound, list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
         el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits, dict.result), list,
         el('div', { class: 'dict-empty' + (list || compound ? ' small' : '') },
         el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
@@ -682,7 +713,7 @@ function renderDictionary() {
       pill.classList.add('jump');
       pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
     });
-    out.replaceChildren(withToc([head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
+    out.replaceChildren(withToc([compoundTrail(result), head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
       word: result.word, strip, names: found.map((s) => dictSourceName(s.name, s.translation)) }));
   };
 
