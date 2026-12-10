@@ -4,6 +4,7 @@ import io
 import hashlib
 import http.client
 import json
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -16,7 +17,7 @@ from dictionary.cards.restyle import restyle_card
 from dictionary.cards.text import audio_filename
 from dictionary.server import DictionaryApp, create_server
 from dictionary.settings import Settings, load, save
-from tests.fixtures import OXFORD_PAGE, TABLE_SOUND, standard_folder
+from tests.fixtures import OXFORD_ARCHIVED, OXFORD_PAGE, TABLE_SOUND, standard_folder
 
 
 def digest(folder):
@@ -198,6 +199,40 @@ class CompoundTest(Base):
         self.assertEqual([p['word'] for p in result['parts']], ['sykkel', 'veg'])
         self.assertEqual(self.app.dictionary('bok')['parts'], [])
         self.assertEqual(digest(self.cache), before)
+
+
+class RecordingTest(Base):
+    """Play buttons next to UK / US pronunciations, from the audio folder or the archive; nothing is written."""
+    PHONS = ('<div class="dict-head"><span class="dict-hw">{word}</span><div class="dict-phons">'
+             '<span class="dict-phon"><b>UK</b> /x/</span><span class="dict-phon"><b>US</b> /y/</span></div></div>')
+
+    def test_oxford_from_archive(self):
+        before = digest(self.cache), digest(self.cache / 'media'), digest(self.audio / 'English')
+        oxford = next(s for s in self.app.dictionary('book')['sources'] if s['name'] == 'oxford')
+        self.assertIn(f'<button aria-label="Pronunciation (UK): book" class="lexin-form-play" type="button">▶</button>'
+                      f'<audio class="lexin-form-audio" preload="none" src="{OXFORD_ARCHIVED}">', oxford['html'])
+        self.assertEqual(oxford['html'].count('lexin-form-play'), 1)  # The page has no US recording.
+        self.assertTrue(self.app.media(OXFORD_ARCHIVED, 'English')[0].startswith(b'ID3oxford-uk'))
+        self.assertIsNone(self.app.media('../' + OXFORD_ARCHIVED, 'English'))
+        hit = self.app.search('book')['sections'][0]['rows']
+        ref = next(r['ref'] for r in hit if r['source'] == 'oxford')
+        self.assertIn(OXFORD_ARCHIVED, self.app.card('English', ref)['html'])  # A search hit's card too.
+        self.assertEqual((digest(self.cache), digest(self.cache / 'media'), digest(self.audio / 'English')), before)
+
+    def test_audio_folder(self):
+        from dictionary.cards.recordings import add_play_buttons
+        html = add_play_buttons('fastdic', self.PHONS.format(word='Book'), [], 'book', self.audio / 'English', None)
+        self.assertEqual(re.findall(r'src="([^"]+)"', html),
+                         [audio_filename('book', 'fastdic_uk', 'en'), audio_filename('book', 'fastdic_us', 'en')])
+
+    def test_none(self):
+        from dictionary.cards.recordings import add_play_buttons
+        card = self.PHONS.format(word='book')
+        other = OXFORD_PAGE.replace('wd="book"', 'wd="books"')  # A recording of another word is not used.
+        unsafe = [{'url': '', 'html': OXFORD_PAGE, 'assets': {'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/'
+                                                               'b/boo/book_/book__gb_1.mp3': '../' + OXFORD_ARCHIVED}}]
+        for source, documents in (('cambridge', []), ('oxford', [{'html': other}]), ('oxford', unsafe), ('lexin', [])):
+            self.assertEqual(add_play_buttons(source, card, documents, 'book', self.audio / 'Empty', self.cache / 'media'), card)
 
 
 class CardTest(Base):

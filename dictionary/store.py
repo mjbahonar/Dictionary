@@ -15,6 +15,7 @@ import unicodedata
 from pathlib import Path
 
 from dictionary.cards import lexin
+from dictionary.cards.recordings import add_play_buttons
 from dictionary.cards.restyle import SOURCE_SPECS, restyle_card
 from dictionary.cards.text import audio_filename, normalize_headword
 
@@ -450,8 +451,9 @@ def _sound(tag):
     return match.group(1) if match else ''
 
 
-def card(path, ref):
-    """The saved card of a search hit: {'html', 'word', 'audio', 'source', 'translation'}, or None."""
+def card(path, ref, audio_folder=None):
+    """The saved card of a search hit: {'html', 'word', 'audio', 'source', 'translation'}, or None.
+    audio_folder: the database's audio folder, for the play buttons of UK / US pronunciations."""
     kind, _, ident = str(ref).partition(':')
     with read_only(path) as db:
         if kind == 'e':
@@ -469,8 +471,15 @@ def card(path, ref):
     if not row or not row[2]:
         return None
     source, word, content, sound, documents = row
-    return {'html': restyled(source, ident, content, documents), 'word': word, 'audio': _sound(sound),
-            'source': source, 'translation': ''}
+    html = add_play_buttons(source, restyled(source, ident, content, documents), documents, word, audio_folder,
+                            archive_folder(path))
+    return {'html': html, 'word': word, 'audio': _sound(sound), 'source': source, 'translation': ''}
+
+
+def archive_folder(path):
+    """Where the source app archives the files of saved pages (recordings among them): media/ next to the
+    databases."""
+    return Path(path).parent / 'media'
 
 
 def dictionaries(path):
@@ -553,12 +562,13 @@ def lexin_answer(db, word, variant, entries=None):
     return lexin.merge_form_notes(''.join(parts))
 
 
-def saved_cards(path, word, wanted=None):
+def saved_cards(path, word, wanted=None, audio_folder=None):
     """The cards one database has saved for a word: [{'source', 'translation', 'html', 'sound', 'saved_at'}]
     (search_index.saved_cards). Lexin: the saved entries of the word and of the words it is a form of, one
     card per translation language. Other dictionaries: the saved result whose headword is the word (through
     the search index, or by its saved word without one), else the results whose page lists it as a form
-    (ran -> run). wanted: None for every dictionary, or [(source, language code or None)]."""
+    (ran -> run). wanted: None for every dictionary, or [(source, language code or None)]. audio_folder: the
+    database's audio folder, for the play buttons of UK / US pronunciations."""
     path = Path(path)
     tokens = words(word)
     if not tokens or not path.is_file():
@@ -615,7 +625,9 @@ def saved_cards(path, word, wanted=None):
             if saved_word.lower() in seen or (not form and seen):
                 continue  # One card per word: the newest version.
             seen.add(saved_word.lower())
-            found.append({'source': source, 'translation': '', 'html': restyled(source, key, content, documents),
+            html = add_play_buttons(source, restyled(source, key, content, documents), documents, word,
+                                    audio_folder, archive_folder(path))
+            found.append({'source': source, 'translation': '', 'html': html,
                           'sound': _sound(sound), 'saved_at': saved_at or ''})
             if len(seen) >= 3:
                 break

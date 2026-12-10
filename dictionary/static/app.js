@@ -309,6 +309,9 @@ const PAPER_CSS = `:host { display: block; }
     border-color: var(--line) !important; color: var(--muted) !important; background: var(--panel) !important; flex: none; }
   .lexin-form-play:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft) !important; }
   .lexin-form-play.playing { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; }
+  /* Next to a UK / US pronunciation (Oxford, Cambridge, Fastdic): smaller. */
+  .dict-phon .lexin-form-play { width: 24px !important; min-height: 24px !important; height: 24px; margin: 0 0 0 6px !important; font-size: 10px !important;
+    display: inline-flex !important; vertical-align: middle; padding: 0 !important; }
   /* The word and its forms in examples. */
   mark.dict-hit { background: none; color: var(--accent); font-weight: 650; }
   mark.dict-hit.self { background: var(--accent-soft); border-radius: 5px; padding: 0 3px; font-weight: 750; }

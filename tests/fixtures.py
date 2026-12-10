@@ -50,9 +50,11 @@ def fastdic_card(word, meaning, example='', example_fa=''):
             f'<div class="dict-sense"><div class="dict-def dict-fa">{meaning}</div>{ex}</div></div></div></div></div>')
 
 
+OXFORD_UK_MP3 = 'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/b/boo/book_/book__gb_1.mp3'
+OXFORD_ARCHIVED = 'e2af' + '0' * 60 + '.mp3'  # The archive's name for it (media/ next to the databases).
 OXFORD_PAGE = '''<div class="entry"><div class="top-container"><div class="webtop">
 <h1 class="headword">book</h1><span class="pos">noun</span>
-<div class="phonetics"><div class="phons_br"><span class="phon">/bʊk/</span></div></div></div></div>
+<div class="phonetics"><div class="phons_br" wd="book"><div class="sound audio_play_button pron-uk" data-src-mp3="https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/b/boo/book_/book__gb_1.mp3"></div><span class="phon">/bʊk/</span></div></div></div></div>
 <ol class="senses_multiple"><li class="sense" cefr="a1"><span class="def">a set of printed pages fastened together</span>
 <ul class="examples"><li><span class="x">a book about cats</span></li></ul></li></ol></div>'''
 
@@ -114,7 +116,8 @@ def standard_folder(root):
          '2026-01-02 10:00:00', [('main', 'book', 'کتاب، دفتر'), ('example', 'a good book', 'یک کتاب خوب')]),
         ('fastdic', 'notebook', fastdic_card('notebook', 'دفترچه'), '', [], '2026-01-01 10:00:00',
          [('main', 'notebook', 'دفترچه')]),
-        ('oxford', 'book', '<div class="gt-container"><p>old design</p></div>', '', [{'html': OXFORD_PAGE}],
+        ('oxford', 'book', '<div class="gt-container"><p>old design</p></div>', '', [{'url': 'https://www.oxfordlearnersdictionaries.com/definition/english/book', 'html': OXFORD_PAGE,
+                                                                     'assets': {OXFORD_UK_MP3: OXFORD_ARCHIVED}}],
          '2026-01-01 09:00:00', [('main', 'book', 'a set of printed pages fastened together')]),
         ('lexin', 'bok', '<!--entry:' + 'a' * 64 + '-->', '[sound:lexin_no_bok.mp3]', [], '2026-01-01 09:00:00', None),  # Not indexed (as in the source app).
         ('fastdic', 'run', fastdic_card('run', 'دویدن'), '', [], '2026-01-01 09:00:00', [('main', 'run', 'دویدن')]),
@@ -126,6 +129,8 @@ def standard_folder(root):
         ('fastdic', 'book', fastdic_card('book', 'کتاب قدیمی'), '', [], '2025-01-01 10:00:00', None),
         ('cambridge', 'bookshelf', '<div class="gt-container"><p>shelf</p></div>', '', [], '2025-01-01 10:00:00', None),
     ], index=False)
+    (cache / 'media').mkdir()
+    (cache / 'media' / OXFORD_ARCHIVED).write_bytes(b'ID3oxford-uk' + bytes(200))
     (cache / 'English.before-search-index.sqlite3').write_bytes((cache / 'English.sqlite3').read_bytes())
     audio = Path(root) / 'Audio' / 'English'
     audio.mkdir(parents=True)

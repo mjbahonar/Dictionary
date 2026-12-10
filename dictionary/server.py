@@ -120,7 +120,7 @@ class DictionaryApp:
         result['busy'] = []
         for order, path in enumerate(chosen):
             try:
-                cards = store.saved_cards(path, lookup, wanted)
+                cards = store.saved_cards(path, lookup, wanted, self.audio_dir(path))
             except sqlite3.OperationalError as exc:  # Being written to: answered from the other databases.
                 if not store.is_busy(exc):
                     raise
@@ -224,7 +224,7 @@ class DictionaryApp:
 
     def card(self, name, ref):
         path = self.database(name)
-        found = store.card(path, ref)
+        found = store.card(path, ref, self.audio_dir(path))
         if found is None:
             return None
         found['css'] = self.css()
@@ -244,6 +244,10 @@ class DictionaryApp:
         folder = self.audio_dir(self.database(database))
         path = folder / name
         if path.is_file() and path.resolve().parent == folder.resolve():
+            return path.read_bytes(), kind
+        archive = store.archive_folder(self.database(database))  # Archived with the saved pages (Oxford ...).
+        path = archive / name
+        if path.is_file() and path.resolve().parent == archive.resolve():
             return path.read_bytes(), kind
         data = store.saved_media(self.database(database), name)  # Kept in the database itself (Lexin tables).
         return (data, kind) if data else None
