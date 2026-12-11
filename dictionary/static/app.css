@@ -104,6 +104,9 @@ code { font-family: "Vazirmatn Fa", "Cascadia Code", Consolas, ui-monospace, mon
 .lang-menu li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .lang-menu li[aria-selected="true"]::after { content: "✓"; margin-inline-start: auto; font-weight: 700; }
 .lang-menu li .lang-name { font-family: "Vazirmatn Fa", var(--font); }
+/* The theme list: the same drop-down, placed on the window and scrolled when it is low (toggleThemeMenu). */
+.theme-menu { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.lang-current .theme-swatch, .theme-menu .theme-swatch { width: 16px; height: 16px; outline: 1px solid rgba(127, 127, 127, .45); outline-offset: 1px; }
 .flag { width: 24px; height: 16px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
 
 /* Content */
@@ -139,7 +142,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
   .sidebar { padding: 14px; gap: 12px; }
   .sidebar-foot { margin-top: 0; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
   .sidebar-foot .folder { display: none; }
-  .lang-menu { bottom: auto; top: calc(100% + 6px); }
+  .lang-menu:not(.theme-menu) { bottom: auto; top: calc(100% + 6px); }
 }
 
 /* Dictionary page */
@@ -388,8 +391,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.ubuntu { background: radial-gradient(circle, #fff 0 22%, transparent 24%), radial-gradient(circle, #e95420 0 60%, #77216f 62%); }
 .theme-swatch.xp { border-radius: 3px; background: linear-gradient(#3a8cff 0 40%, #5fb04b 40%); box-shadow: 0 0 0 1px #0a3fb0; }
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
-.theme-swatch.ios { border-radius: 4px; background: linear-gradient(#007aff 0 0) center / 60% 18% no-repeat, linear-gradient(#007aff 0 0) center 25% / 60% 10% no-repeat, #f2f2f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
   radial-gradient(circle at 78% 50%, #28c840 0 15%, transparent 16%), #f2f2f7; }
+.theme-swatch.ios { border-radius: 4px; background: linear-gradient(#007aff 0 0) center / 60% 18% no-repeat, linear-gradient(#007aff 0 0) center 22% / 60% 10% no-repeat, #f2f2f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
 
 /* ================================================================ Paper theme
    A printed dictionary: cream paper, ink text, a red ink accent, serif type for Latin text (Persian is always

@@ -30,8 +30,12 @@
           </div>
         </div>
         <div class="theme-picker">
-          <span data-t="theme.label"></span>
-          <div id="theme-options" class="theme-options" role="group"></div>
+          <span id="theme-label" data-t="theme.label"></span>
+          <div class="lang-select theme-select">
+            <button id="theme-button" type="button" class="lang-current" aria-haspopup="listbox"
+                    aria-expanded="false" aria-labelledby="theme-label theme-button"></button>
+            <ul id="theme-menu" class="lang-menu theme-menu" role="listbox" hidden></ul>
+          </div>
         </div>
         <div class="folder"><span data-t="app.databases"></span><code id="databases-folder"></code></div>
         <div class="folder"><span data-t="app.audio"></span><code id="audio-folder"></code></div>

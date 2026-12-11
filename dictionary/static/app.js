@@ -120,10 +120,38 @@ async function load() {
 const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
+// A drop-down list like the language one: the theme's swatch and name, the list opening up or down, where
+// there is more room.
 function renderThemePicker() {
-  $('#theme-options').replaceChildren(...THEMES.map((name) => el('button', {
-    type: 'button', class: 'theme-option', 'aria-pressed': String(name === currentTheme()), onclick: () => chooseTheme(name) },
-  el('span', { class: 'theme-swatch ' + name }), t('theme.' + name))));
+  const now = currentTheme();
+  $('#theme-button').replaceChildren(el('span', { class: 'theme-swatch ' + now }), el('span', { class: 'lang-name', text: t('theme.' + now) }),
+    el('span', { class: 'lang-caret', text: '▾' }));
+  $('#theme-menu').replaceChildren(...THEMES.map((name) => el('li', {
+    role: 'option', tabindex: '-1', 'aria-selected': String(name === now), 'data-theme-name': name,
+    onclick: () => { toggleThemeMenu(false); chooseTheme(name); $('#theme-button').focus(); },
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleThemeMenu(false); chooseTheme(name); $('#theme-button').focus(); } },
+  }, el('span', { class: 'theme-swatch ' + name }), el('span', { class: 'lang-name', text: t('theme.' + name) }))));
+}
+
+function toggleThemeMenu(open) {
+  const menu = $('#theme-menu');
+  const show = open ?? menu.hidden;
+  menu.hidden = !show;
+  $('#theme-button').setAttribute('aria-expanded', String(show));
+  if (!show) return;
+  // Up or down, whichever has more room in the window, and no taller than that room.
+  const box = $('#theme-button').getBoundingClientRect();
+  const above = box.top - 12;
+  const below = innerHeight - box.bottom - 12;
+  const down = below > above;
+  // Placed on the window, not in the side bar, so the side bar's own scrolling never cuts it off.
+  Object.assign(menu.style, { position: 'fixed', left: box.left + 'px', width: box.width + 'px', right: 'auto',
+    top: down ? box.bottom + 6 + 'px' : 'auto', bottom: down ? 'auto' : innerHeight - box.top + 6 + 'px',
+    maxHeight: Math.max(160, down ? below : above) + 'px' });
+  const chosen = menu.querySelector('[aria-selected="true"]') || menu.firstElementChild;
+  // Only the list scrolls to the chosen theme, not the side bar around it.
+  if (chosen) menu.scrollTop = Math.max(0, chosen.offsetTop - (menu.clientHeight - chosen.offsetHeight) / 2);
+  chosen?.focus({ preventScroll: true });
 }
 
 function chooseTheme(name) {
@@ -376,6 +404,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('scroll', closeWordMenu, { passive: true });
+window.addEventListener('resize', () => toggleThemeMenu(false));
+document.addEventListener('scroll', (e) => { if (!$('#theme-menu').contains(e.target)) toggleThemeMenu(false); }, { capture: true, passive: true });
 window.addEventListener('blur', closeWordMenu);
 
 function renderLanguagePicker(languages) {
@@ -1247,6 +1277,16 @@ async function boot() {
   takeToken();
   window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
   $('#language-button').addEventListener('click', () => toggleLanguageMenu());
+  $('#theme-button').addEventListener('click', () => { toggleLanguageMenu(false); toggleThemeMenu(); });
+  $('#theme-menu').addEventListener('keydown', (e) => {
+    const items = [...$('#theme-menu').children];
+    const index = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { toggleThemeMenu(false); $('#theme-button').focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(index + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
   $('#settings-button').addEventListener('click', toggleSettings);
   $('#history-button').addEventListener('click', toggleHistory);
   // Narrow windows: the menu button opens the language and theme choices in the bar on top.
@@ -1254,7 +1294,10 @@ async function boot() {
     const open = $('.sidebar').classList.toggle('open');
     $('#menu-toggle').setAttribute('aria-expanded', String(open));
   });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.lang-select')) toggleLanguageMenu(false); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.language-picker .lang-select')) toggleLanguageMenu(false);
+    if (!e.target.closest('.theme-select')) toggleThemeMenu(false);
+  });
   $('#language-menu').addEventListener('keydown', (e) => {
     const items = [...$('#language-menu').children];
     const index = items.indexOf(document.activeElement);
