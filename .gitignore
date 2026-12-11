@@ -6,3 +6,7 @@ venv/
 fonts/Aniron.ttf
 fonts/Aniron-Bold.ttf
 fonts/Middleearth.ttf
+# Personal-use fonts for the Old Newspaper theme: Canterbury, VictorianText, Victorian Initials.
+fonts/Canterbury.ttf
+fonts/VictorianText.ttf
+fonts/VictorianInitials.ttf

@@ -7,6 +7,10 @@
 /* Lord of the Rings theme only, when the files are in fonts/ (personal-use fonts, not in the repository).
    Middleearth has no æ ø å: those letters come from Aniron, which has them. */
 @font-face { font-family: "Middleearth"; src: url("/fonts/Middleearth.ttf") format("truetype"); font-display: swap; unicode-range: U+0020-007E, U+2018-2019, U+201C-201D; }
+/* Old Newspaper theme only, when the files are in fonts/ (personal-use fonts, not in the repository). */
+@font-face { font-family: "Canterbury"; src: url("/fonts/Canterbury.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "VictorianText"; src: url("/fonts/VictorianText.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "VictorianInitials"; src: url("/fonts/VictorianInitials.ttf") format("truetype"); font-display: swap; unicode-range: U+0041-005A, U+0061-007A; }
 @font-face { font-family: "Aniron"; src: url("/fonts/Aniron.ttf") format("truetype"); font-weight: 100 600; font-display: swap; }
 @font-face { font-family: "Aniron"; src: url("/fonts/Aniron-Bold.ttf") format("truetype"); font-weight: 650 900; font-display: swap; }
 :root {
@@ -372,6 +376,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.bold { border-radius: 0; background: #ffe14d; box-shadow: 0 0 0 2px #000, 2px 2px 0 2px #000; }
 .theme-swatch.retro { border-radius: 2px; background: repeating-linear-gradient(#0a0805 0 2px, #2a1f08 2px 3px); box-shadow: 0 0 0 1px #ffb000, 0 0 6px #ffb000; }
 .theme-swatch.middleearth { background: radial-gradient(circle, transparent 0 34%, #f4d27a 36%, #b8862f 52%, #7a5208 62%, transparent 64%), #3b2414; box-shadow: 0 0 0 1px #b8862f, 0 0 6px rgba(244, 210, 122, .7); }
+.theme-swatch.gazette { border-radius: 1px; background: linear-gradient(#1f1a13 0 3px, transparent 3px 5px, #1f1a13 5px 6px, transparent 6px), repeating-linear-gradient(#1f1a13 0 1px, transparent 1px 3px) 0 9px / 100% 100% no-repeat, #ece2cb; box-shadow: 0 0 0 1px #1f1a13; }
 .theme-swatch.ubuntu { background: radial-gradient(circle, #fff 0 22%, transparent 24%), radial-gradient(circle, #e95420 0 60%, #77216f 62%); }
 .theme-swatch.xp { border-radius: 3px; background: linear-gradient(#3a8cff 0 40%, #5fb04b 40%); box-shadow: 0 0 0 1px #0a3fb0; }
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
@@ -1123,6 +1128,190 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="middleearth"] .dict-empty-icon { width: 84px; height: 84px; background: var(--ring) no-repeat center / contain; animation: me-glow 4.5s ease-in-out infinite; }
 :root[data-theme="middleearth"] .dict-empty-icon svg { display: none; }
 :root[data-theme="middleearth"] .settings-row :is(input, select) { background: rgba(0, 0, 0, .3); border-color: var(--line); border-radius: 4px; color: var(--text); }
+
+/* ================================================================ Old Newspaper theme
+   A broadsheet of the 1800s: aged newsprint with fibres, foxing and a darker edge; a blackletter masthead
+   (Canterbury) between thick-and-thin rules with a dateline; each box an article in double rules; section
+   heads centred between rules with a fleuron; headwords in VictorianText with an ornate initial
+   (Victorian Initials); justified serif text with a little ink spread; a black ink stamp as the main button.
+   Light: yellowed paper. Dark (as the computer is set): the night edition, dark brown paper and cream ink,
+   never black. The fonts are personal-use: used when put in fonts/, not in the repository. */
+:root[data-theme="gazette"] {
+  color-scheme: light;
+  --bg: #ece2cb;
+  --panel: #f1e8d3;
+  --panel-2: #e8dcc1;
+  --line: #2a241c;
+  --rule: rgba(42, 36, 28, .55);
+  --text: #1f1a13;
+  --muted: #5d5243;
+  --accent: #7a1f12;
+  --accent-soft: rgba(122, 31, 18, .08);
+  --accent-text: #f1e8d3;
+  --ink: #1f1a13;
+  --ok: #3d4f22;
+  --ok-soft: rgba(61, 79, 34, .1);
+  --bad: #8a1c10;
+  --bad-soft: rgba(138, 28, 16, .1);
+  --shadow: none;
+  --font: "Vazirmatn Fa", Georgia, "Times New Roman", "Old Standard TT", serif;
+  --font-word: "Vazirmatn Fa", VictorianText, Georgia, "Times New Roman", serif;
+  --font-mast: "Vazirmatn Fa", Canterbury, "Old English Text MT", VictorianText, Georgia, serif;
+  --fibres: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22240%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .35  0 0 0 0 .26  0 0 0 0 .14  0 0 0 .55 0%22/%3E%3C/filter%3E%3Crect width=%22240%22 height=%22240%22 filter=%22url(%23n)%22 opacity=%22.35%22/%3E%3C/svg%3E");
+  --bleed: 0 0 .6px rgba(31, 26, 19, .55);
+  background:
+    var(--fibres),
+    radial-gradient(ellipse 9% 6% at 14% 22%, rgba(140, 95, 40, .16), transparent 70%),
+    radial-gradient(ellipse 5% 4% at 82% 68%, rgba(140, 95, 40, .14), transparent 70%),
+    radial-gradient(ellipse 3% 5% at 64% 12%, rgba(140, 95, 40, .12), transparent 70%),
+    radial-gradient(ellipse 7% 4% at 38% 88%, rgba(140, 95, 40, .10), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(110, 75, 30, .32) 100%),
+    linear-gradient(180deg, #efe5cf, #e6d9bc);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="gazette"] {
+    color-scheme: dark;
+    --bg: #2f2921;
+    --panel: #352e25;
+    --panel-2: #3c342a;
+    --line: #e6dcc5;
+    --rule: rgba(230, 220, 197, .45);
+    --text: #ebe1ca;
+    --muted: #b5a88f;
+    --accent: #d9846a;
+    --accent-soft: rgba(217, 132, 106, .12);
+    --accent-text: #2f2921;
+    --ink: #ebe1ca;
+    --ok: #b5c98c;
+    --ok-soft: rgba(181, 201, 140, .12);
+    --bad: #ef8f78;
+    --bad-soft: rgba(239, 143, 120, .14);
+    --fibres: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22240%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .95  0 0 0 0 .88  0 0 0 0 .72  0 0 0 .5 0%22/%3E%3C/filter%3E%3Crect width=%22240%22 height=%22240%22 filter=%22url(%23n)%22 opacity=%22.22%22/%3E%3C/svg%3E");
+    --bleed: 0 0 .7px rgba(235, 225, 202, .35);
+    background:
+      var(--fibres),
+      radial-gradient(ellipse 9% 6% at 14% 22%, rgba(0, 0, 0, .14), transparent 70%),
+      radial-gradient(ellipse 5% 4% at 82% 68%, rgba(0, 0, 0, .12), transparent 70%),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .35) 100%),
+      linear-gradient(180deg, #332c23, #2b251e);
+  }
+}
+:root[data-theme="gazette"] body, :root[data-theme="gazette"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="gazette"], :root[lang="fa"][data-theme="gazette"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="gazette"] body { font-size: 15px; color: var(--text); text-shadow: var(--bleed); }
+:root[data-theme="gazette"] ::selection { background: var(--ink); color: var(--panel); }
+:root[data-theme="gazette"] * { scrollbar-color: var(--muted) transparent; }
+
+/* --- The side bar: the paper's first column, a rule between it and the page. */
+:root[data-theme="gazette"] .sidebar { background: var(--fibres), linear-gradient(180deg, var(--panel), var(--bg)); border-inline-end: 0;
+  box-shadow: inset -1px 0 0 var(--rule), inset -4px 0 0 transparent, inset -5px 0 0 var(--rule); }
+:root[dir="rtl"][data-theme="gazette"] .sidebar { box-shadow: inset 1px 0 0 var(--rule), inset 5px 0 0 var(--rule); }
+:root[data-theme="gazette"] .brand { flex-direction: column; text-align: center; gap: 6px; padding: 6px 4px 14px;
+  border-bottom: 3px double var(--line); }
+:root[data-theme="gazette"] .brand > div:last-child { display: grid; justify-items: center; }
+:root[data-theme="gazette"] .logo { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 0 0 4px var(--panel), 0 0 0 5px var(--line); }
+:root[data-theme="gazette"] .logo svg { filter: grayscale(1) contrast(1.4) sepia(.5); width: 30px; height: 30px; }
+:root[data-theme="gazette"] .brand-title { font-family: var(--font-mast); font-size: 26px; font-weight: 400; letter-spacing: 0; color: var(--ink); }
+:root[data-theme="gazette"] .brand-sub { font-variant: small-caps; letter-spacing: .12em; color: var(--muted); }
+:root[data-theme="gazette"] .version { background: none; color: var(--ink); border: 1px solid var(--line); border-radius: 0; }
+:root[data-theme="gazette"] .sidebar-foot > * > span:first-child, :root[data-theme="gazette"] .folder span {
+  font-variant: small-caps; letter-spacing: .14em; color: var(--ink); border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+:root[data-theme="gazette"] .lang-current { border-radius: 0; border: 1px solid var(--line); background: transparent; }
+:root[data-theme="gazette"] .lang-menu { border-radius: 0; border: 1px solid var(--line); background: var(--panel); box-shadow: 4px 4px 0 var(--rule); }
+:root[data-theme="gazette"] .theme-options { border-radius: 0; border: 1px solid var(--line); background: transparent; }
+:root[data-theme="gazette"] .theme-option { border-radius: 0; }
+:root[data-theme="gazette"] .theme-option[aria-pressed="true"] { background: var(--ink); color: var(--panel); text-shadow: none; }
+:root[data-theme="gazette"] .folder code { color: var(--muted); text-shadow: none; }
+
+/* --- The masthead: the title in blackletter between thick-and-thin rules, the dateline under it. */
+:root[data-theme="gazette"] .page-head { position: relative; padding: 18px 0 0; margin-bottom: 18px; border-top: 4px solid var(--line);
+  box-shadow: inset 0 3px 0 var(--panel), inset 0 4px 0 var(--line); }
+:root[data-theme="gazette"] .page-head > div { flex: 1; text-align: center; }
+:root[data-theme="gazette"] h1 { font-family: var(--font-mast); font-size: 64px; font-weight: 400; line-height: 1.05; letter-spacing: 0; color: var(--ink);
+  margin: 4px 0 2px; text-shadow: var(--bleed), 0 0 1px rgba(0, 0, 0, .15); }
+:root[data-theme="gazette"] h1::after { content: "Vol. I \00b7  No. 1  \2014  Offline Edition  \2014  Est. MMXXVI"; display: block; margin: 10px 0 0;
+  padding: 5px 0; border-block: 1px solid var(--line); box-shadow: 0 3px 0 -1px var(--panel), 0 4px 0 -1px var(--line);
+  font-family: var(--font); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--ink); white-space: pre; }
+:root[lang="fa"][data-theme="gazette"] h1 { font-size: 46px; font-weight: 800; }
+:root[lang="fa"][data-theme="gazette"] h1::after { content: "سال یکم  ·  شمارهٔ ۱  —  نسخهٔ آفلاین  —  تأسیس ۱۴۰۵"; letter-spacing: 0; font-size: 13px; }
+:root[data-theme="gazette"] .page-head p { font-style: italic; color: var(--muted); margin-top: 10px; }
+:root[data-theme="gazette"] .page-head .btn { position: absolute; top: 14px; inset-inline-end: 0; }
+@media (max-width: 860px) {
+  :root[data-theme="gazette"] h1 { font-size: 44px; }
+  :root[data-theme="gazette"] h1::after { letter-spacing: .12em; font-size: 10px; white-space: normal; }
+  :root[data-theme="gazette"] .page-head .btn { position: static; }
+}
+
+/* --- Articles: double rules, square corners, no shadows. */
+:root[data-theme="gazette"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-compound) {
+  background: var(--fibres), var(--panel); border: 3px double var(--line); border-radius: 0; box-shadow: none; }
+:root[data-theme="gazette"] .dict-head { padding: 22px 26px 18px; }
+:root[data-theme="gazette"] .dict-word { font-family: var(--font-word); font-size: 56px; font-weight: 400; line-height: 1.1; color: var(--ink); letter-spacing: 0; }
+/* The first letter as a Victorian initial, framed like a woodcut. */
+:root[data-theme="gazette"] .dict-word::first-letter { font-family: VictorianInitials, var(--font-word); font-size: 1.45em; line-height: 1; color: var(--accent);
+  padding-inline-end: 3px; }
+:root[data-theme="gazette"] .dict-word:dir(rtl)::first-letter { font-family: inherit; font-size: 1em; color: inherit; }
+:root[data-theme="gazette"] .dict-play { border-radius: 50%; background: var(--ink); color: var(--panel); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
+:root[data-theme="gazette"] .dict-copy { border-radius: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+:root[data-theme="gazette"] .dict-pill { border-radius: 0; background: transparent; border: 1px solid var(--rule); font-variant: small-caps; letter-spacing: .06em; }
+:root[data-theme="gazette"] .dict-pill.ok { color: var(--ok); }
+:root[data-theme="gazette"] .badge { border-radius: 0; background: transparent; border: 1px solid var(--rule); color: var(--muted); font-style: italic; }
+/* Section heads: centred between rules, a fleuron on each side. */
+:root[data-theme="gazette"] .dict-source-head { justify-content: center; gap: 12px; margin: 26px 0 10px; }
+:root[data-theme="gazette"] .dict-source-head::before, :root[data-theme="gazette"] .dict-source-head::after { content: ""; flex: 1; height: 4px;
+  border-block: 1px solid var(--line); }
+:root[data-theme="gazette"] .dict-source-head h3 { font-family: var(--font); font-size: 15px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--ink); }
+:root[data-theme="gazette"] .dict-source-head h3::before { content: "❧  "; color: var(--accent); letter-spacing: 0; }
+:root[data-theme="gazette"] .dict-source-head h3::after { content: "  ❧"; color: var(--accent); letter-spacing: 0; display: inline-block; transform: scaleX(-1); }
+:root[data-theme="gazette"] .dict-dot { display: none; }
+:root[data-theme="gazette"] :is(.dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label, .dict-hits-title h3) {
+  font-variant: small-caps; letter-spacing: .16em; color: var(--ink); font-weight: 700; }
+:root[data-theme="gazette"] .dict-hits-title h3 { font-family: var(--font-word); font-variant: normal; letter-spacing: 0; font-size: 22px; font-weight: 400; }
+
+/* --- The search: a boxed notice; the button an ink stamp. */
+:root[data-theme="gazette"] .dict-search { border-radius: 0; border: 1px solid var(--line); background: var(--panel);
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 4px var(--line); }
+:root[data-theme="gazette"] .dict-search:focus-within { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent); border-color: var(--accent); }
+:root[data-theme="gazette"] .dict-search input { font-family: var(--font-word); font-size: 22px; color: var(--ink); }
+:root[data-theme="gazette"] .dict-search input::placeholder { font-style: italic; color: var(--muted); }
+:root[data-theme="gazette"] .dict-search .dict-picker { border-radius: 0; border: 1px solid var(--rule); background: transparent; color: var(--ink); }
+:root[data-theme="gazette"] .dict-clear { background: transparent; color: var(--muted); }
+:root[data-theme="gazette"] .btn { border-radius: 0; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  font-variant: small-caps; letter-spacing: .1em; font-weight: 700; }
+:root[data-theme="gazette"] .btn:hover:not(:disabled) { background: var(--ink); color: var(--panel); text-shadow: none; }
+:root[data-theme="gazette"] .btn.primary, :root[data-theme="gazette"] .dict-go { border-radius: 0; border: 0; background: var(--ink); color: var(--panel);
+  text-shadow: none; font-variant: small-caps; letter-spacing: .14em; font-weight: 700; box-shadow: 2px 2px 0 var(--accent); }
+:root[data-theme="gazette"] .btn.primary:hover:not(:disabled), :root[data-theme="gazette"] .dict-go:hover { background: var(--accent); color: var(--panel); box-shadow: 2px 2px 0 var(--ink); }
+:root[data-theme="gazette"] .dict-chip { border-radius: 0; border: 1px solid var(--rule); background: transparent; color: var(--ink); font-style: italic; }
+:root[data-theme="gazette"] .dict-chip:hover:not(:disabled) { border-color: var(--line); background: var(--accent-soft); }
+:root[data-theme="gazette"] .dict-chip.toggle.on, :root[data-theme="gazette"] .dict-chip.accent { background: var(--ink); color: var(--panel); border-color: var(--ink);
+  font-style: normal; text-shadow: none; }
+:root[data-theme="gazette"] .dict-chip.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+/* Hits: lines of a column, ruled. */
+:root[data-theme="gazette"] .dict-hit-row { border-radius: 0; border-bottom: 1px dotted var(--rule); }
+:root[data-theme="gazette"] .dict-hit-row:last-child { border-bottom: 0; }
+:root[data-theme="gazette"] .dict-hit-row:hover { background: var(--accent-soft); }
+:root[data-theme="gazette"] .dict-hit-row.last { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+:root[dir="rtl"][data-theme="gazette"] .dict-hit-row.last { box-shadow: inset -3px 0 0 var(--accent); }
+:root[data-theme="gazette"] .dict-hit-head { font-family: var(--font-word); font-size: 17px; }
+:root[data-theme="gazette"] mark.dict-hit-mark { background: none; color: var(--ink); font-weight: 700; text-decoration: underline 1.5px var(--accent); text-underline-offset: 3px; }
+:root[data-theme="gazette"] .dict-toc-link.on { background: var(--accent-soft); color: var(--ink); border-inline-start-color: var(--accent); }
+:root[data-theme="gazette"] .dict-toc-pos { border-radius: 0; text-shadow: none; }
+/* Compound words: a little notice in the paper. */
+:root[data-theme="gazette"] .dict-compound h3 { font-family: var(--font-word); font-weight: 400; font-size: 20px; }
+:root[data-theme="gazette"] .dict-compound-part { border-radius: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+:root[data-theme="gazette"] .dict-compound-part b { font-family: var(--font-word); font-weight: 400; font-size: 26px; }
+:root[data-theme="gazette"] .dict-compound-part:hover { background: var(--accent-soft); box-shadow: 3px 3px 0 var(--rule); }
+:root[data-theme="gazette"] .dict-compound-part.unknown { border-style: dashed; }
+/* Empty page: a halftone disc. */
+:root[data-theme="gazette"] .dict-empty-icon { border-radius: 50%; background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.4px) 0 0 / 6px 6px;
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 4px var(--panel), 0 0 0 5px var(--line); }
+:root[data-theme="gazette"] .dict-empty-icon svg { stroke: var(--panel); stroke-width: 3; }
+:root[data-theme="gazette"] :is(.dict-welcome, .dict-empty) h3 { font-family: var(--font-word); font-weight: 400; font-size: 24px; color: var(--ink); }
+:root[data-theme="gazette"] .settings-row :is(input, select) { border-radius: 0; border-color: var(--line); background: transparent; color: var(--ink); }
+:root[data-theme="gazette"] .banner { border-radius: 0; }
+:root[data-theme="gazette"] .menu-toggle { border-radius: 0; border-color: var(--line); background: transparent; }
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */
 @media (max-width: 860px) {

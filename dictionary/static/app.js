@@ -113,10 +113,10 @@ async function load() {
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
-// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), and three in the style of
+// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), Old Newspaper (aged newsprint, light or dark), and three in the style of
 // desktop systems: Ubuntu (aubergine and orange), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'ubuntu', 'xp', 'mac'];
+const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'ubuntu', 'xp', 'mac'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -274,6 +274,14 @@ const PAPER_CSS = `:host { display: block; }
   /* Retro: dashed frame, monospaced. */
   .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
   .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
+  /* Old Newspaper: a ruled article on the paper's colour, serif type with a little ink spread. */
+  .dict-sheet.gazette .gt-container { border-radius: 0 !important; border: 3px double var(--line) !important; box-shadow: none !important;
+    background: var(--panel) !important; }
+  .dict-sheet.gazette .gt-container, .dict-sheet.gazette .gt-container :not(code, pre) { font-family: var(--font) !important; text-shadow: var(--bleed); }
+  .dict-sheet.gazette .gt-title { letter-spacing: .26em; color: var(--ink) !important; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .dict-sheet.gazette :is(.dict-hw, .grunnform) { font-family: var(--font-word) !important; font-weight: 400 !important; }
+  .dict-sheet.gazette :is(.dict-def, .dict-sense p) { text-align: justify; hyphens: auto; }
+  .dict-sheet.gazette mark.dict-hit.self { background: none; color: var(--ink); font-weight: 700; text-decoration: underline 1.5px var(--accent); }
   /* Lord of the Rings: dark glass in a fine gold edge, gold headings. */
   .dict-sheet.middleearth .gt-container { border-radius: 6px !important; border: 1px solid rgba(217, 168, 74, .24) !important;
     background: linear-gradient(180deg, rgba(30, 24, 15, .94), rgba(16, 13, 8, .95)) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .5) !important; }
@@ -325,7 +333,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
