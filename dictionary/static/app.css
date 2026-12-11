@@ -1325,6 +1325,47 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="gazette"] .banner { border-radius: 0; }
 :root[data-theme="gazette"] .menu-toggle { border-radius: 0; border-color: var(--line); background: transparent; }
 
+/* --- Old Newspaper: the contents column, buttons, menus and the history set like the paper. */
+:root[data-theme="gazette"] .dict-toc { padding: 14px 12px; }
+:root[data-theme="gazette"] .dict-toc-title { text-align: center; border-bottom: 3px double var(--line); padding-bottom: 6px; }
+:root[data-theme="gazette"] .dict-toc-link { border-radius: 0; border-inline-start: 0; color: var(--ink); }
+:root[data-theme="gazette"] .dict-toc-link.word { font-family: var(--font-word); font-weight: 400; font-size: 20px; }
+:root[data-theme="gazette"] .dict-toc-link.source { font-variant: small-caps; letter-spacing: .12em; border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 8px; }
+:root[data-theme="gazette"] .dict-toc-link.part, :root[data-theme="gazette"] .dict-toc-link.aside { font-style: italic; }
+:root[data-theme="gazette"] .dict-toc-link:hover { background: none; text-decoration: underline 1px var(--rule); }
+:root[data-theme="gazette"] .dict-toc-link.on { background: none; color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+:root[dir="rtl"][data-theme="gazette"] .dict-toc-link.on { box-shadow: inset -3px 0 0 var(--accent); }
+:root[data-theme="gazette"] .dict-toc-pos, :root[data-theme="gazette"] .dict-toc-pos[class*="pos-"] { background: none; border: 0; color: var(--muted);
+  font-family: var(--font); font-variant: small-caps; padding: 0 2px; }
+:root[data-theme="gazette"] .dict-toc-top { border-radius: 0; border: 1px solid var(--line); background: none; color: var(--ink); font-variant: small-caps;
+  letter-spacing: .12em; box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--line); }
+:root[data-theme="gazette"] .dict-toc-top:hover { background: var(--ink); color: var(--panel); text-shadow: none; }
+:root[data-theme="gazette"] .dict-also summary { font-variant: small-caps; letter-spacing: .08em; }
+:root[data-theme="gazette"] .dict-more { color: var(--ink); font-style: italic; text-decoration: underline 1px var(--rule); }
+:root[data-theme="gazette"] .dict-hit-source { border-radius: 0; background: none; border: 1px solid var(--rule); font-variant: small-caps; color: var(--muted); }
+:root[data-theme="gazette"] .dict-trail { border-block: 1px solid var(--rule); padding: 8px 0; }
+:root[data-theme="gazette"] .dict-back { font-style: italic; }
+:root[data-theme="gazette"] .dict-pill.jump:hover { background: var(--ink); color: var(--panel); text-shadow: none; }
+:root[data-theme="gazette"] .lang-current, :root[data-theme="gazette"] .settings-row :is(input, select) { box-shadow: none; }
+:root[data-theme="gazette"] .banner { border: 0; border-block: 3px double var(--line); background: var(--panel); color: var(--ink); font-style: italic; text-align: center; }
+:root[data-theme="gazette"] .banner.error { color: var(--bad); }
+:root[data-theme="gazette"] .settings-card h2, :root[data-theme="gazette"] .history-top h2 { font-family: var(--font-word); font-weight: 400; font-size: 30px; }
+:root[data-theme="gazette"] .settings-card label { font-variant: small-caps; letter-spacing: .1em; font-weight: 700; }
+:root[data-theme="gazette"] .history-day { background: var(--panel); text-transform: none; font-variant: small-caps; letter-spacing: .16em; color: var(--ink);
+  border-bottom: 1px solid var(--line); text-align: center; }
+:root[data-theme="gazette"] .history-row { border-radius: 0; border-bottom: 1px dotted var(--rule); }
+:root[data-theme="gazette"] .history-row:hover { background: var(--accent-soft); }
+:root[data-theme="gazette"] .history-word { font-size: 20px; }
+:root[data-theme="gazette"] .history-time { font-style: italic; }
+:root[data-theme="gazette"] .history-times { color: var(--accent); font-style: italic; }
+:root[data-theme="gazette"] .word-menu { border-radius: 0; border: 3px double var(--line); background: var(--fibres), var(--panel); padding: 4px;
+  box-shadow: 5px 5px 0 var(--rule); }
+:root[data-theme="gazette"] .word-menu-item { border-radius: 0; font-variant: small-caps; letter-spacing: .04em; border-bottom: 1px dotted var(--rule); }
+:root[data-theme="gazette"] .word-menu-item:last-child { border-bottom: 0; }
+:root[data-theme="gazette"] .word-menu-item:is(:hover, :focus-visible) { background: var(--ink); color: var(--panel); text-shadow: none; }
+:root[data-theme="gazette"] .dict-compound-part .dict-toc-pos { color: var(--muted); }
+:root[data-theme="gazette"] .dict-skeleton .sk { border-radius: 0; }
+
 /* ================================================================ Monsters theme
    A cheerful monster factory: blue fur with purple spots on the side bar, a big green eye for the
    logo (it blinks), yellow-and-black hazard stripes, the word's box a closet door with a lamp that

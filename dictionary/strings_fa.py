@@ -88,6 +88,7 @@ FA = {
     'settings.found': 'دیتابیس‌های پیدا شده: {names}',
     'settings.none': 'در این پوشه دیتابیسی نیست.',
     "theme.ios": "iOS",
+    "dict.back_to_word": "→ برگشت به «{word}»",
     "list.add": "افزودن به لیست",
     "list.add_word": "افزودن «{word}» به لیست لغات",
     "list.added": "«{word}» به {file} اضافه شد (ردیف {row}).",

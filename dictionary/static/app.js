@@ -232,7 +232,7 @@ const addButton = (word) => el('button', { class: 'dict-copy dict-add', title: t
 function lookUp(word) {
   $('#history').hidden = true;
   $('#settings').hidden = true;
-  if (dict.searchWord) dict.searchWord(word);
+  if (dict.searchWord) dict.searchWord(word, { from: true });
   window.scrollTo({ top: 0 });
 }
 
@@ -414,7 +414,7 @@ function savedList(key) {
 }
 const dict = { q: '', result: null, loading: false, recent: savedList('dict.recent'), choices: null,
   source: localStorage.getItem('dict.source') || 'all', hits: null, card: null, saved: null,
-  databases: null, off: savedList('dict.off_databases') };
+  databases: null, off: savedList('dict.off_databases'), trail: [] };
 const sourceName = (s) => t('source.' + s, {}, humanize(s));
 // "Lexin · Persian" for a Lexin card in one of its languages; the dictionary's name otherwise.
 const dictSourceName = (name, translation) =>
@@ -472,14 +472,68 @@ const PAPER_CSS = `:host { display: block; }
   /* Retro: dashed frame, monospaced. */
   .dict-sheet.retro .gt-container { border: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important; }
   .dict-sheet.retro .gt-container, .dict-sheet.retro .gt-container :not(code, pre) { font-family: var(--font) !important; }
-  /* Old Newspaper: a ruled article on the paper's colour, serif type with a little ink spread. */
+  /* Old Newspaper: each dictionary an article set in ink on the paper: no colours, no rounded corners, no
+     tinted boxes. Parts of speech in italic small capitals between rules, sense numbers as printed numerals,
+     definitions in bold roman, examples in italic hung from a thin rule, labels as small boxed capitals,
+     idioms and phrasal verbs as notices in two columns with a column rule, tables ruled like a ledger. */
   .dict-sheet.gazette .gt-container { border-radius: 0 !important; border: 3px double var(--line) !important; box-shadow: none !important;
     background: var(--panel) !important; }
   .dict-sheet.gazette .gt-container, .dict-sheet.gazette .gt-container :not(code, pre) { font-family: var(--font) !important; text-shadow: var(--bleed); }
-  .dict-sheet.gazette .gt-title { letter-spacing: .26em; color: var(--ink) !important; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-  .dict-sheet.gazette :is(.dict-hw, .grunnform) { font-family: var(--font-word) !important; font-weight: 400 !important; }
+  .dict-sheet.gazette .gt-container * { color: var(--ink) !important; border-radius: 0 !important; box-shadow: none !important; }
+  .dict-sheet.gazette .gt-title { letter-spacing: .3em; border-bottom: 3px double var(--line); padding-bottom: 6px; }
+  .dict-sheet.gazette .gt-separator, .dict-sheet.gazette hr { height: 0 !important; background: none !important; border: 0 !important;
+    border-top: 1px solid var(--line) !important; opacity: 1 !important; }
+  .dict-sheet.gazette .gt-title + .gt-separator { display: none; }
+  .dict-sheet.gazette .gt-container :is(.dict-hw, .grunnform) { font-family: var(--font-word) !important; font-weight: 400 !important; font-size: 2em !important; }
+  .dict-sheet.gazette .dict-head { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+  .dict-sheet.gazette :is(.dict-group, .dict-v2, .dict-oxford) { background: transparent !important; border: 0 !important; padding-inline: 0 !important; }
+  .dict-sheet.gazette .dict-group { border-top: 3px double var(--line) !important; margin-top: 18px !important; padding-top: 12px !important; }
+  .dict-sheet.gazette .dict-group:first-of-type { border-top: 0 !important; margin-top: 4px !important; }
+  .dict-sheet.gazette .dict-pos { text-align: center; }
+  .dict-sheet.gazette .dict-pos-pill { background: none !important; border: 0 !important; padding: 0 !important; font-style: italic; font-variant: small-caps;
+    font-size: 1.2em !important; font-weight: 700 !important; letter-spacing: .08em; }
+  .dict-sheet.gazette .dict-pos-pill::before, .dict-sheet.gazette .dict-pos-pill::after { content: "❧"; font-style: normal; color: var(--accent) !important;
+    font-size: .8em; margin: 0 .6em; }
+  .dict-sheet.gazette .dict-pos-pill::after { display: inline-block; transform: scaleX(-1); }
+  .dict-sheet.gazette .dict-shcut { font-variant: small-caps; letter-spacing: .16em; font-weight: 700; border-bottom: 1px solid var(--rule); padding-bottom: 2px;
+    margin-top: 12px; }
+  .dict-sheet.gazette .dict-num { background: none !important; color: var(--accent) !important; width: auto !important; min-width: 0 !important; height: auto !important;
+    padding: 0 !important; font-size: 1.15em !important; font-weight: 700; font-family: var(--font) !important; }
+  .dict-sheet.gazette .dict-num::after { content: "."; }
+  .dict-sheet.gazette :is(.dict-tag, .dict-cefr, .dict-sub, .dict-label, .dict-form) { background: none !important; border: 1px solid var(--rule) !important;
+    font-variant: small-caps; font-weight: 600; letter-spacing: .04em; color: var(--muted) !important; }
+  .dict-sheet.gazette .dict-def { font-weight: 700 !important; font-size: 1.05em; line-height: 1.45; }
   .dict-sheet.gazette :is(.dict-def, .dict-sense p) { text-align: justify; hyphens: auto; }
-  .dict-sheet.gazette mark.dict-hit.self { background: none; color: var(--ink); font-weight: 700; text-decoration: underline 1.5px var(--accent); }
+  .dict-sheet.gazette .dict-ex { border: 0 !important; border-inline-start: 1px solid var(--line) !important; font-style: italic; padding-inline-start: 12px !important;
+    background: none !important; }
+  .dict-sheet.gazette :is(.dict-ex-cf, .dict-cam-phrase) { font-style: normal; font-weight: 700; background: none !important; border: 0 !important; padding: 0 !important; }
+  .dict-sheet.gazette :is(.dict-ex-en, .dict-ex-fa) { color: var(--ink) !important; }
+  .dict-sheet.gazette .dict-ex-fa { font-style: normal; color: var(--muted) !important; }
+  .dict-sheet.gazette .dict-extra { background: none !important; border: 1px solid var(--line) !important; outline: 1px solid var(--line); outline-offset: 3px;
+    margin: 22px 4px !important; }
+  .dict-sheet.gazette .dict-extra-title { background: none !important; text-align: center; font-variant: small-caps; letter-spacing: .2em; font-weight: 700;
+    border-bottom: 3px double var(--line) !important; }
+  .dict-sheet.gazette .dict-extra-body { column-width: 260px; column-gap: 30px; column-rule: 1px solid var(--rule); }
+  .dict-sheet.gazette .dict-extra-body > * { break-inside: avoid; }
+  .dict-sheet.gazette :is(.dict-chip, .dict-syn) { background: none !important; border: 0 !important; border-bottom: 1px dotted var(--line) !important;
+    padding: 0 2px !important; font-style: italic; }
+  .dict-sheet.gazette .lexin-form-note { background: none !important; border: 0 !important; border-block: 1px solid var(--line) !important; font-variant: small-caps;
+    letter-spacing: .06em; }
+  .dict-sheet.gazette .lexin-form-note, .dict-sheet.gazette .lexin-form-note b { color: var(--ink) !important; border-radius: 0 !important; }
+  .dict-sheet.gazette .lexin-form-note::before { background: none !important; color: var(--accent) !important; border-radius: 0 !important;
+    font-style: italic; letter-spacing: .1em; }
+  .dict-sheet.gazette .lexin-content dt { font-variant: small-caps; color: var(--muted) !important; }
+  .dict-sheet.gazette .lexin-content table { border: 1px solid var(--line) !important; outline: 1px solid var(--line); outline-offset: 2px; margin: 4px; }
+  .dict-sheet.gazette .lexin-content :is(th, td) { background: transparent !important; border-color: var(--rule) !important; }
+  .dict-sheet.gazette .lexin-content th { font-variant: small-caps; letter-spacing: .08em; border-bottom: 3px double var(--line) !important; }
+  .dict-sheet.gazette .lexin-content td.dict-current { background: var(--accent-soft) !important; text-decoration: underline 1.5px var(--accent); }
+  .dict-sheet.gazette .lexin-form-play, .dict-sheet.gazette .lexin-form-play * { background: transparent !important; border-color: var(--line) !important;
+    border-radius: 50% !important; }
+  .dict-sheet.gazette .lexin-form-play:hover, .dict-sheet.gazette .lexin-form-play.playing { background: var(--ink) !important; color: var(--panel) !important; }
+  .dict-sheet.gazette .lexin-form-play:hover *, .dict-sheet.gazette .lexin-form-play.playing * { color: var(--panel) !important; }
+  .dict-sheet.gazette mark.dict-hit { background: none !important; text-decoration: underline 1px var(--rule); }
+  .dict-sheet.gazette mark.dict-hit.self { font-weight: 700; text-decoration: underline 1.5px var(--accent); }
+  .dict-sheet.gazette .dict-found { background: var(--accent-soft) !important; outline: 1px solid var(--line); }
   /* Monsters: a rounded white box with a thick bottom edge, blue headings, words in the monster letters. */
   .dict-sheet.monsters .gt-container { border-radius: 22px !important; border: 3px solid var(--line) !important; box-shadow: 0 6px 0 var(--line) !important;
     background: var(--panel) !important; }
@@ -793,10 +847,14 @@ function renderDictionary() {
   if (dict.choices) fillPicker(dict.choices);
   else fillPicker([]);
 
-  const search = async (word, keepCompound = false) => {
+  // from: looked up from the page (right-click): a Back button returns to the word on show, where it was
+  // scrolled to. back: that Back button itself.
+  const search = async (word, keepCompound = false, { from = false, back = null } = {}) => {
     if (!keepCompound) dict.compound = null;
     const q = (word ?? input.value).trim();
     if (!q) return;
+    if (from && dict.q && dict.q.toLowerCase() !== q.toLowerCase()) dict.trail.push({ word: dict.q, scroll: window.scrollY, compound: dict.compound });
+    else if (!from && !back && !keepCompound) dict.trail = [];
     const request = dict.request = (dict.request || 0) + 1;
     input.value = q;
     clear.hidden = false;
@@ -827,6 +885,7 @@ function renderDictionary() {
       dict.result = result;
       dict.hits = found;
       show(dict.result);
+      if (back) setTimeout(() => window.scrollTo(0, back.scroll), 0);
     } catch (e) {
       if (request !== dict.request) return;
       out.replaceChildren(el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
@@ -836,7 +895,17 @@ function renderDictionary() {
     }
   };
 
-  dict.searchWord = (word) => search(word);
+  dict.searchWord = (word, options) => search(word, false, options);
+  // Back to the word a right-click lookup came from.
+  const backTrail = () => {
+    const last = dict.trail[dict.trail.length - 1];
+    if (!last) return null;
+    return el('div', { class: 'dict-trail' }, el('button', { class: 'btn dict-back', text: t('dict.back_to_word', { word: last.word }), onclick: () => {
+      dict.trail.pop();
+      dict.compound = last.compound || null;
+      search(last.word, Boolean(last.compound), { back: last });
+    } }));
+  };
   const drawRecent = () => {
     recent.replaceChildren(...(dict.recent.length ? [
       el('span', { class: 'dict-recent-label', text: t('dict.recent') }),
@@ -893,7 +962,7 @@ function renderDictionary() {
     if (dict.card) { showCard(dict.card); return; }
     if (!result) {  // Meanings only (Persian ...).
       const list = hitList(dict.hits);
-      out.replaceChildren(...[el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.meanings_title', { word: dict.q }) }),
+      out.replaceChildren(...[backTrail(), el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.meanings_title', { word: dict.q }) }),
         el('span', { class: 'hint', text: t('dict.meanings_hint') })), indexState(dict.hits, dict.result),
         list || el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
           el('h3', { text: t('dict.no_hits', { word: dict.q }) }))].filter(Boolean));
@@ -903,7 +972,7 @@ function renderDictionary() {
     if (!found.length) {
       const list = hitList(dict.hits);
       const compound = compoundBox(result);
-      out.replaceChildren(...[compoundTrail(result), compound, list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
+      out.replaceChildren(...[backTrail(), compoundTrail(result), compound, list ? el('div', { class: 'dict-hits-title' }, el('h3', { text: t('dict.found_inside', { word: result.word }) }),
         el('span', { class: 'hint', text: t('dict.not_headword', { word: result.word }) })) : null, indexState(dict.hits, dict.result), list,
         el('div', { class: 'dict-empty' + (list || compound ? ' small' : '') },
         el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
@@ -934,7 +1003,7 @@ function renderDictionary() {
       pill.classList.add('jump');
       pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
     });
-    out.replaceChildren(withToc([compoundTrail(result), head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
+    out.replaceChildren(withToc([backTrail(), compoundTrail(result), head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
       word: result.word, strip, names: found.map((s) => dictSourceName(s.name, s.translation)) }));
   };
 

@@ -105,6 +105,7 @@ STRINGS = {
         'settings.found': 'Databases found: {names}',
         'settings.none': 'No databases found in this folder.',
         "theme.ios": "iOS",
+        "dict.back_to_word": "← Back to “{word}”",
         "list.add": "Add to list",
         "list.add_word": "Add “{word}” to the word list",
         "list.added": "Added “{word}” to {file} (row {row}).",
