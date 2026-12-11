@@ -1,7 +1,8 @@
 """The Dictionary page: a small HTTP server on 127.0.0.1 and a browser page.
 
-Only reads: the databases (see store), the recordings in the audio folders, and the files of this app.
-Nothing is looked up online and nothing is written. The page talks to the server with a random
+Only reads the databases (see store), the recordings in the audio folders and the files of this app.
+Nothing is looked up online. The only files written are the settings file, the search history next to it
+and the word list chosen in Settings (see wordlist). The page talks to the server with a random
 per-session token, and requests from other hosts or origins are refused.
 """
 from http import HTTPStatus
@@ -15,7 +16,7 @@ import threading
 from urllib.parse import parse_qs, unquote
 import webbrowser
 
-from dictionary import __version__, i18n, settings as settings_file, store
+from dictionary import __version__, i18n, settings as settings_file, store, wordlist
 from dictionary.cards.lexin import LEXIN_TRANSLATIONS
 from dictionary.cards.restyle import SOURCE_SPECS
 
@@ -173,9 +174,21 @@ class DictionaryApp:
         return [{'id': f'lexin:{translation}' if source == 'lexin' else source, 'source': source,
                  'translation': translation, 'saved': True} for source, translation in sorted(saved, key=choice_order)]
 
+    @property
+    def history_path(self):
+        """history.json next to the settings file (None without one: nothing kept)."""
+        return self.settings_path.with_name('history.json') if self.settings_path else None
+
+    def history(self):
+        return {'words': wordlist.read_history(self.history_path), 'kept': self.history_path is not None}
+
+    def add_to_list(self, word):
+        return wordlist.add_word(self.settings.word_list, word)
+
     def settings_state(self):
         return {'databases': str(self.settings.databases), 'audio': str(self.settings.audio),
                 'english_accent': self.settings.english_accent, 'file': str(self.settings_path or ''),
+                'word_list': self.settings.word_list,
                 'found': [p.name for p in self.databases()]}
 
     def save_settings(self, values):
@@ -189,17 +202,21 @@ class DictionaryApp:
         accent = values.get('english_accent', 'us')
         if accent not in ('us', 'uk'):
             raise ValueError('english_accent must be us or uk')
+        word_list = wordlist.check_list(values.get('word_list'))
         if self.settings_path is None:
             raise ValueError('No settings file')
         on_file = settings_file.load(self.settings_path)  # Its port and open_browser, not a --port given at start.
         settings_file.save(self.settings_path, settings_file.Settings(
-            databases=databases, audio=audio, english_accent=accent, port=on_file.port, open_browser=on_file.open_browser))
+            databases=databases, audio=audio, english_accent=accent, port=on_file.port, open_browser=on_file.open_browser,
+            word_list=word_list))
         self.settings = settings_file.Settings(databases=databases, audio=audio, english_accent=accent,
-                                               port=self.settings.port, open_browser=self.settings.open_browser)
+                                               port=self.settings.port, open_browser=self.settings.open_browser,
+                                               word_list=word_list)
         return self.settings_state()
 
-    def browse(self, current=''):
-        """A native "Choose a folder" dialog on this computer; the chosen folder or None."""
+    def browse(self, current='', kind='folder'):
+        """A native "Choose a folder" dialog on this computer (kind 'list': choose or name the word list's
+        file); the chosen path or None."""
         try:
             import tkinter as tk
             from tkinter import filedialog
@@ -208,12 +225,19 @@ class DictionaryApp:
         if not self._browsing.acquire(blocking=False):
             raise ValueError('A folder dialog is already open')
         try:
-            start = Path(current) if current and Path(current).is_dir() else Path.home()
+            here = Path(current) if current else None
+            start = here if here and here.is_dir() else here.parent if here and here.parent.is_dir() else Path.home()
             root = tk.Tk()
             try:
                 root.withdraw()
                 root.attributes('-topmost', True)
-                chosen = filedialog.askdirectory(parent=root, initialdir=str(start), mustexist=True)
+                if kind == 'list':
+                    chosen = filedialog.asksaveasfilename(
+                        parent=root, initialdir=str(start), initialfile=here.name if here and here.suffix else 'Words.xlsx',
+                        confirmoverwrite=False, defaultextension='.xlsx',
+                        filetypes=[('Excel', '*.xlsx'), ('CSV', '*.csv'), ('Text', '*.txt')])
+                else:
+                    chosen = filedialog.askdirectory(parent=root, initialdir=str(start), mustexist=True)
             finally:
                 root.destroy()
         except tk.TclError as exc:
@@ -348,6 +372,8 @@ def make_handler(app, port_holder):
                         params.get('q', ''), None if names is None else [n for n in names.split('|') if n], params.get('dict')))
                 if route == '/api/settings':
                     return self._send(HTTPStatus.OK, app.settings_state())
+                if route == '/api/history':
+                    return self._send(HTTPStatus.OK, app.history())
                 if route == '/api/search/status':
                     return self._send(HTTPStatus.OK, {'status': store.status(app.databases())})
                 if route == '/api/search/card':
@@ -379,7 +405,15 @@ def make_handler(app, port_holder):
                 if self.path == '/api/settings':
                     return self._send(HTTPStatus.OK, app.save_settings(body))
                 if self.path == '/api/browse':
-                    return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''))})
+                    return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''), str(body.get('kind') or 'folder'))})
+                if self.path == '/api/list/add':
+                    return self._send(HTTPStatus.OK, app.add_to_list(body.get('word')))
+                if self.path == '/api/history/add':
+                    wordlist.remember(app.history_path, body.get('word'))
+                    return self._send(HTTPStatus.OK, {'ok': True})
+                if self.path == '/api/history/remove':
+                    wordlist.forget(app.history_path, str(body.get('word') or '') if not body.get('all') else None)
+                    return self._send(HTTPStatus.OK, app.history())
             except (OSError, ValueError, sqlite3.Error) as exc:
                 return self._send(HTTPStatus.BAD_REQUEST, {'error': error_text(exc)})
             except Exception as exc:

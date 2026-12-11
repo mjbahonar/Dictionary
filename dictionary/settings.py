@@ -13,6 +13,7 @@ DEFAULTS = {
     'english_accent': 'us',
     'port': 0,
     'open_browser': True,
+    'word_list': '',
 }
 
 
@@ -23,6 +24,7 @@ class Settings:
     english_accent: str = 'us'
     port: int = 0      # 0: any free port.
     open_browser: bool = True
+    word_list: str = ''   # File the "Add to list" button adds words to (.xlsx, .csv, .txt); '' for none.
 
 
 def load(path):
@@ -48,7 +50,8 @@ def load(path):
         port = 0
     return Settings(databases=resolve(values['databases']), audio=resolve(values['audio']),
                     english_accent=accent if accent in ('us', 'uk') else 'us',
-                    port=port if 0 <= port <= 65535 else 0, open_browser=values['open_browser'] is not False)
+                    port=port if 0 <= port <= 65535 else 0, open_browser=values['open_browser'] is not False,
+                    word_list=str(resolve(values['word_list'])) if str(values['word_list'] or '').strip() else '')
 
 
 TEMPLATE = """# Dictionary settings (also changed on the page: Settings). Relative paths start from this file's folder.
@@ -67,6 +70,9 @@ english_accent = {english_accent}
 # Port of the local page (0 = any free port) and whether to open it in the browser at start.
 port = {port}
 open_browser = {open_browser}
+
+# The word list: "Add to list" puts a word at its end (an .xlsx, .csv or .txt file; "" for none).
+word_list = {word_list}
 """
 
 
@@ -75,7 +81,8 @@ def save(path, settings):
     text = TEMPLATE.format(databases=json.dumps(Path(settings.databases).as_posix()),
                            audio=json.dumps(Path(settings.audio).as_posix()),
                            english_accent=json.dumps(settings.english_accent), port=int(settings.port),
-                           open_browser='true' if settings.open_browser else 'false')
+                           open_browser='true' if settings.open_browser else 'false',
+                           word_list=json.dumps(Path(settings.word_list).as_posix() if settings.word_list else ''))
     path = Path(path)
     partial = path.with_name(path.name + '.saving')  # Written whole, then put in place: never half a file.
     partial.write_text(text, encoding='utf-8', newline='\n')

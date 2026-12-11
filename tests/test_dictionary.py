@@ -12,7 +12,7 @@ import tempfile
 import threading
 import unittest
 
-from dictionary import store
+from dictionary import store, wordlist
 from dictionary.cards.restyle import restyle_card
 from dictionary.cards.text import audio_filename
 from dictionary.server import DictionaryApp, create_server
@@ -447,6 +447,80 @@ class SettingsTest(unittest.TestCase):
             save(path, load(path))
             self.assertEqual(load(path).databases, app.settings.databases)
             self.assertEqual(sorted(p.name for p in Path(folder).iterdir() if p.is_file()), ['settings.toml'])
+
+
+class WordListTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_excel(self):
+        import openpyxl
+        path = self.folder / 'Words.xlsx'
+        book = openpyxl.Workbook()
+        book.active.append(['Word', 'Meaning'])
+        book.active.append(['book', 'bok'])
+        book.save(path)
+        self.assertEqual(wordlist.add_word(str(path), 'julegrøten'), {'added': True, 'row': 3, 'file': 'Words.xlsx'})
+        self.assertEqual(wordlist.add_word(str(path), 'Book')['added'], False)  # Already there (letter case aside).
+        self.assertEqual(wordlist.add_word(str(path), '  always ')['row'], 4)
+        rows = list(openpyxl.load_workbook(path).active.iter_rows(values_only=True))
+        self.assertEqual(rows, [('Word', 'Meaning'), ('book', 'bok'), ('julegrøten', None), ('always', None)])
+        new = self.folder / 'New.xlsx'  # Made on the first word.
+        self.assertEqual(wordlist.add_word(str(new), 'bok')['row'], 1)
+        self.assertEqual([p.name for p in sorted(self.folder.iterdir())], ['New.xlsx', 'Words.xlsx'])
+
+    def test_text_and_csv(self):
+        text = self.folder / 'words.txt'
+        text.write_text('book\nalways', encoding='utf-8')  # No newline at the end.
+        wordlist.add_word(str(text), 'kitab')
+        self.assertEqual(text.read_text(encoding='utf-8'), 'book\nalways\nkitab\n')
+        self.assertFalse(wordlist.add_word(str(text), 'ALWAYS')['added'])
+        table = self.folder / 'words.csv'
+        wordlist.add_word(str(table), 'a, b')
+        wordlist.add_word(str(table), 'کتاب')
+        self.assertFalse(wordlist.add_word(str(table), 'a, b')['added'])
+        self.assertEqual(table.read_bytes(), '\ufeff"a, b"\r\nکتاب\r\n'.encode('utf-8'))
+
+    def test_checks(self):
+        with self.assertRaises(ValueError):
+            wordlist.add_word('', 'book')  # No list chosen.
+        with self.assertRaises(ValueError):
+            wordlist.check_list(str(self.folder / 'words.doc'))
+        with self.assertRaises(ValueError):
+            wordlist.check_list(str(self.folder / 'missing' / 'words.txt'))
+        with self.assertRaises(ValueError):
+            wordlist.check_list('words.txt')
+        self.assertEqual(wordlist.check_list(' '), '')
+        self.assertEqual(wordlist.check_list(str(self.folder / 'w.xlsx')), str(self.folder / 'w.xlsx'))
+
+    def test_settings_and_history(self):
+        cache, audio = standard_folder(self.temp.name)
+        path = self.folder / 'settings.toml'
+        app = DictionaryApp(Settings(databases=cache, audio=audio), path)
+        listed = self.folder / 'Words.txt'
+        app.save_settings({'databases': str(cache), 'audio': str(audio), 'word_list': str(listed)})
+        self.assertEqual(load(path).word_list, str(listed))
+        self.assertEqual(app.add_to_list('book')['added'], True)
+        self.assertEqual(listed.read_text(encoding='utf-8'), 'book\n')
+        wordlist.remember(app.history_path, 'book')
+        wordlist.remember(app.history_path, 'always')
+        wordlist.remember(app.history_path, 'book')
+        words = app.history()['words']
+        self.assertEqual([(w['word'], w['count']) for w in words], [('book', 2), ('always', 1)])
+        wordlist.forget(app.history_path, 'always')
+        self.assertEqual([w['word'] for w in app.history()['words']], ['book'])
+        # Kept after the app is closed: a new app reads the same history.
+        self.assertEqual([w['word'] for w in DictionaryApp(load(path), path).history()['words']], ['book'])
+        wordlist.forget(app.history_path)
+        self.assertEqual(app.history()['words'], [])
+        app.save_settings({'databases': str(cache), 'audio': str(audio), 'word_list': ''})
+        self.assertEqual(load(path).word_list, '')
+        with self.assertRaises(ValueError):
+            app.add_to_list('book')
 
 
 if __name__ == '__main__':

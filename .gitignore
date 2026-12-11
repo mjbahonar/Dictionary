@@ -13,3 +13,5 @@ fonts/VictorianInitials.ttf
 fonts/MashinTahrir*.ttf
 # Personal-use font for the Monsters theme.
 fonts/MonstersInc.ttf
+# The search history (kept between sessions).
+history.json

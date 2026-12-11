@@ -350,7 +350,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .page > * { min-width: 0; }
 
 /* Settings */
-#settings-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.page-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+:is(#settings-button, #history-button) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #settings { margin-bottom: 16px; }
 .settings-card { max-width: 1120px; margin: 0 auto; display: grid; gap: 14px; padding: 20px 22px; border: 1px solid var(--line);
   border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); }
@@ -387,6 +388,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.ubuntu { background: radial-gradient(circle, #fff 0 22%, transparent 24%), radial-gradient(circle, #e95420 0 60%, #77216f 62%); }
 .theme-swatch.xp { border-radius: 3px; background: linear-gradient(#3a8cff 0 40%, #5fb04b 40%); box-shadow: 0 0 0 1px #0a3fb0; }
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
+.theme-swatch.ios { border-radius: 4px; background: linear-gradient(#007aff 0 0) center / 60% 18% no-repeat, linear-gradient(#007aff 0 0) center 25% / 60% 10% no-repeat, #f2f2f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
   radial-gradient(circle at 78% 50%, #28c840 0 15%, transparent 16%), #f2f2f7; }
 
 /* ================================================================ Paper theme
@@ -1246,11 +1248,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[lang="fa"][data-theme="gazette"] .brand-title { font-size: 28px; }
 :root[lang="fa"][data-theme="gazette"] h1::after { content: "سال یکم  ·  شمارهٔ ۱  —  نسخهٔ آفلاین  —  تأسیس ۱۴۰۵"; letter-spacing: 0; font-size: 13px; }
 :root[data-theme="gazette"] .page-head p { font-style: italic; color: var(--muted); margin-top: 10px; }
-:root[data-theme="gazette"] .page-head .btn { position: absolute; top: 14px; inset-inline-end: 0; }
+:root[data-theme="gazette"] .page-head .page-actions { position: absolute; top: 14px; inset-inline-end: 0; }
 @media (max-width: 860px) {
   :root[data-theme="gazette"] h1 { font-size: 44px; }
   :root[data-theme="gazette"] h1::after { letter-spacing: .12em; font-size: 10px; white-space: normal; }
-  :root[data-theme="gazette"] .page-head .btn { position: static; }
+  :root[data-theme="gazette"] .page-head .page-actions { position: static; }
 }
 
 /* --- Articles: double rules, square corners, no shadows. */
@@ -1506,6 +1508,193 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="monsters"] :is(.logo, .dict-empty-icon, .dict-play.playing) { animation: none; }
+}
+
+/* ================================================================ Word list, history, right-click menu */
+.dict-add svg { stroke-width: 2.2; }
+#history { margin-bottom: 16px; }
+.history-card { gap: 12px; }
+.history-top { display: flex; align-items: center; gap: 10px; }
+.history-top .badge { margin-inline-start: auto; }
+.history-card .settings-row input { flex: 1; }
+.history-list { display: grid; gap: 2px; max-height: min(60vh, 560px); overflow-y: auto; padding-inline-end: 4px; scrollbar-width: thin; }
+.history-day { position: sticky; top: 0; z-index: 1; padding: 10px 4px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--muted); background: var(--panel); }
+.history-row { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 10px; }
+.history-row:hover { background: var(--accent-soft); }
+.history-word { flex: 1; min-width: 0; text-align: start; border: 0; background: none; padding: 6px 2px; font: inherit; font-family: var(--font-word);
+  font-size: 18px; color: var(--text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-word:hover { color: var(--accent); }
+.history-times { font-size: 12px; font-weight: 700; color: var(--accent); }
+.history-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.history-row .dict-copy { width: 32px; height: 32px; }
+.history-row .dict-copy svg { width: 16px; height: 16px; }
+.history-row:not(:hover) .dict-copy:not(:focus-visible):not(.copied) { opacity: .45; }
+.history-remove:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+.history-empty { padding: 18px 4px; }
+.word-menu { position: fixed; z-index: 1000; min-width: 220px; max-width: 360px; padding: 6px; display: grid; gap: 2px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .12); font-family: var(--font); animation: word-menu-in .12s ease-out; }
+@keyframes word-menu-in { from { opacity: 0; transform: scale(.96); } }
+.word-menu-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 8px; background: none;
+  color: inherit; font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.word-menu-item > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.word-menu-item:is(:hover, :focus-visible) { background: var(--accent); color: var(--accent-text); outline: none; }
+.word-menu-icon { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+.word-menu-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ================================================================ iOS theme
+   As on an iPhone or iPad: grouped, inset white cells on system grey (black in dark mode, as the computer
+   is set), a large bold title, a grey rounded search field, the side bar as an iPad sidebar list with the
+   chosen row filled blue, capsule buttons tinted blue, hairline separators, rows with a chevron, and a
+   blurred context menu. San Francisco where the computer has it, Segoe UI Variable otherwise. */
+:root[data-theme="ios"] {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --panel: #ffffff;
+  --panel-2: #f2f2f7;
+  --fill: rgba(118, 118, 128, .12);
+  --sep: rgba(60, 60, 67, .29);
+  --line: rgba(60, 60, 67, .18);
+  --text: #000000;
+  --muted: rgba(60, 60, 67, .6);
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, .12);
+  --accent-text: #ffffff;
+  --ok: #248a3d;
+  --ok-soft: rgba(52, 199, 89, .15);
+  --bad: #ff3b30;
+  --bad-soft: rgba(255, 59, 48, .12);
+  --shadow: none;
+  --radius: 12px;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M1.5 1.5 6.5 7l-5 5.5%22 fill=%22none%22 stroke=%22%23c4c4c7%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+  --chev-rtl: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M6.5 1.5 1.5 7l5 5.5%22 fill=%22none%22 stroke=%22%23c4c4c7%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+  --font: "Vazirmatn Fa", -apple-system, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="ios"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --panel: #1c1c1e;
+    --panel-2: #2c2c2e;
+    --fill: rgba(118, 118, 128, .24);
+    --sep: rgba(84, 84, 88, .65);
+    --line: rgba(84, 84, 88, .5);
+    --text: #ffffff;
+    --muted: rgba(235, 235, 245, .6);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, .2);
+    --ok: #30d158;
+    --ok-soft: rgba(48, 209, 88, .18);
+    --bad: #ff453a;
+    --bad-soft: rgba(255, 69, 58, .18);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M1.5 1.5 6.5 7l-5 5.5%22 fill=%22none%22 stroke=%22%235a5a5f%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+    --chev-rtl: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M6.5 1.5 1.5 7l5 5.5%22 fill=%22none%22 stroke=%22%235a5a5f%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="ios"] body, :root[data-theme="ios"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="ios"], :root[lang="fa"][data-theme="ios"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="ios"] body { -webkit-font-smoothing: antialiased; letter-spacing: -.01em; }
+:root[data-theme="ios"] ::selection { background: var(--accent-soft); }
+
+/* --- The side bar: an iPad sidebar. */
+:root[data-theme="ios"] .sidebar { background: var(--bg); border-inline-end: .5px solid var(--sep); }
+:root[data-theme="ios"] .logo { width: 44px; height: 44px; border-radius: 22.5%; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+:root[data-theme="ios"] .logo svg { filter: none; }
+:root[data-theme="ios"] .logo rect { fill: #007aff; }
+:root[data-theme="ios"] .brand-title { font-family: var(--font-word); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+:root[data-theme="ios"] .version { background: var(--fill); color: var(--muted); border-radius: 6px; }
+:root[data-theme="ios"] .sidebar-foot > * > span:first-child, :root[data-theme="ios"] .folder span { font-size: 13px; font-weight: 400; text-transform: uppercase;
+  letter-spacing: 0; color: var(--muted); padding-inline-start: 14px; }
+:root[data-theme="ios"] .lang-current { border: 0; border-radius: 10px; background: var(--panel); min-height: 44px; }
+:root[data-theme="ios"] .lang-menu { border: .5px solid var(--sep); border-radius: 13px; background: color-mix(in srgb, var(--panel) 80%, transparent);
+  backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 40px rgba(0, 0, 0, .2); }
+:root[data-theme="ios"] .theme-options { border: 0; border-radius: 10px; background: var(--panel); padding: 6px; gap: 2px; }
+:root[data-theme="ios"] .theme-option { border-radius: 8px; color: var(--text); }
+:root[data-theme="ios"] .theme-option:hover { background: var(--fill); }
+:root[data-theme="ios"] .theme-option[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: none; }
+:root[data-theme="ios"] .folder code { padding-inline-start: 14px; color: var(--muted); }
+
+/* --- Large title; capsule buttons. */
+:root[data-theme="ios"] h1 { font-family: var(--font-word); font-size: 34px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+:root[lang="fa"][data-theme="ios"] h1 { font-weight: 800; letter-spacing: 0; }
+:root[data-theme="ios"] .page-head p { color: var(--muted); font-size: 15px; }
+:root[data-theme="ios"] .btn { border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; min-height: 34px; padding-inline: 14px; }
+:root[data-theme="ios"] .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+:root[data-theme="ios"] .btn:active:not(:disabled) { opacity: .6; }
+:root[data-theme="ios"] .btn.ghost { background: transparent; }
+:root[data-theme="ios"] .btn.primary, :root[data-theme="ios"] .dict-go { border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; box-shadow: none; }
+:root[data-theme="ios"] .btn.primary:hover:not(:disabled), :root[data-theme="ios"] .dict-go:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+
+/* --- The search: a grey rounded field on its own white cell. */
+:root[data-theme="ios"] .dict-search { border: 0; border-radius: 14px; background: var(--panel); box-shadow: none; padding: 8px; }
+:root[data-theme="ios"] .dict-search:focus-within { box-shadow: none; }
+:root[data-theme="ios"] .dict-search input { background: var(--fill); border-radius: 10px; padding-inline: 12px; min-height: 40px; font-size: 17px; color: var(--text); }
+:root[data-theme="ios"] .dict-search input::placeholder { color: var(--muted); }
+:root[data-theme="ios"] .dict-search-icon { color: var(--muted); }
+:root[data-theme="ios"] .dict-search .dict-picker { border: 0; border-radius: 10px; background: var(--fill); color: var(--accent); font-weight: 500; }
+:root[data-theme="ios"] .dict-clear { border-radius: 50%; background: rgba(118, 118, 128, .35); color: var(--panel); width: 20px; height: 20px; }
+:root[data-theme="ios"] .dict-chip { border: 0; border-radius: 999px; background: var(--fill); color: var(--text); font-weight: 500; }
+:root[data-theme="ios"] .dict-chip:hover:not(:disabled) { background: rgba(118, 118, 128, .2); }
+:root[data-theme="ios"] .dict-chip.toggle.on, :root[data-theme="ios"] .dict-chip.accent { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="ios"] .dict-chip.ghost { background: transparent; color: var(--accent); }
+:root[data-theme="ios"] :is(.dict-recent-label, .dict-bases-label) { font-size: 13px; font-weight: 400; text-transform: uppercase; color: var(--muted); }
+
+/* --- Grouped, inset cells. */
+:root[data-theme="ios"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-compound) {
+  border: 0; border-radius: var(--radius); background: var(--panel); box-shadow: none; }
+:root[data-theme="ios"] .dict-word { font-family: var(--font-word); font-weight: 700; font-size: 40px; letter-spacing: -.03em; }
+:root[data-theme="ios"] .dict-play { background: var(--accent); color: #fff; border: 0; box-shadow: none; }
+:root[data-theme="ios"] .dict-play:active { transform: scale(.92); }
+:root[data-theme="ios"] .dict-copy { border: 0; background: var(--fill); color: var(--accent); }
+:root[data-theme="ios"] .dict-copy:hover { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="ios"] .dict-copy.copied { background: var(--ok-soft); color: var(--ok); }
+:root[data-theme="ios"] .dict-pill { border: 0; border-radius: 6px; background: var(--fill); }
+:root[data-theme="ios"] .dict-pill.ok { background: var(--ok-soft); color: var(--ok); }
+:root[data-theme="ios"] .badge { border: 0; border-radius: 6px; background: var(--fill); color: var(--muted); }
+/* Section heads: grey, upper-case, small, as above a grouped table. */
+:root[data-theme="ios"] .dict-source-head { margin: 24px 0 6px; padding-inline: 16px; }
+:root[data-theme="ios"] .dict-dot { display: none; }
+:root[data-theme="ios"] .dict-source-head h3, :root[data-theme="ios"] :is(.dict-toc-title, .dict-hit-title) { font-size: 13px; font-weight: 400;
+  text-transform: uppercase; letter-spacing: 0; color: var(--muted); }
+:root[data-theme="ios"] .dict-hits-title h3 { font-family: var(--font-word); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+/* Rows: hairline separators inset from the start, a chevron at the end. */
+:root[data-theme="ios"] .dict-hit-row { border-radius: 0; padding-inline-end: 30px; box-shadow: inset 0 -.5px 0 var(--sep);
+  background: var(--chev) no-repeat right 12px center / 7px 12px; }
+:root[dir="rtl"][data-theme="ios"] .dict-hit-row { background: var(--chev-rtl) no-repeat left 12px center / 7px 12px; }
+:root[data-theme="ios"] .dict-hit-row:last-child { box-shadow: none; }
+:root[data-theme="ios"] .dict-hit-row:hover { background-color: rgba(118, 118, 128, .08); }
+:root[data-theme="ios"] .dict-hit-row:active { background-color: rgba(118, 118, 128, .2); }
+:root[data-theme="ios"] .dict-hit-row.last { background-color: var(--accent-soft); box-shadow: inset 0 -.5px 0 var(--sep); }
+:root[data-theme="ios"] mark.dict-hit-mark { background: rgba(255, 204, 0, .35); color: inherit; border-radius: 3px; }
+:root[data-theme="ios"] .dict-more { color: var(--accent); }
+:root[data-theme="ios"] .dict-toc-link { border-radius: 8px; }
+:root[data-theme="ios"] .dict-toc-link.on { background: var(--accent); color: #fff; border-inline-start-color: transparent; }
+:root[data-theme="ios"] .dict-toc-link.on * { color: #fff; }
+:root[data-theme="ios"] .dict-compound-part { border: 0; border-radius: 12px; background: var(--fill); }
+:root[data-theme="ios"] .dict-compound-part:hover { background: var(--accent-soft); }
+:root[data-theme="ios"] .dict-compound-part.unknown { background: transparent; box-shadow: inset 0 0 0 1px var(--sep); }
+:root[data-theme="ios"] .dict-empty-icon { border-radius: 22.5%; background: var(--fill); color: var(--muted); box-shadow: none; }
+:root[data-theme="ios"] .settings-row :is(input, select) { border: 0; border-radius: 10px; background: var(--fill); color: var(--text); min-height: 40px; }
+:root[data-theme="ios"] .settings-card h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+:root[data-theme="ios"] .banner { border: 0; border-radius: 14px; }
+:root[data-theme="ios"] .history-day { background: var(--panel); font-weight: 400; letter-spacing: 0; }
+:root[data-theme="ios"] .history-row { border-radius: 0; box-shadow: inset 0 -.5px 0 var(--sep); }
+:root[data-theme="ios"] .history-row:hover { background: rgba(118, 118, 128, .08); }
+:root[data-theme="ios"] .history-word { font-weight: 500; }
+/* The context menu: a blurred plate, separators between rows. */
+:root[data-theme="ios"] .word-menu { padding: 0; gap: 0; border: 0; border-radius: 13px; overflow: hidden; min-width: 250px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent); backdrop-filter: saturate(180%) blur(30px); box-shadow: 0 18px 50px rgba(0, 0, 0, .28); }
+:root[data-theme="ios"] .word-menu-item { flex-direction: row-reverse; justify-content: space-between; border-radius: 0; padding: 11px 16px; font-size: 16px;
+  box-shadow: inset 0 -.5px 0 var(--sep); }
+:root[data-theme="ios"] .word-menu-item:last-child { box-shadow: none; }
+:root[data-theme="ios"] .word-menu-item:is(:hover, :focus-visible) { background: rgba(118, 118, 128, .2); color: var(--text); }
+:root[data-theme="ios"] .menu-toggle { border: 0; border-radius: 10px; background: var(--fill); color: var(--accent); }
+@media (max-width: 860px) {
+  :root[data-theme="ios"] .sidebar { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(180%) blur(20px); }
+  :root[data-theme="ios"] .dict-word { font-size: 32px; }
 }
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */

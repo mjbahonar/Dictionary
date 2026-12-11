@@ -108,15 +108,16 @@ async function load() {
   renderThemePicker();
   banner('', '');
   if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());
+  if (!$('#history').hidden) { $('#history').hidden = true; toggleHistory(); }
   $('#page').replaceChildren(renderDictionary());
 }
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
-// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), Old Newspaper (aged newsprint, light or dark), and three in the style of
-// desktop systems: Ubuntu (aubergine and orange), Windows XP (blue and beige) and macOS. Kept in this browser; theme.js puts
+// Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), Old Newspaper (aged newsprint, light or dark), and four in the style of
+// other systems: Ubuntu (aubergine and orange), Windows XP (blue and beige), macOS and iOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac'];
+const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 function renderThemePicker() {
@@ -151,6 +152,15 @@ function renderSettings() {
   };
   const databases = folderField('databases', t('settings.databases'), t('settings.databases_help'));
   const audio = folderField('audio', t('settings.audio'), t('settings.audio_help'));
+  const listInput = el('input', { type: 'text', value: current.word_list || '', spellcheck: 'false', dir: 'ltr',
+    placeholder: 'D:\\Words.xlsx' });
+  const chooseList = el('button', { class: 'btn', type: 'button', text: t('settings.choose_file'), onclick: async () => {
+    chooseList.disabled = true;
+    try {
+      const r = await api('POST', '/api/browse', { current: listInput.value, kind: 'list' });
+      if (r.path) listInput.value = r.path;
+    } catch (e) { banner('error', e.error); } finally { chooseList.disabled = false; }
+  } });
   const accent = el('select', {}, ['us', 'uk'].map((a) => el('option', { value: a, text: a.toUpperCase(), selected: current.english_accent === a })));
   const found = el('div', { class: 'hint settings-found', text: current.found.length
     ? t('settings.found', { names: current.found.join(', ') }) : t('settings.none') });
@@ -158,7 +168,8 @@ function renderSettings() {
   const save = el('button', { class: 'btn primary', type: 'button', text: t('settings.save'), onclick: async () => {
     save.disabled = true;
     try {
-      await api('POST', '/api/settings', { databases: databases.input.value, audio: audio.input.value, english_accent: accent.value });
+      await api('POST', '/api/settings', { databases: databases.input.value, audio: audio.input.value, english_accent: accent.value,
+        word_list: listInput.value });
       $('#settings').hidden = true;
       Object.assign(dict, { databases: null, choices: null, result: null, hits: null, card: null, saved: null });
       await load();
@@ -170,6 +181,8 @@ function renderSettings() {
     el('h2', { text: t('settings.title') }), el('p', { class: 'hint', text: t('settings.desc', { file: current.file }) }),
     databases.node, found, audio.node,
     el('div', { class: 'settings-field' }, el('label', { text: t('settings.accent') }), el('div', { class: 'settings-row' }, accent)),
+    el('div', { class: 'settings-field' }, el('label', { text: t('settings.word_list') }),
+      el('div', { class: 'settings-row' }, listInput, chooseList), el('div', { class: 'hint', text: t('settings.word_list_help') })),
     el('div', { class: 'settings-actions' }, el('button', { class: 'btn ghost', type: 'button', text: t('settings.cancel'), onclick: close }), save));
 }
 
@@ -178,7 +191,192 @@ function toggleSettings() {
   if (!state.info) return;  // The page did not load (no session token).
   if (box.hidden) box.replaceChildren(renderSettings());
   box.hidden = !box.hidden;
+  if (!box.hidden) $('#history').hidden = true;
 }
+
+// ---------------------------------------------------------------- word list and history
+// "Add to list": the word goes at the end of the word list file chosen in Settings (.xlsx, .csv or .txt).
+const PLUS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function flash(kind, text) {
+  banner(kind, text);
+  clearTimeout(flash.timer);
+  flash.timer = setTimeout(() => { if ($('#banner').textContent === text) banner('', ''); }, 3200);
+}
+async function addToList(word, button) {
+  word = String(word || '').trim();
+  if (!word) return;
+  if (!state.info?.settings?.word_list) {
+    flash('error', t('list.none'));
+    if ($('#settings').hidden) toggleSettings();
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const r = await api('POST', '/api/list/add', { word });
+    flash('ok', t(r.added ? 'list.added' : 'list.already', { word, file: r.file, row: r.row }));
+    if (button) { button.innerHTML = CHECK_ICON; button.classList.add('copied'); }
+  } catch (e) {
+    flash('error', e.error);
+  } finally {
+    if (button) {
+      button.disabled = false;
+      clearTimeout(button._reset);
+      button._reset = setTimeout(() => { button.innerHTML = PLUS_ICON; button.classList.remove('copied'); }, 1400);
+    }
+  }
+}
+const addButton = (word) => el('button', { class: 'dict-copy dict-add', title: t('list.add_word', { word }),
+  'aria-label': t('list.add_word', { word }), html: PLUS_ICON, onclick: (e) => addToList(word, e.currentTarget) });
+
+// Look a word up from anywhere (the history, the right-click menu): the dictionary page's own search.
+function lookUp(word) {
+  $('#history').hidden = true;
+  $('#settings').hidden = true;
+  if (dict.searchWord) dict.searchWord(word);
+  window.scrollTo({ top: 0 });
+}
+
+// History: every word looked up, kept by the server in history.json (so it stays when the window is closed).
+async function toggleHistory() {
+  const box = $('#history');
+  if (!state.info) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  $('#settings').hidden = true;
+  box.hidden = false;
+  box.replaceChildren(el('div', { class: 'settings-card history-card' }, el('div', { class: 'dict-skeleton' }, el('div', { class: 'sk sk-line' }))));
+  try {
+    box.replaceChildren(renderHistory(await api('GET', '/api/history')));
+  } catch (e) { box.hidden = true; banner('error', e.error); }
+}
+function renderHistory(data) {
+  let words = data.words || [];
+  const filter = el('input', { type: 'search', placeholder: t('history.filter'), 'aria-label': t('history.filter'), dir: 'auto',
+    autocomplete: 'off', spellcheck: 'false' });
+  const list = el('div', { class: 'history-list' });
+  const count = el('span', { class: 'badge' });
+  const dayName = (stamp) => {
+    const day = new Date(stamp);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const that = new Date(day); that.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - that) / 86400000);
+    if (diff === 0) return t('history.today');
+    if (diff === 1) return t('history.yesterday');
+    return day.toLocaleDateString(state.lang === 'fa' ? 'fa-IR' : undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  };
+  const time = (stamp) => new Date(stamp).toLocaleTimeString(state.lang === 'fa' ? 'fa-IR' : undefined, { hour: '2-digit', minute: '2-digit' });
+  const draw = () => {
+    const wanted = filter.value.trim().toLowerCase();
+    const shown = wanted ? words.filter((w) => w.word.toLowerCase().includes(wanted)) : words;
+    count.textContent = t('history.count', { count: words.length });
+    if (!shown.length) {
+      list.replaceChildren(el('p', { class: 'hint history-empty', text: t(words.length ? 'history.none_match' : 'history.empty') }));
+      return;
+    }
+    const nodes = [];
+    let last = '';
+    for (const item of shown.slice(0, 400)) {
+      const day = dayName(item.last);
+      if (day !== last) { nodes.push(el('div', { class: 'history-day', text: day })); last = day; }
+      nodes.push(el('div', { class: 'history-row' },
+        el('button', { class: 'history-word', dir: 'auto', text: item.word, title: t('dict.look_up', { word: item.word }), onclick: () => lookUp(item.word) }),
+        item.count > 1 ? el('span', { class: 'history-times', title: t('history.times', { count: item.count }), text: '×' + item.count }) : null,
+        el('span', { class: 'history-time', text: time(item.last) }),
+        addButton(item.word),
+        el('button', { class: 'dict-copy history-remove', title: t('history.remove'), 'aria-label': t('history.remove'),
+          html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: async () => {
+            try { words = (await api('POST', '/api/history/remove', { word: item.word })).words; draw(); } catch (e) { banner('error', e.error); }
+          } })));
+    }
+    list.replaceChildren(...nodes);
+  };
+  filter.addEventListener('input', draw);
+  const clearAll = el('button', { class: 'btn ghost', type: 'button', text: t('history.clear'), disabled: !words.length, onclick: async () => {
+    if (!confirm(t('history.clear_confirm'))) return;
+    try { words = (await api('POST', '/api/history/remove', { all: true })).words; clearAll.disabled = true; draw(); } catch (e) { banner('error', e.error); }
+  } });
+  draw();
+  setTimeout(() => filter.focus(), 0);
+  return el('div', { class: 'settings-card history-card' },
+    el('div', { class: 'history-top' }, el('h2', { text: t('history.title') }), count),
+    el('p', { class: 'hint', text: data.kept ? t('history.desc', { file: 'history.json' }) : t('history.not_kept') }),
+    el('div', { class: 'settings-row' }, filter), list,
+    el('div', { class: 'settings-actions' }, clearAll,
+      el('button', { class: 'btn', type: 'button', text: t('settings.cancel'), onclick: () => { $('#history').hidden = true; } })));
+}
+
+// Right-click on any word of the page (a card, a hit, the history ...): look it up, add it to the list,
+// copy it. A selection is taken whole; otherwise the word under the pointer. Not in text boxes, and
+// Shift + right-click gives the browser's own menu.
+const WORD_CHAR = /[\p{L}\p{M}\p{N}'’\-]/u;
+function wordAt(x, y) {
+  const roots = [...document.querySelectorAll('.dict-paper')].map((p) => p.shadowRoot).filter(Boolean);
+  let node = null;
+  let offset = 0;
+  if (document.caretPositionFromPoint) {
+    const pos = document.caretPositionFromPoint(x, y, { shadowRoots: roots });
+    if (pos) { node = pos.offsetNode; offset = pos.offset; }
+  } else if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(x, y);
+    if (range) { node = range.startContainer; offset = range.startOffset; }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE) return '';
+  const text = node.nodeValue;
+  let start = offset;
+  let end = offset;
+  while (start > 0 && WORD_CHAR.test(text[start - 1])) start -= 1;
+  while (end < text.length && WORD_CHAR.test(text[end])) end += 1;
+  return text.slice(start, end).replace(/^['’\-]+|['’\-]+$/g, '');
+}
+function selectedText() {
+  let text = String(window.getSelection() || '');
+  if (!text.trim()) {
+    for (const paper of document.querySelectorAll('.dict-paper')) {
+      const inner = paper.shadowRoot?.getSelection?.();
+      if (inner && String(inner).trim()) { text = String(inner); break; }
+    }
+  }
+  return text;
+}
+function closeWordMenu() { document.querySelector('.word-menu')?.remove(); }
+function openWordMenu(word, x, y) {
+  closeWordMenu();
+  const item = (icon, label, action) => el('button', { class: 'word-menu-item', role: 'menuitem', type: 'button',
+    onclick: () => { closeWordMenu(); action(); } }, el('span', { class: 'word-menu-icon', html: icon }), el('span', { dir: 'auto', text: label }));
+  const short = word.length > 40 ? word.slice(0, 38) + '…' : word;
+  const menu = el('div', { class: 'word-menu', role: 'menu' },
+    item(SEARCH_ICON, t('menu.look_up', { word: short }), () => lookUp(word)),
+    item(PLUS_ICON, t('menu.add', { word: short }), () => addToList(word)),
+    item(COPY_ICON, t('menu.copy', { word: short }), () => navigator.clipboard.writeText(word).catch(() => {})));
+  document.body.append(menu);
+  const box = menu.getBoundingClientRect();
+  menu.style.left = Math.max(6, Math.min(x, innerWidth - box.width - 6)) + 'px';
+  menu.style.top = Math.max(6, Math.min(y, innerHeight - box.height - 6)) + 'px';
+  menu.querySelector('button').focus({ preventScroll: true });
+}
+document.addEventListener('contextmenu', (e) => {
+  if (e.shiftKey || !state.info) return;
+  const target = e.composedPath()[0];
+  if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  const chosen = selectedText().replace(/\s+/g, ' ').trim();
+  const word = chosen && chosen.length <= 80 ? chosen : wordAt(e.clientX, e.clientY);
+  if (!word || !/\p{L}/u.test(word)) return;  // No word here: the browser's own menu.
+  e.preventDefault();
+  openWordMenu(word, e.clientX, e.clientY);
+});
+document.addEventListener('pointerdown', (e) => { if (!e.composedPath().some((n) => n instanceof Element && n.classList.contains('word-menu'))) closeWordMenu(); });
+document.addEventListener('keydown', (e) => {
+  const menu = document.querySelector('.word-menu');
+  if (!menu) return;
+  const items = [...menu.querySelectorAll('button')];
+  const index = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') closeWordMenu();
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    items[(index + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  }
+});
+window.addEventListener('scroll', closeWordMenu, { passive: true });
+window.addEventListener('blur', closeWordMenu);
 
 function renderLanguagePicker(languages) {
   const current = languages.find((l) => l.code === state.lang) || languages[0];
@@ -288,6 +486,10 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.monsters .gt-title { color: var(--accent) !important; font-weight: 800; }
   .dict-sheet.monsters :is(.dict-hw, .grunnform) { font-family: var(--font-word) !important; font-weight: 400 !important; letter-spacing: .02em; }
   .dict-sheet.monsters mark.dict-hit.self { background: rgba(143, 209, 79, .45); color: inherit; border-radius: 5px; }
+  /* iOS: a grouped inset cell, no border or shadow; grey upper-case section titles. */
+  .dict-sheet.ios .gt-container { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; background: var(--panel) !important; }
+  .dict-sheet.ios .gt-title { text-transform: uppercase; letter-spacing: 0; font-weight: 400; color: var(--muted) !important; }
+  .dict-sheet.ios .lexin-form-play { border: 0 !important; background: var(--fill) !important; color: var(--accent) !important; }
   /* Lord of the Rings: dark glass in a fine gold edge, gold headings. */
   .dict-sheet.middleearth .gt-container { border-radius: 6px !important; border: 1px solid rgba(217, 168, 74, .24) !important;
     background: linear-gradient(180deg, rgba(30, 24, 15, .94), rgba(16, 13, 8, .95)) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .5) !important; }
@@ -339,7 +541,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac', ios: DARK.matches ? ' nightMode ios' : ' ios' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
@@ -601,6 +803,7 @@ function renderDictionary() {
     dict.q = q;
     dict.loading = true;
     rememberSearch(q);
+    api('POST', '/api/history/add', { word: q }).catch(() => {});  // Kept by the server (history.json).
     drawRecent();
     dict.card = null;
     dict.hits = null;
@@ -633,6 +836,7 @@ function renderDictionary() {
     }
   };
 
+  dict.searchWord = (word) => search(word);
   const drawRecent = () => {
     recent.replaceChildren(...(dict.recent.length ? [
       el('span', { class: 'dict-recent-label', text: t('dict.recent') }),
@@ -714,7 +918,7 @@ function renderDictionary() {
     const head = el('div', { class: 'dict-head' },
       el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: result.word }), play,
         el('button', { class: 'dict-copy', title: t('dict.copy'), 'aria-label': t('dict.copy'), html: COPY_ICON,
-          onclick: (e) => copyText(result.word, e.currentTarget) })),
+          onclick: (e) => copyText(result.word, e.currentTarget) }), addButton(result.word)),
       bases.length ? el('div', { class: 'dict-bases' }, el('span', { class: 'dict-bases-label', text: t('dict.also_form') }),
         bases.map((b) => el('button', { class: 'dict-chip accent', dir: 'auto', text: b, title: t('dict.look_up', { word: b }), onclick: () => search(b) }))) : null,
       el('div', { class: 'dict-pills' },
@@ -764,6 +968,7 @@ function renderDictionary() {
       onclick: (e) => playSound(mediaUrl(card.audio, card.db), e.currentTarget) }) : null;
     const cardHead = el('div', { class: 'dict-head' },
         el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: card.word }), play,
+          addButton(card.word),
           el('button', { class: 'dict-chip accent', text: t('dict.look_up', { word: card.word }), dir: 'auto', onclick: () => search(card.word) })),
         el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source, card.translation) }),
           ' · ' + t('dict.saved')), el('span', { class: 'dict-pill', text: t('dict.from_database', { name: card.db }) })));
@@ -974,6 +1179,7 @@ async function boot() {
   window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
   $('#language-button').addEventListener('click', () => toggleLanguageMenu());
   $('#settings-button').addEventListener('click', toggleSettings);
+  $('#history-button').addEventListener('click', toggleHistory);
   // Narrow windows: the menu button opens the language and theme choices in the bar on top.
   $('#menu-toggle').addEventListener('click', () => {
     const open = $('.sidebar').classList.toggle('open');

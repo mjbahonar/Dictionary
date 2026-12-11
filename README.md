@@ -4,8 +4,9 @@ An offline dictionary that reads the databases saved by [Anki Card Generator](ht
 (Meaning-Ankidroid). It is that app's Dictionary page on its own: every dictionary saved in the databases
 (Lexin in each of its languages, Fastdic, Cambridge, Oxford …) is shown, as listed in the databases.
 
-It only reads. A word that was never saved is not looked up: nothing goes online, nothing is written,
-no search index or backup is made.
+It only reads the databases. A word that was never saved is not looked up: nothing goes online, and no
+search index or backup is made. The only files it writes are its settings file, the search history
+(`history.json` next to it) and the word list you choose (see below).
 
 ## Start
 
@@ -29,6 +30,7 @@ dialog. Saving writes only `settings.toml`.
 | `english_accent` | `us` | Which Fastdic recording is played first (`us` or `uk`) |
 | `port` | `0` | Port of the local page (0: any free one) |
 | `open_browser` | `true` | Open the page at start |
+| `word_list` | `""` | The word list: **Add to list** puts a word at its end (`.xlsx`, `.csv` or `.txt`; empty for none) |
 
 Relative paths start from the settings file's folder. Anki's `collection.media` is never used.
 
@@ -44,10 +46,19 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - Database chips choose which databases are read; the picker, filled from the databases, chooses one
   dictionary (or Lexin in every language).
 - On a wide window a contents list on the left jumps to each dictionary and part of speech.
+- **Add to list** (the + next to the word, or right-click any word): the word goes at the end of the word
+  list chosen in Settings: a new row in column A of an Excel file's first sheet (needs `openpyxl`), or a new
+  line of a `.csv` or `.txt` file. The file is made if it is missing; a word already in it is not added
+  again. Excel must not have the file open at that moment.
+- Right-click any word on the page (in a card, a search hit, the history …), or a selection: **Look up**,
+  **Add to list** or **Copy** it. Shift + right-click gives the browser's own menu.
+- **History**: every word looked up, newest first, with how often and when; filter it, look a word up
+  again, add it to the list, remove it. Kept in `history.json` next to the settings file, so closing the
+  window or the app does not lose it.
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
-- English and Persian interface, and eleven themes (in the sidebar, kept in the browser): **Modern** follows
+- English and Persian interface, and twelve themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
   embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
@@ -56,8 +67,10 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
   (with Canterbury, VictorianText and Victorian Initials when put in `fonts/`, and Persian in Mashin Tahrir,
   personal-use too); **Monsters, Inc.** a cheerful monster factory: blue fur, a blinking green eye, hazard
   stripes, a closet door whose lamp lights while a recording plays, light or dark (English words in the
-  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); and three in the style of desktop systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
-  beige windows) and **macOS** (windows with three coloured buttons; light or dark, as the computer is set). Persian text is always shown in
+  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); and four in the style of other systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
+  beige windows), **macOS** (windows with three coloured buttons; light or dark, as the computer is set) and
+  **iOS** (grouped white cells on system grey, a large title, capsule buttons; light or dark, as the computer
+  is set). Persian text is always shown in
   Vazirmatn, in every theme.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
