@@ -328,6 +328,30 @@ def compound_parts(paths, word):
                         break
             return cache[form]
 
+        kinds = {}
+
+        def is_noun(word):
+            """Whether one of word's Lexin entries is a noun (substantiv)."""
+            if word not in kinds:
+                kinds[word] = False
+                for db in dbs:
+                    try:
+                        rows = db.execute('SELECT e.html FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
+                                          'WHERE f.form = ? AND e.headword = ? LIMIT 8', (word, word)).fetchall()
+                    except sqlite3.Error:
+                        continue
+                    for blob, in rows:
+                        try:
+                            kind = ORDKLASSE.search(lexin.unpack(blob))
+                        except Exception:
+                            continue
+                        if kind and 'substantiv' in kind.group(1):
+                            kinds[word] = True
+                            break
+                    if kinds[word] or rows:
+                        break
+            return kinds[word]
+
         if headword(text):
             return []
         most = 3 if len(text) < 14 else 4
@@ -342,7 +366,7 @@ def compound_parts(paths, word):
                 if not word:
                     continue
                 if end == len(text):
-                    tails = [((0, 0, 0), [])]
+                    tails = [((0, 0, 0, 0), [])]
                 elif left > 1:
                     tails = []
                     nexts = [(end, '')]
@@ -353,12 +377,15 @@ def compound_parts(paths, word):
                     for following, link in nexts:
                         rest = best(following, left - 1) if len(text) - following >= COMPOUND_MIN else None
                         if rest:
-                            (count, even, links), parts = rest
-                            tails.append(((count, even, links), [dict(parts[0], link=link)] + parts[1:]))
+                            tails.append((rest[0], [dict(rest[1][0], link=link)] + rest[1][1:]))
                 else:
                     continue
-                for (count, even, links), parts in tails:
-                    score = (count + 1, even - len(form) ** 2, links + bool(parts and parts[0]['link']))
+                for (count, odd, even, links), parts in tails:
+                    # A part before the last that is not a noun, or not in its dictionary form, counts against a
+                    # split: jul + e + grøt (Christmas porridge), not jule + grøt (jule: to beat); jul + e + nisse,
+                    # not julen + isse. pike + skole stays: pike is a noun itself.
+                    odd_here = bool(parts) and (form != word or not is_noun(word))
+                    score = (count + 1, odd + odd_here, even - len(form) ** 2, links + bool(parts and parts[0]['link']))
                     if found is None or score < found[0]:
                         found = (score, [{'form': form, 'word': word, 'link': ''}] + parts)
             return found
@@ -373,7 +400,7 @@ def compound_parts(paths, word):
             for following, link in nexts:
                 rest = best(following, most - 1) if len(text) - following >= COMPOUND_MIN + 1 else None
                 if rest:
-                    (count, _, _), parts = rest
+                    count, parts = rest[0][0], rest[1]
                     option = ((count, end), [{'form': text[:end], 'word': '', 'link': '', 'unknown': True},
                                              dict(parts[0], link=link)] + parts[1:])
                     if not result or option[0] < result[0]:

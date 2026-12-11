@@ -168,6 +168,11 @@ class CompoundTest(Base):
                  'hage': ['hage', 'hagen'], 'buss': ['buss'], 'stopp': ['stopp'], 'arbeid': ['arbeid'], 'dag': ['dag'],
                  'sommer': ['sommer'], 'ferie': ['ferie'], 'arbeidsklær': ['arbeidsklær']}
         entries = [(f'{i:064x}', 'bokmal', head, lexin_entry(head, 'english'), forms, []) for i, (head, forms) in enumerate(words.items(), 1)]
+        kinds = {'jul': (['jul', 'julen'], 'substantiv'), 'jule': (['jule'], 'verb'), 'grøt': (['grøt', 'grøten'], 'substantiv'),
+                 'nisse': (['nisse', 'nissen'], 'substantiv'), 'isse': (['isse', 'issen'], 'substantiv')}
+        entries += [(f'{i:064x}', 'bokmal', head, lexin_entry(head, 'english') + '<span class="reg-text">ordklasse</span></dt>'
+                     f'<dd class="nor-text"><span>{kind}</span></dd>', forms, [])
+                    for i, (head, (forms, kind)) in enumerate(kinds.items(), 100)]
         self.norsk = make_database(self.cache / 'Norsk.sqlite3', [], entries=entries)
 
     def split(self, word):
@@ -179,6 +184,11 @@ class CompoundTest(Base):
         self.assertEqual(self.split('arbeidsdag'), [('', 'arbeid', 'arbeid'), ('s', 'dag', 'dag')])
         self.assertEqual(self.split('busstopp'), [('', 'buss', 'buss'), ('', 'stopp', 'stopp')])
         self.assertEqual(self.split('sommerferiedag'), [('', 'sommer', 'sommer'), ('', 'ferie', 'ferie'), ('', 'dag', 'dag')])
+
+    def test_nouns_in_front(self):
+        # jule is a verb (to beat): the noun jul with a linking e; julen is not a dictionary form.
+        self.assertEqual(self.split('julegrøten'), [('', 'jul', 'jul'), ('e', 'grøten', 'grøt')])
+        self.assertEqual(self.split('julenissen'), [('', 'jul', 'jul'), ('e', 'nissen', 'nisse')])
 
     def test_unknown_first_part(self):
         self.assertEqual(self.split('oslohagen'), [('', 'oslo', ''), ('', 'hagen', 'hage')])
