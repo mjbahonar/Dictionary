@@ -86,6 +86,7 @@ STRINGS = {
         'theme.retro': 'Retro',
         'theme.middleearth': 'Lord of the Rings',
         'theme.gazette': 'Old Newspaper',
+        'theme.monsters': 'Monsters, Inc.',
         'theme.ubuntu': 'Ubuntu',
         'theme.xp': 'Windows XP',
         'theme.mac': 'macOS',

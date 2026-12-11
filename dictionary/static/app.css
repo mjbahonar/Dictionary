@@ -8,6 +8,12 @@
    Middleearth has no æ ø å: those letters come from Aniron, which has them. */
 @font-face { font-family: "Middleearth"; src: url("/fonts/Middleearth.ttf") format("truetype"); font-display: swap; unicode-range: U+0020-007E, U+2018-2019, U+201C-201D; }
 /* Old Newspaper theme only, when the files are in fonts/ (personal-use fonts, not in the repository). */
+@font-face { font-family: "Mashin Tahrir"; src: url("/fonts/MashinTahrir.ttf") format("truetype"); size-adjust: 135%; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Mashin Tahrir"; src: url("/fonts/MashinTahrir-Bold.ttf") format("truetype"); size-adjust: 135%; font-weight: 600 900; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Mashin Tahrir"; src: url("/fonts/MashinTahrir-Italic.ttf") format("truetype"); size-adjust: 135%; font-style: italic; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Mashin Tahrir Old"; src: url("/fonts/MashinTahrir-Old.ttf") format("truetype"); size-adjust: 135%; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+/* Monsters theme only: English letters. */
+@font-face { font-family: "MonstersInc"; src: url("/fonts/MonstersInc.ttf") format("truetype"); font-display: swap; unicode-range: U+0020-024F, U+2018-201D; }
 @font-face { font-family: "Canterbury"; src: url("/fonts/Canterbury.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "VictorianText"; src: url("/fonts/VictorianText.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "VictorianInitials"; src: url("/fonts/VictorianInitials.ttf") format("truetype"); font-display: swap; unicode-range: U+0041-005A, U+0061-007A; }
@@ -377,6 +383,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.retro { border-radius: 2px; background: repeating-linear-gradient(#0a0805 0 2px, #2a1f08 2px 3px); box-shadow: 0 0 0 1px #ffb000, 0 0 6px #ffb000; }
 .theme-swatch.middleearth { background: radial-gradient(circle, transparent 0 34%, #f4d27a 36%, #b8862f 52%, #7a5208 62%, transparent 64%), #3b2414; box-shadow: 0 0 0 1px #b8862f, 0 0 6px rgba(244, 210, 122, .7); }
 .theme-swatch.gazette { border-radius: 1px; background: linear-gradient(#1f1a13 0 3px, transparent 3px 5px, #1f1a13 5px 6px, transparent 6px), repeating-linear-gradient(#1f1a13 0 1px, transparent 1px 3px) 0 9px / 100% 100% no-repeat, #ece2cb; box-shadow: 0 0 0 1px #1f1a13; }
+.theme-swatch.monsters { background: radial-gradient(circle at 50% 55%, #10202a 0 2px, #3fa9d6 2.5px 4.5px, #fff 5px 7.5px, #8fd14f 8px); box-shadow: 0 0 0 1px #4e8a1e; }
 .theme-swatch.ubuntu { background: radial-gradient(circle, #fff 0 22%, transparent 24%), radial-gradient(circle, #e95420 0 60%, #77216f 62%); }
 .theme-swatch.xp { border-radius: 3px; background: linear-gradient(#3a8cff 0 40%, #5fb04b 40%); box-shadow: 0 0 0 1px #0a3fb0; }
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
@@ -1064,7 +1071,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[lang="fa"][data-theme="middleearth"] .page-head p { font-style: normal; }
 :root[data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) {
   color: var(--accent); text-transform: uppercase; letter-spacing: .18em; font-size: 11.5px; font-weight: 600; }
-:root[lang="fa"][data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { letter-spacing: 0; font-size: 13px; }
+:root[lang="fa"][data-theme="middleearth"] :is(.dict-source-head h3, .dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { letter-spacing: 0; font-size: 14px; }
 /* The words themselves in Aniron (the film's lettering, with æ ø å): the part words of a compound, the
    words in the hit list and the contents. Persian stays in Vazirmatn. */
 :root[data-theme="middleearth"] :is(.dict-compound-part b, .dict-hit-head, .dict-toc-link.word, .dict-trail .dict-chip, .dict-bases .dict-chip) {
@@ -1154,9 +1161,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --bad: #8a1c10;
   --bad-soft: rgba(138, 28, 16, .1);
   --shadow: none;
-  --font: "Vazirmatn Fa", Georgia, "Times New Roman", "Old Standard TT", serif;
-  --font-word: "Vazirmatn Fa", VictorianText, Georgia, "Times New Roman", serif;
-  --font-mast: "Vazirmatn Fa", Canterbury, "Old English Text MT", VictorianText, Georgia, serif;
+  /* Persian in Mashin Tahrir, the typewriter letters of old Persian papers (Persian letters only, so English
+     stays in the serif); the masthead and the words in its old style. Vazirmatn when it is not there. */
+  --font: "Mashin Tahrir", "Vazirmatn Fa", Georgia, "Times New Roman", "Old Standard TT", serif;
+  --font-word: "Mashin Tahrir Old", "Vazirmatn Fa", VictorianText, Georgia, "Times New Roman", serif;
+  --font-mast: "Mashin Tahrir Old", "Vazirmatn Fa", Canterbury, "Old English Text MT", VictorianText, Georgia, serif;
   --fibres: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22240%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .35  0 0 0 0 .26  0 0 0 0 .14  0 0 0 .55 0%22/%3E%3C/filter%3E%3Crect width=%22240%22 height=%22240%22 filter=%22url(%23n)%22 opacity=%22.35%22/%3E%3C/svg%3E");
   --bleed: 0 0 .6px rgba(31, 26, 19, .55);
   background:
@@ -1233,7 +1242,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="gazette"] h1::after { content: "Vol. I \00b7  No. 1  \2014  Offline Edition  \2014  Est. MMXXVI"; display: block; margin: 10px 0 0;
   padding: 5px 0; border-block: 1px solid var(--line); box-shadow: 0 3px 0 -1px var(--panel), 0 4px 0 -1px var(--line);
   font-family: var(--font); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--ink); white-space: pre; }
-:root[lang="fa"][data-theme="gazette"] h1 { font-size: 46px; font-weight: 800; }
+:root[lang="fa"][data-theme="gazette"] h1 { font-size: 56px; font-weight: 400; }
+:root[lang="fa"][data-theme="gazette"] .brand-title { font-size: 28px; }
 :root[lang="fa"][data-theme="gazette"] h1::after { content: "سال یکم  ·  شمارهٔ ۱  —  نسخهٔ آفلاین  —  تأسیس ۱۴۰۵"; letter-spacing: 0; font-size: 13px; }
 :root[data-theme="gazette"] .page-head p { font-style: italic; color: var(--muted); margin-top: 10px; }
 :root[data-theme="gazette"] .page-head .btn { position: absolute; top: 14px; inset-inline-end: 0; }
@@ -1312,6 +1322,191 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="gazette"] .settings-row :is(input, select) { border-radius: 0; border-color: var(--line); background: transparent; color: var(--ink); }
 :root[data-theme="gazette"] .banner { border-radius: 0; }
 :root[data-theme="gazette"] .menu-toggle { border-radius: 0; border-color: var(--line); background: transparent; }
+
+/* ================================================================ Monsters theme
+   A cheerful monster factory: blue fur with purple spots on the side bar, a big green eye for the
+   logo (it blinks), yellow-and-black hazard stripes, the word's box a closet door with a lamp that
+   lights up red while a recording plays, chunky lime buttons that press down, rounded friendly
+   letters. Light: the factory floor by day. Dark (as the computer is set): the night shift.
+   English words in the Monsters Inc font (put in fonts/: personal use, not in the repository);
+   Persian in Vazirmatn. */
+:root[data-theme="monsters"] {
+  color-scheme: light;
+  --bg: #eef3fb;
+  --panel: #ffffff;
+  --panel-2: #f2f6fd;
+  --line: #c9d7ee;
+  --text: #1d2547;
+  --muted: #5d6890;
+  --accent: #2c8fd6;
+  --accent-soft: rgba(44, 143, 214, .12);
+  --accent-text: #fff;
+  --lime: #8fd14f;
+  --lime-deep: #4e8a1e;
+  --purple: #7b4fb8;
+  --hazard: repeating-linear-gradient(-45deg, #ffcc1a 0 12px, #1d1d1d 12px 24px);
+  --ok: #3e8f22;
+  --ok-soft: rgba(62, 143, 34, .12);
+  --bad: #d63b3b;
+  --bad-soft: rgba(214, 59, 59, .12);
+  --shadow: 0 6px 0 #c9d7ee, 0 14px 30px rgba(29, 37, 71, .1);
+  --radius: 22px;
+  --font: "Vazirmatn Fa", "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-word: "Vazirmatn Fa", MonstersInc, "Arial Rounded MT Bold", "Segoe UI", sans-serif;
+  --eye: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2231%22 fill=%22%238fd14f%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2231%22 fill=%22none%22 stroke=%22%234e8a1e%22 stroke-width=%222%22/%3E%3Cellipse cx=%2232%22 cy=%2233%22 rx=%2220%22 ry=%2219%22 fill=%22%23fff%22 stroke=%22%232c4a12%22 stroke-width=%222%22/%3E%3Ccircle cx=%2232%22 cy=%2234%22 r=%2211%22 fill=%22%233fa9d6%22/%3E%3Ccircle cx=%2232%22 cy=%2234%22 r=%225.5%22 fill=%22%2310202a%22/%3E%3Ccircle cx=%2228%22 cy=%2230%22 r=%222.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 22c6-9 34-9 40 0%22 fill=%22none%22 stroke=%22%234e8a1e%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+  --fur: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cg fill=%22%237b4fb8%22 fill-opacity=%22.85%22%3E%3Cellipse cx=%2230%22 cy=%2234%22 rx=%2216%22 ry=%2212%22 transform=%22rotate(-20 30 34)%22/%3E%3Cellipse cx=%22118%22 cy=%2222%22 rx=%2210%22 ry=%228%22/%3E%3Cellipse cx=%2286%22 cy=%2296%22 rx=%2220%22 ry=%2215%22 transform=%22rotate(15 86 96)%22/%3E%3Cellipse cx=%22160%22 cy=%22120%22 rx=%2213%22 ry=%2210%22/%3E%3Cellipse cx=%2222%22 cy=%22140%22 rx=%2211%22 ry=%229%22/%3E%3Cellipse cx=%22128%22 cy=%22168%22 rx=%229%22 ry=%227%22/%3E%3Cellipse cx=%2260%22 cy=%22172%22 rx=%226%22 ry=%225%22/%3E%3C/g%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Cfilter id=%22f%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.6 .25%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .4 0%22/%3E%3C/filter%3E%3Crect width=%22160%22 height=%22160%22 filter=%22url(%23f)%22 opacity=%22.35%22/%3E%3C/svg%3E"), radial-gradient(circle at 30% 20%, #5cc0f0, #2c8fd6 60%, #1f6fb0);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(143, 209, 79, .18), transparent 30%),
+    radial-gradient(circle at 92% 90%, rgba(123, 79, 184, .14), transparent 34%),
+    linear-gradient(180deg, #f4f8ff, #e8eefa);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="monsters"] {
+    color-scheme: dark;
+    --bg: #141a33;
+    --panel: #1f2748;
+    --panel-2: #262f55;
+    --line: #34406e;
+    --text: #eaf0ff;
+    --muted: #a3afd6;
+    --accent: #5cc0f0;
+    --accent-soft: rgba(92, 192, 240, .14);
+    --accent-text: #0e1a2e;
+    --ok: #9be36a;
+    --ok-soft: rgba(155, 227, 106, .14);
+    --bad: #ff7b7b;
+    --bad-soft: rgba(255, 123, 123, .14);
+    --shadow: 0 6px 0 #0c1124, 0 14px 30px rgba(0, 0, 0, .35);
+    --fur: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cg fill=%22%237b4fb8%22 fill-opacity=%22.85%22%3E%3Cellipse cx=%2230%22 cy=%2234%22 rx=%2216%22 ry=%2212%22 transform=%22rotate(-20 30 34)%22/%3E%3Cellipse cx=%22118%22 cy=%2222%22 rx=%2210%22 ry=%228%22/%3E%3Cellipse cx=%2286%22 cy=%2296%22 rx=%2220%22 ry=%2215%22 transform=%22rotate(15 86 96)%22/%3E%3Cellipse cx=%22160%22 cy=%22120%22 rx=%2213%22 ry=%2210%22/%3E%3Cellipse cx=%2222%22 cy=%22140%22 rx=%2211%22 ry=%229%22/%3E%3Cellipse cx=%22128%22 cy=%22168%22 rx=%229%22 ry=%227%22/%3E%3Cellipse cx=%2260%22 cy=%22172%22 rx=%226%22 ry=%225%22/%3E%3C/g%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Cfilter id=%22f%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.6 .25%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .4 0%22/%3E%3C/filter%3E%3Crect width=%22160%22 height=%22160%22 filter=%22url(%23f)%22 opacity=%22.35%22/%3E%3C/svg%3E"), radial-gradient(circle at 30% 20%, #2f8cc4, #1d5f96 60%, #153f69);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(143, 209, 79, .12), transparent 30%),
+      radial-gradient(circle at 92% 90%, rgba(123, 79, 184, .2), transparent 34%),
+      linear-gradient(180deg, #161d3a, #10152b);
+  }
+}
+:root[data-theme="monsters"] body, :root[data-theme="monsters"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="monsters"], :root[lang="fa"][data-theme="monsters"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="monsters"] ::selection { background: var(--lime); color: #10202a; }
+
+/* --- The side bar: blue fur with purple spots. */
+:root[data-theme="monsters"] .sidebar { background: var(--fur); background-size: 120px 120px, 160px 160px, auto; border: 0; color: #fff;
+  box-shadow: inset -6px 0 0 rgba(0, 0, 0, .12); }
+:root[dir="rtl"][data-theme="monsters"] .sidebar { box-shadow: inset 6px 0 0 rgba(0, 0, 0, .12); }
+:root[data-theme="monsters"] .sidebar { --muted: rgba(255, 255, 255, .82); --text: #fff; }
+:root[data-theme="monsters"] .brand { flex-direction: column; text-align: center; gap: 8px; padding: 10px 6px 16px; }
+:root[data-theme="monsters"] .brand > div:last-child { display: grid; justify-items: center; gap: 4px; }
+:root[data-theme="monsters"] .logo { width: 70px; height: 70px; background: var(--eye) no-repeat center / contain; border-radius: 50%;
+  filter: drop-shadow(0 5px 0 rgba(0, 0, 0, .2)); animation: mi-blink 6s infinite; transform-origin: 50% 55%; }
+:root[data-theme="monsters"] .logo svg { display: none; }
+@keyframes mi-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+:root[data-theme="monsters"] .brand-title { font-family: var(--font-word); font-size: 30px; font-weight: 400; color: #fff; letter-spacing: .02em;
+  text-shadow: 0 3px 0 #1d4f80, 0 0 18px rgba(255, 255, 255, .25); }
+:root[lang="fa"][data-theme="monsters"] .brand-title { font-size: 24px; font-weight: 900; }
+:root[data-theme="monsters"] .brand-sub { color: rgba(255, 255, 255, .85); }
+:root[data-theme="monsters"] .version { background: var(--lime); color: #10202a; border-radius: 999px; font-weight: 800; }
+:root[data-theme="monsters"] .sidebar-foot > * > span:first-child, :root[data-theme="monsters"] .folder span { color: #fff; font-weight: 800; }
+:root[data-theme="monsters"] .lang-current, :root[data-theme="monsters"] .theme-options { border-radius: 18px; border: 0;
+  background: rgba(14, 40, 80, .42); color: #fff; backdrop-filter: blur(4px); }
+:root[data-theme="monsters"] .lang-menu { border-radius: 18px; border: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+:root[data-theme="monsters"] .lang-menu * { color: var(--text); }
+:root[data-theme="monsters"] .theme-option { border-radius: 14px; color: #fff; }
+:root[data-theme="monsters"] .theme-option:hover { background: rgba(255, 255, 255, .14); }
+:root[data-theme="monsters"] .theme-option[aria-pressed="true"] { background: var(--lime); color: #10202a; box-shadow: 0 4px 0 var(--lime-deep); }
+:root[data-theme="monsters"] .folder code { color: rgba(255, 255, 255, .78); }
+
+/* --- Page head: the title in the monster letters, a hazard stripe under it. */
+:root[data-theme="monsters"] .page-head { position: relative; padding-bottom: 22px; margin-bottom: 20px; }
+:root[data-theme="monsters"] .page-head::after { content: ""; position: absolute; inset: auto 0 0; height: 10px; border-radius: 6px; background: var(--hazard);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .12); }
+:root[data-theme="monsters"] h1 { font-family: var(--font-word); font-size: 64px; font-weight: 400; letter-spacing: .02em; color: var(--accent);
+  text-shadow: 0 4px 0 var(--purple); line-height: 1.1; }
+:root[lang="fa"][data-theme="monsters"] h1 { font-size: 44px; font-weight: 900; }
+:root[data-theme="monsters"] .page-head p { color: var(--muted); }
+
+/* --- Boxes: rounded, a thick bottom edge like a toy. */
+:root[data-theme="monsters"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-compound) {
+  background: var(--panel); border: 3px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+/* The word's box: a closet door, a lamp on top that lights red while a recording plays, a knob. */
+:root[data-theme="monsters"] .dict-head { position: relative; overflow: visible; padding: 30px 30px 24px;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box,
+              repeating-linear-gradient(90deg, #ff9d2e 0 22px, #ff7a1a 22px 44px) border-box;
+  border: 6px solid transparent; }
+:root[data-theme="monsters"] .dict-head::before { content: ""; position: absolute; top: -18px; inset-inline-start: 50%; width: 30px; height: 18px;
+  margin-inline-start: -15px; border-radius: 30px 30px 4px 4px; background: #c9ced8; box-shadow: inset 0 -4px 0 #9aa2b2; transition: background .2s, box-shadow .2s; }
+:root[data-theme="monsters"] .dict-head:has(.dict-play.playing)::before { background: #ff3b3b; box-shadow: inset 0 -4px 0 #b31d1d, 0 0 22px 6px rgba(255, 59, 59, .65); }
+:root[data-theme="monsters"] .dict-head::after { content: ""; position: absolute; top: 50%; inset-inline-end: 18px; width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff6c8, #e2b33a 55%, #9a7414); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+:root[data-theme="monsters"] .dict-word { font-family: var(--font-word); font-size: 58px; font-weight: 400; color: var(--text); letter-spacing: .02em; line-height: 1.1; }
+:root[data-theme="monsters"] .dict-play { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--lime); color: #10202a;
+  box-shadow: 0 5px 0 var(--lime-deep); transition: transform .1s, box-shadow .1s; }
+:root[data-theme="monsters"] .dict-play:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--lime-deep); }
+:root[data-theme="monsters"] .dict-play:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--lime-deep); }
+:root[data-theme="monsters"] .dict-play.playing { animation: mi-wobble .5s ease-in-out infinite alternate; }
+@keyframes mi-wobble { from { transform: rotate(-6deg) scale(1.04); } to { transform: rotate(6deg) scale(1.04); } }
+:root[data-theme="monsters"] .dict-copy { border-radius: 50%; border: 3px solid var(--line); background: var(--panel-2); }
+:root[data-theme="monsters"] .dict-pill { border-radius: 999px; background: var(--accent-soft); border: 0; font-weight: 700; }
+:root[data-theme="monsters"] .dict-pill.ok { background: var(--ok-soft); color: var(--ok); }
+/* Section heads: a hazard tab. */
+:root[data-theme="monsters"] .dict-source-head { gap: 12px; margin: 26px 0 12px; }
+:root[data-theme="monsters"] .dict-dot { width: 28px; height: 14px; border-radius: 5px; background: var(--hazard); box-shadow: none; }
+:root[data-theme="monsters"] .dict-source-head h3 { font-family: var(--font-word); font-size: 22px; font-weight: 400; letter-spacing: .04em; color: var(--accent); }
+:root[lang="fa"][data-theme="monsters"] .dict-source-head h3 { font-weight: 800; }
+:root[data-theme="monsters"] :is(.dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { font-weight: 800; color: var(--purple); }
+@media (prefers-color-scheme: dark) { :root[data-theme="monsters"] :is(.dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { color: #c6a6ff; } }
+:root[data-theme="monsters"] .dict-hits-title h3 { font-family: var(--font-word); font-weight: 400; font-size: 26px; color: var(--accent); }
+
+/* --- The search: a fat rounded bar; the button lime and chunky. */
+:root[data-theme="monsters"] .dict-search { border-radius: 999px; border: 3px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
+:root[data-theme="monsters"] .dict-search:focus-within { border-color: var(--accent); box-shadow: 0 6px 0 var(--accent), 0 0 0 6px var(--accent-soft); }
+:root[data-theme="monsters"] .dict-search input { font-size: 21px; font-weight: 700; color: var(--text); }
+:root[data-theme="monsters"] .dict-search .dict-picker { border-radius: 999px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); }
+:root[data-theme="monsters"] .btn { border-radius: 999px; border: 3px solid var(--line); background: var(--panel); color: var(--text); font-weight: 800;
+  box-shadow: 0 4px 0 var(--line); transition: transform .1s, box-shadow .1s; }
+:root[data-theme="monsters"] .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 0 var(--line); }
+:root[data-theme="monsters"] .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+:root[data-theme="monsters"] .btn.primary, :root[data-theme="monsters"] .dict-go { border-radius: 999px; border: 0; background: var(--lime); color: #10202a;
+  font-weight: 900; box-shadow: 0 5px 0 var(--lime-deep); transition: transform .1s, box-shadow .1s; }
+:root[data-theme="monsters"] .btn.primary:hover:not(:disabled), :root[data-theme="monsters"] .dict-go:hover { background: #a2e060; transform: translateY(-1px); box-shadow: 0 6px 0 var(--lime-deep); }
+:root[data-theme="monsters"] .dict-go:active, :root[data-theme="monsters"] .btn.primary:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--lime-deep); }
+:root[data-theme="monsters"] .dict-chip { border-radius: 999px; border: 2px solid var(--line); background: var(--panel); color: var(--text); font-weight: 700; }
+:root[data-theme="monsters"] .dict-chip:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+:root[data-theme="monsters"] .dict-chip.toggle.on, :root[data-theme="monsters"] .dict-chip.accent { background: var(--purple); color: #fff; border-color: var(--purple);
+  box-shadow: 0 3px 0 #4f2d82; }
+:root[data-theme="monsters"] .dict-chip.ghost { border-color: transparent; background: transparent; color: var(--muted); box-shadow: none; }
+:root[data-theme="monsters"] .dict-hit-row { border-radius: 14px; }
+:root[data-theme="monsters"] .dict-hit-row:hover { background: var(--accent-soft); }
+:root[data-theme="monsters"] .dict-hit-row.last { background: rgba(143, 209, 79, .18); box-shadow: inset 4px 0 0 var(--lime); }
+:root[dir="rtl"][data-theme="monsters"] .dict-hit-row.last { box-shadow: inset -4px 0 0 var(--lime); }
+:root[data-theme="monsters"] .dict-hit-head { font-family: var(--font-word); font-size: 18px; letter-spacing: .02em; }
+:root[data-theme="monsters"] mark.dict-hit-mark { background: rgba(143, 209, 79, .45); color: inherit; border-radius: 6px; padding: 0 2px; }
+:root[data-theme="monsters"] .dict-toc-link { border-radius: 12px; }
+:root[data-theme="monsters"] .dict-toc-link.on { background: var(--accent-soft); border-inline-start-color: var(--lime); }
+:root[data-theme="monsters"] .dict-toc-word, :root[data-theme="monsters"] .dict-compound-word { font-family: var(--font-word); letter-spacing: .02em; }
+/* Compound words: little doors. */
+:root[data-theme="monsters"] .dict-compound h3 { font-family: var(--font-word); font-weight: 400; font-size: 22px; color: var(--accent); }
+:root[data-theme="monsters"] .dict-compound-part { border-radius: 18px 18px 8px 8px; border: 3px solid #ff9d2e; background: var(--panel); box-shadow: 0 4px 0 #d8761a; }
+:root[data-theme="monsters"] .dict-compound-part:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #d8761a; }
+:root[data-theme="monsters"] .dict-compound-part.unknown { border-style: dashed; box-shadow: none; }
+:root[data-theme="monsters"] .dict-compound-part b { font-family: var(--font-word); font-weight: 400; font-size: 28px; }
+/* Empty page: the eye, blinking. */
+:root[data-theme="monsters"] .dict-empty-icon { width: 96px; height: 96px; border-radius: 50%; background: var(--eye) no-repeat center / contain;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .12); animation: mi-blink 5s infinite; transform-origin: 50% 55%; }
+:root[data-theme="monsters"] .dict-empty-icon svg { display: none; }
+:root[data-theme="monsters"] :is(.dict-welcome, .dict-empty) h3 { font-family: var(--font-word); font-weight: 400; font-size: 28px; color: var(--accent); }
+:root[lang="fa"][data-theme="monsters"] :is(.dict-welcome, .dict-empty) h3 { font-weight: 800; }
+:root[data-theme="monsters"] .settings-row :is(input, select) { border-radius: 14px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); }
+:root[data-theme="monsters"] .badge { border-radius: 999px; }
+:root[data-theme="monsters"] .banner { border-radius: 18px; }
+:root[data-theme="monsters"] .menu-toggle { border-radius: 14px; border: 0; background: rgba(14, 40, 80, .42); color: #fff; }
+@media (max-width: 860px) {
+  :root[data-theme="monsters"] h1 { font-size: 40px; }
+  :root[data-theme="monsters"] .dict-word { font-size: 44px; }
+  :root[data-theme="monsters"] .dict-search { border-radius: 26px; }
+  :root[data-theme="monsters"] .dict-search .dict-picker { border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="monsters"] :is(.logo, .dict-empty-icon, .dict-play.playing) { animation: none; }
+}
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */
 @media (max-width: 860px) {

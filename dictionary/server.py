@@ -24,7 +24,9 @@ STATIC = Path(__file__).with_name('static')
 STATIC_FILES = {'index.html': 'text/html', 'app.css': 'text/css', 'app.js': 'text/javascript', 'theme.js': 'text/javascript'}
 # The Lord of the Rings and Old Newspaper fonts are personal-use only: not in the repository (.gitignore); used when put in fonts/.
 FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf', 'Aniron.ttf', 'Aniron-Bold.ttf', 'Middleearth.ttf',
-              'Canterbury.ttf', 'VictorianText.ttf', 'VictorianInitials.ttf')
+              'Canterbury.ttf', 'VictorianText.ttf', 'VictorianInitials.ttf',
+              'MashinTahrir.ttf', 'MashinTahrir-Bold.ttf', 'MashinTahrir-Italic.ttf', 'MashinTahrir-Old.ttf',
+              'MonstersInc.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
 

@@ -47,13 +47,16 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
-- English and Persian interface, and ten themes (in the sidebar, kept in the browser): **Modern** follows
+- English and Persian interface, and eleven themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
   embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
   they are for personal use only, so they are not in the repository);
   **Old Newspaper** a broadsheet of the 1800s on aged newsprint, light or dark as the computer is set
-  (with Canterbury, VictorianText and Victorian Initials when put in `fonts/`, personal-use too); and three in the style of desktop systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
+  (with Canterbury, VictorianText and Victorian Initials when put in `fonts/`, and Persian in Mashin Tahrir,
+  personal-use too); **Monsters, Inc.** a cheerful monster factory: blue fur, a blinking green eye, hazard
+  stripes, a closet door whose lamp lights while a recording plays, light or dark (English words in the
+  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); and three in the style of desktop systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
   beige windows) and **macOS** (windows with three coloured buttons; light or dark, as the computer is set). Persian text is always shown in
   Vazirmatn, in every theme.
 

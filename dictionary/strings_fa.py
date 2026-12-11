@@ -69,6 +69,7 @@ FA = {
     'theme.retro': 'رترو',
     'theme.middleearth': 'ارباب حلقه‌ها',
     'theme.gazette': 'روزنامهٔ قدیمی',
+    'theme.monsters': 'شرکت هیولاها',
     'theme.ubuntu': 'اوبونتو',
     'theme.xp': 'ویندوز XP',
     'theme.mac': 'مک',
