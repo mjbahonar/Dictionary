@@ -1773,6 +1773,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --pencil: #6b6f7d;
   --red: #d0312d;
   --green: #13803d;
+  --pos-noun: #13803d;
+  --pos-verb: #d2560c;
+  --pos-adjective: #8e24aa;
+  --pos-adverb: #00838f;
+  --pos-other: #6b6f7d;
   --accent: #d0312d;
   --accent-soft: rgba(255, 233, 77, .5);
   --accent-text: #fff;
@@ -1810,6 +1815,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     --pencil: #9aa2b8;
     --red: #ff7a70;
     --green: #6ee39a;
+    --pos-noun: #6ee39a;
+    --pos-verb: #ffab70;
+    --pos-adjective: #e0a3ff;
+    --pos-adverb: #6fe0ea;
+    --pos-other: #b8bfd4;
     --accent: #ff7a70;
     --accent-soft: rgba(255, 214, 0, .2);
     --accent-text: #22262f;
@@ -1940,7 +1950,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="notebook"] .dict-toc-link.word { font-family: var(--font-word); font-size: 20px; }
 :root[data-theme="notebook"] .dict-toc-link.on { background: linear-gradient(176deg, transparent 10%, var(--hl) 12% 88%, transparent 90%); color: var(--ink); border-inline-start-color: transparent; }
 :root[data-theme="notebook"] .dict-toc-link:hover { background: var(--accent-soft); }
-:root[data-theme="notebook"] .dict-toc-pos, :root[data-theme="notebook"] .dict-toc-pos[class*="pos-"] { background: none; border: 1.5px solid var(--green); color: var(--green);
+:root[data-theme="notebook"] .dict-toc-pos.pos-noun { --pos: var(--pos-noun); }
+:root[data-theme="notebook"] .dict-toc-pos.pos-verb { --pos: var(--pos-verb); }
+:root[data-theme="notebook"] .dict-toc-pos.pos-adjective { --pos: var(--pos-adjective); }
+:root[data-theme="notebook"] .dict-toc-pos.pos-adverb { --pos: var(--pos-adverb); }
+:root[data-theme="notebook"] .dict-toc-pos, :root[data-theme="notebook"] .dict-toc-pos[class*="pos-"] { background: none; border: 1.5px solid var(--pos, var(--pos-other)); color: var(--pos, var(--pos-other));
   border-radius: 50% 45% 55% 50% / 60% 55% 45% 40%; }
 :root[data-theme="notebook"] .dict-toc-top { background: transparent; border: 2px solid var(--ink); border-radius: var(--hand); color: var(--ink); }
 :root[data-theme="notebook"] .dict-toc-top:hover { background: var(--hl); }

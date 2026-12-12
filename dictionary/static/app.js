@@ -616,9 +616,16 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.notebook :is(.dict-group, .dict-v2, .dict-oxford) { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .dict-sheet.notebook .dict-group { border-top: 1.5px dashed var(--line) !important; margin-top: 16px !important; padding-top: 12px !important; }
   .dict-sheet.notebook .dict-group:first-of-type { border-top: 0 !important; }
-  .dict-sheet.notebook .gt-container .dict-pos-pill { background: none !important; border: 2px solid var(--green) !important; color: var(--green) !important;
+  /* Each word class in its own pen: noun green, verb orange, adjective purple, adverb teal, others pencil grey. */
+  .dict-sheet.notebook { --pos: var(--pos-other); }
+  .dict-sheet.notebook .pos-noun { --pos: var(--pos-noun); }
+  .dict-sheet.notebook .pos-verb { --pos: var(--pos-verb); }
+  .dict-sheet.notebook .pos-adjective { --pos: var(--pos-adjective); }
+  .dict-sheet.notebook .pos-adverb { --pos: var(--pos-adverb); }
+  .dict-sheet.notebook .pos-other { --pos: var(--pos-other); }
+  .dict-sheet.notebook .gt-container .dict-pos-pill { background: none !important; border: 2px solid var(--pos) !important; color: var(--pos) !important;
     border-radius: 50% 45% 55% 48% / 60% 50% 50% 40% !important; padding: 2px 12px !important; font-family: var(--font-word) !important; }
-  .dict-sheet.notebook .gt-container .dict-pos-pill * { color: var(--green) !important; }
+  .dict-sheet.notebook .gt-container .dict-pos-pill * { color: var(--pos) !important; }
   .dict-sheet.notebook .gt-container .dict-shcut { color: var(--red) !important; font-weight: 700; text-decoration: underline 1.5px var(--red); }
   .dict-sheet.notebook .gt-container .dict-num { background: none !important; border: 2px solid var(--red) !important; color: var(--red) !important;
     border-radius: 50% 45% 55% 48% / 55% 50% 50% 45% !important; font-family: var(--font-word) !important; }
