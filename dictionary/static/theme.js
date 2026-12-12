@@ -2,5 +2,5 @@
 // The chosen theme (see THEMES in app.js), set before the page is drawn so it does not flash.
 try {
   const theme = localStorage.getItem('gui.theme');
-  if (['paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios'].includes(theme)) document.documentElement.dataset.theme = theme;
+  if (['paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios', 'notebook'].includes(theme)) document.documentElement.dataset.theme = theme;
 } catch { /* No saved theme. */ }

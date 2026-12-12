@@ -117,7 +117,7 @@ async function load() {
 // Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), Old Newspaper (aged newsprint, light or dark), and four in the style of
 // other systems: Ubuntu (aubergine and orange), Windows XP (blue and beige), macOS and iOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios'];
+const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios', 'notebook'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 // A drop-down list like the language one: the theme's swatch and name, the list opening up or down, where
@@ -574,6 +574,49 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.ios .gt-container { border-radius: 12px !important; border: 0 !important; box-shadow: none !important; background: var(--panel) !important; }
   .dict-sheet.ios .gt-title { text-transform: uppercase; letter-spacing: 0; font-weight: 400; color: var(--muted) !important; }
   .dict-sheet.ios .lexin-form-play { border: 0 !important; background: var(--fill) !important; color: var(--accent) !important; }
+  /* Notebook: written on the page in blue pen; each dictionary in a red box drawn by hand, the word classes
+     circled in red, sense numbers in red circles, labels highlighted, phrases underlined in red, tables in pen. */
+  .dict-sheet.notebook .gt-container { background: transparent !important; border: 2px solid var(--red) !important; box-shadow: none !important;
+    border-radius: var(--hand) !important; }
+  .dict-sheet.notebook .gt-container, .dict-sheet.notebook .gt-container :not(code, pre) { font-family: var(--font) !important; }
+  .dict-sheet.notebook .gt-container * { color: var(--ink) !important; box-shadow: none !important; }
+  .dict-sheet.notebook .gt-container .gt-title { font-family: var(--font-word) !important; color: var(--red) !important; letter-spacing: 0; text-transform: none; font-size: 1.15em;
+    text-decoration: underline wavy 1.5px var(--red); text-underline-offset: 6px; }
+  .dict-sheet.notebook .gt-title + .gt-separator { display: none; }
+  .dict-sheet.notebook :is(.gt-separator, hr) { height: 0 !important; background: none !important; border: 0 !important; border-top: 1.5px dashed var(--line) !important; opacity: .7 !important; }
+  .dict-sheet.notebook .gt-container :is(.dict-hw, .grunnform) { font-family: var(--font-word) !important; font-weight: 700 !important; font-size: 1.9em !important;
+    text-decoration: underline 2.5px var(--ink); text-underline-offset: 8px; }
+  .dict-sheet.notebook :is(.dict-group, .dict-v2, .dict-oxford) { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  .dict-sheet.notebook .dict-group { border-top: 1.5px dashed var(--line) !important; margin-top: 16px !important; padding-top: 12px !important; }
+  .dict-sheet.notebook .dict-group:first-of-type { border-top: 0 !important; }
+  .dict-sheet.notebook .gt-container .dict-pos-pill { background: none !important; border: 2px solid var(--red) !important; color: var(--red) !important;
+    border-radius: 50% 45% 55% 48% / 60% 50% 50% 40% !important; padding: 2px 12px !important; font-family: var(--font-word) !important; }
+  .dict-sheet.notebook .gt-container .dict-pos-pill * { color: var(--red) !important; }
+  .dict-sheet.notebook .gt-container .dict-shcut { color: var(--red) !important; font-weight: 700; text-decoration: underline 1.5px var(--red); }
+  .dict-sheet.notebook .gt-container .dict-num { background: none !important; border: 2px solid var(--red) !important; color: var(--red) !important;
+    border-radius: 50% 45% 55% 48% / 55% 50% 50% 45% !important; font-family: var(--font-word) !important; }
+  .dict-sheet.notebook :is(.dict-tag, .dict-cefr, .dict-sub, .dict-label, .dict-form) { background: var(--hl) !important; border: 0 !important; border-radius: 2px !important; }
+  .dict-sheet.notebook .gt-container .dict-def { font-family: var(--font-word) !important; font-weight: 700 !important; font-size: 1.04em; }
+  .dict-sheet.notebook .dict-ex { background: none !important; border: 0 !important; border-inline-start: 2px solid var(--line) !important; padding-inline-start: 12px !important; }
+  .dict-sheet.notebook :is(.dict-ex-cf, .dict-cam-phrase) { background: none !important; border: 0 !important; padding: 0 !important;
+    text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
+  .dict-sheet.notebook .gt-container .dict-ex-fa { color: var(--pencil) !important; }
+  .dict-sheet.notebook .dict-extra { background: transparent !important; border: 1.5px dashed var(--line) !important; border-radius: var(--hand-2) !important; }
+  .dict-sheet.notebook .gt-container .dict-extra-title { background: none !important; font-family: var(--font-word) !important; color: var(--red) !important; }
+  .dict-sheet.notebook .gt-container .dict-extra-title * { color: var(--red) !important; }
+  .dict-sheet.notebook :is(.dict-chip, .dict-syn) { background: none !important; border: 1.5px solid var(--line) !important; border-radius: var(--hand) !important; }
+  .dict-sheet.notebook .lexin-form-note { background: var(--hl) !important; border: 0 !important; border-radius: 2px !important; color: var(--ink) !important; }
+  .dict-sheet.notebook .lexin-form-note::before { background: none !important; color: var(--red) !important; border: 1.5px solid var(--red); border-radius: var(--hand) !important; }
+  .dict-sheet.notebook .lexin-form-note b { color: var(--ink) !important; }
+  .dict-sheet.notebook .gt-container .lexin-content dt { color: var(--pencil) !important; }
+  .dict-sheet.notebook .lexin-content table { background: transparent !important; border: 2px solid var(--ink) !important; border-radius: var(--hand-2) !important; }
+  .dict-sheet.notebook .lexin-content :is(th, td) { background: transparent !important; border-color: var(--line) !important; }
+  .dict-sheet.notebook .gt-container .lexin-content th { color: var(--red) !important; }
+  .dict-sheet.notebook .lexin-content td.dict-current { background: var(--hl) !important; }
+  .dict-sheet.notebook .lexin-form-play { background: transparent !important; border: 1.8px solid var(--ink) !important; border-radius: var(--hand) !important; color: var(--ink) !important; }
+  .dict-sheet.notebook .lexin-form-play:hover, .dict-sheet.notebook .lexin-form-play.playing { background: var(--hl) !important; }
+  .dict-sheet.notebook mark.dict-hit { background: none !important; text-decoration: underline 1.5px var(--line); }
+  .dict-sheet.notebook mark.dict-hit.self { text-decoration: underline 2.5px var(--red); text-underline-offset: 3px; }
   /* Lord of the Rings: dark glass in a fine gold edge, gold headings. */
   .dict-sheet.middleearth .gt-container { border-radius: 6px !important; border: 1px solid rgba(217, 168, 74, .24) !important;
     background: linear-gradient(180deg, rgba(30, 24, 15, .94), rgba(16, 13, 8, .95)) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .5) !important; }
@@ -609,6 +652,13 @@ const PAPER_CSS = `:host { display: block; }
     border-color: var(--line) !important; color: var(--muted) !important; background: var(--panel) !important; flex: none; }
   .lexin-form-play:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft) !important; }
   .lexin-form-play.playing { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-text) !important; }
+  /* A small speaker instead of the ▶ text, in every theme: the text is hidden and the speaker drawn in the
+     button's own colour; it pulses while it plays. */
+  .lexin-form-play { font-size: 0 !important; line-height: 0 !important; }
+  .lexin-form-play::before { content: ""; width: 60%; height: 60%; max-width: 17px; max-height: 17px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M3.5 9.2h3.8l5-4.2v14l-5-4.2H3.5z%22 fill=%22black%22/%3E%3Cpath d=%22M15.6 8.6a5 5 0 0 1 0 6.8M18.4 6a8.6 8.6 0 0 1 0 12%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M3.5 9.2h3.8l5-4.2v14l-5-4.2H3.5z%22 fill=%22black%22/%3E%3Cpath d=%22M15.6 8.6a5 5 0 0 1 0 6.8M18.4 6a8.6 8.6 0 0 1 0 12%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222.1%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; }
+  .lexin-form-play.playing::before { animation: dict-speak .6s ease-in-out infinite alternate; }
+  @keyframes dict-speak { from { transform: scale(.88); } to { transform: scale(1.14); } }
   /* Next to a UK / US pronunciation (Oxford, Cambridge, Fastdic): smaller. */
   .dict-phon .lexin-form-play { width: 24px !important; min-height: 24px !important; height: 24px; margin: 0 0 0 6px !important; font-size: 10px !important;
     display: inline-flex !important; vertical-align: middle; padding: 0 !important; }
@@ -625,7 +675,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac', ios: DARK.matches ? ' nightMode ios' : ' ios' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac', ios: DARK.matches ? ' nightMode ios' : ' ios', notebook: DARK.matches ? ' nightMode notebook' : ' notebook' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
@@ -1177,6 +1227,17 @@ function renderDictionary() {
       out.replaceChildren(welcome());
       input.focus();
     } });
+  // Paste: what was copied goes in the box and is looked up at once. If the browser will not give the
+  // clipboard, the box gets the focus and the user presses Ctrl+V.
+  const pasteButton = el('button', { class: 'dict-paste', type: 'button', title: t('dict.paste'), 'aria-label': t('dict.paste'),
+    onclick: async () => {
+      let text = '';
+      try { text = (await navigator.clipboard.readText()).trim(); } catch { text = ''; }
+      if (!text) { input.focus(); input.select(); flash('info', t('dict.paste_failed')); return; }
+      input.value = text.split(/\r?\n/)[0].trim().slice(0, 200);
+      clear.hidden = false;
+      search();
+    } });
   clear.hidden = !input.value;
   input.addEventListener('input', () => { clear.hidden = !input.value; });
   input.addEventListener('keydown', (e) => {
@@ -1189,7 +1250,7 @@ function renderDictionary() {
   else out.replaceChildren(welcome());
   setTimeout(() => input.focus(), 0);
   return el('div', { class: 'dict' },
-    el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, clear, picker, button),
+    el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, clear, pasteButton, picker, button),
     databases, recent, out);
 }
 

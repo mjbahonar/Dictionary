@@ -58,7 +58,7 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
-- English and Persian interface, and twelve themes (in the sidebar, kept in the browser): **Modern** follows
+- English and Persian interface, and thirteen themes (in the sidebar, kept in the browser): **Modern** follows
   the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
   embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
@@ -67,11 +67,13 @@ Relative paths start from the settings file's folder. Anki's `collection.media` 
   (with Canterbury, VictorianText and Victorian Initials when put in `fonts/`, and Persian in Mashin Tahrir,
   personal-use too); **Monsters, Inc.** a cheerful monster factory: blue fur, a blinking green eye, hazard
   stripes, a closet door whose lamp lights while a recording plays, light or dark (English words in the
-  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); and four in the style of other systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
+  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); **Notebook** a spiral notebook on a wooden
+  desk, written in ballpoint: lined paper, a red margin line, red boxes and circles drawn by hand, a yellow
+  highlighter, sticky notes; white paper by day, a dark notebook in white gel pen at night (English in Windows'
+  own Ink Free and Segoe Print, Persian in IR Dast Nevis when put in `fonts/`); and four in the style of other systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
   beige windows), **macOS** (windows with three coloured buttons; light or dark, as the computer is set) and
   **iOS** (grouped white cells on system grey, a large title, capsule buttons; light or dark, as the computer
-  is set). Persian text is always shown in
-  Vazirmatn, in every theme.
+  is set). Persian text is shown in Vazirmatn, except where a theme above names another font.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
 says so.

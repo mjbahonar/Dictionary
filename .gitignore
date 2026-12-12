@@ -15,3 +15,5 @@ fonts/MashinTahrir*.ttf
 fonts/MonstersInc.ttf
 # The search history (kept between sessions).
 history.json
+# Persian handwriting for the Notebook theme.
+fonts/IRDastNevis.ttf

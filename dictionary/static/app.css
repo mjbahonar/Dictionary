@@ -14,6 +14,10 @@
 @font-face { font-family: "Mashin Tahrir Old"; src: url("/fonts/MashinTahrir-Old.ttf") format("truetype"); size-adjust: 135%; font-display: swap; unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 /* Monsters theme only: English letters. */
 @font-face { font-family: "MonstersInc"; src: url("/fonts/MonstersInc.ttf") format("truetype"); font-display: swap; unicode-range: U+0020-024F, U+2018-201D; }
+/* Notebook theme only: Persian handwriting (IR Dast Nevis, put in fonts/); English uses Windows' own Ink Free and Segoe Print. */
+@font-face { font-family: "IR Dast Nevis Fa"; src: url("/fonts/IRDastNevis.ttf") format("truetype"); font-display: swap; size-adjust: 112%;
+  unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Pen"; src: local("Ink Free"), local("InkFree"); size-adjust: 112%; }
 @font-face { font-family: "Canterbury"; src: url("/fonts/Canterbury.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "VictorianText"; src: url("/fonts/VictorianText.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "VictorianInitials"; src: url("/fonts/VictorianInitials.ttf") format("truetype"); font-display: swap; unicode-range: U+0041-005A, U+0061-007A; }
@@ -160,6 +164,13 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 .dict-clear { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%;
   background: var(--panel-2); color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
 .dict-clear:hover { background: var(--accent-soft); color: var(--accent); }
+/* Paste: puts what was copied in the box and looks it up. */
+.dict-paste { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.dict-paste:hover { background: var(--accent-soft); color: var(--accent); }
+.dict-paste.copied { color: var(--ok); }
+.dict-paste::before { content: ""; width: 19px; height: 19px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect x=%225%22 y=%224.5%22 width=%2214%22 height=%2216.5%22 rx=%222.5%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22/%3E%3Crect x=%228.5%22 y=%222.8%22 width=%227%22 height=%223.6%22 rx=%221.2%22 fill=%22black%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect x=%225%22 y=%224.5%22 width=%2214%22 height=%2216.5%22 rx=%222.5%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22/%3E%3Crect x=%228.5%22 y=%222.8%22 width=%227%22 height=%223.6%22 rx=%221.2%22 fill=%22black%22/%3E%3C/svg%3E") center / contain no-repeat; }
 .dict-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 :root[dir="rtl"] .dict-search { padding: 8px 18px 8px 8px; }
 :root[dir="rtl"] .dict-search input::placeholder { direction: rtl; }
@@ -393,6 +404,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-swatch.mac { background: radial-gradient(circle at 22% 50%, #ff5f57 0 15%, transparent 16%), radial-gradient(circle at 50% 50%, #febc2e 0 15%, transparent 16%),
   radial-gradient(circle at 78% 50%, #28c840 0 15%, transparent 16%), #f2f2f7; }
 .theme-swatch.ios { border-radius: 4px; background: linear-gradient(#007aff 0 0) center / 60% 18% no-repeat, linear-gradient(#007aff 0 0) center 22% / 60% 10% no-repeat, #f2f2f7; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+.theme-swatch.notebook { border-radius: 2px; background: linear-gradient(90deg, transparent 3px, #d0312d 3px 4px, transparent 4px), repeating-linear-gradient(transparent 0 3px, #7aa7dd 3px 4px), #fbfbf6; }
 
 /* ================================================================ Paper theme
    A printed dictionary: cream paper, ink text, a red ink accent, serif type for Latin text (Persian is always
@@ -1739,6 +1751,235 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 @media (max-width: 860px) {
   :root[data-theme="ios"] .sidebar { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(180%) blur(20px); }
   :root[data-theme="ios"] .dict-word { font-size: 32px; }
+}
+
+/* ================================================================ Notebook theme
+   A spiral notebook open on a wooden desk, written in ballpoint: lined paper with a red margin line, the
+   rings down the side, blue pen for the text, red pen for boxes, circles and the words underlined, a yellow
+   highlighter for what is chosen, pencil for small notes, sticky notes with tape. Boxes and buttons are
+   drawn by hand (uneven corners). English in Windows' own Ink Free and Segoe Print, Persian in IR Dast Nevis
+   (put in fonts/; not in the repository). Light: white paper by day. Dark (as the computer is set): a dark
+   notebook in white gel pen on a dark desk, never black. */
+:root[data-theme="notebook"] {
+  color-scheme: light;
+  --bg: #fbfbf6;
+  --panel: #fbfbf6;
+  --panel-2: #f3f3ea;
+  --line: rgba(29, 47, 143, .55);
+  --text: #1d2f8f;
+  --ink: #1d2f8f;
+  --muted: #5d6585;
+  --pencil: #6b6f7d;
+  --red: #d0312d;
+  --accent: #d0312d;
+  --accent-soft: rgba(255, 233, 77, .5);
+  --accent-text: #fff;
+  --hl: rgba(255, 233, 77, .75);
+  --ok: #1f7a3a;
+  --ok-soft: rgba(120, 220, 140, .3);
+  --bad: #d0312d;
+  --bad-soft: rgba(208, 49, 45, .1);
+  --shadow: none;
+  --radius: 4px;
+  --rule-line: rgba(80, 135, 210, .32);
+  --margin-red: rgba(214, 64, 60, .7);
+  --hand: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --hand-2: 14px 225px 14px 255px / 255px 14px 225px 14px;
+  --ring: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2230%22 viewBox=%220 0 40 30%22%3E%3Cellipse cx=%2230%22 cy=%2215%22 rx=%224.2%22 ry=%224.2%22 fill=%22%233a2a1a%22 fill-opacity=%22.55%22/%3E%3Cpath d=%22M30 12.5C22 9 8 9 4 13.5c-2 2.4 0 4.8 4 5.2 7 .7 16-.4 22-3.2%22 fill=%22none%22 stroke=%22%232b2b2e%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M29 12.6C22 9.6 9 9.8 5.4 13.6%22 fill=%22none%22 stroke=%22%23c9ccd3%22 stroke-width=%221.1%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Cfilter id=%22f%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .35  0 0 0 .5 0%22/%3E%3C/filter%3E%3Crect width=%22200%22 height=%22200%22 filter=%22url(%23f)%22 opacity=%22.18%22/%3E%3C/svg%3E");
+  --font: "IR Dast Nevis Fa", "Pen", "Ink Free", "Segoe Print", "Comic Sans MS", cursive;
+  --font-word: "IR Dast Nevis Fa", "Segoe Print", "Pen", "Ink Free", "Comic Sans MS", cursive;
+  --lines: linear-gradient(transparent calc(100% - 1px), var(--rule-line) 0) 0 0 / 100% 32px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Cfilter id=%22w%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.004 .09%22 numOctaves=%223%22 seed=%227%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .25  0 0 0 0 .13  0 0 0 0 .05  0 0 0 .75 0%22/%3E%3C/filter%3E%3Crect width=%22400%22 height=%22400%22 filter=%22url(%23w)%22 opacity=%22.55%22/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 30% 20%, rgba(255, 220, 160, .25), transparent 60%),
+    linear-gradient(100deg, #9a6236, #b47a46 40%, #8f5a31 75%, #a26a3c);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="notebook"] {
+    color-scheme: dark;
+    --bg: #22262f;
+    --panel: #22262f;
+    --panel-2: #2a2f3a;
+    --line: rgba(219, 228, 255, .5);
+    --text: #dbe4ff;
+    --ink: #dbe4ff;
+    --muted: #a4adc8;
+    --pencil: #9aa2b8;
+    --red: #ff7a70;
+    --accent: #ff7a70;
+    --accent-soft: rgba(255, 214, 0, .2);
+    --accent-text: #22262f;
+    --hl: rgba(255, 214, 0, .3);
+    --ok: #8fe3a5;
+    --ok-soft: rgba(143, 227, 165, .16);
+    --bad: #ff7a70;
+    --bad-soft: rgba(255, 122, 112, .14);
+    --rule-line: rgba(130, 170, 255, .16);
+    --margin-red: rgba(255, 110, 105, .5);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Cfilter id=%22w%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.004 .09%22 numOctaves=%223%22 seed=%227%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .25  0 0 0 0 .13  0 0 0 0 .05  0 0 0 .75 0%22/%3E%3C/filter%3E%3Crect width=%22400%22 height=%22400%22 filter=%22url(%23w)%22 opacity=%22.55%22/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 30% 20%, rgba(255, 200, 140, .07), transparent 60%),
+      linear-gradient(100deg, #3b2616, #4a311d 40%, #35220f 75%, #3f2918);
+  }
+}
+:root[data-theme="notebook"] body, :root[data-theme="notebook"] :is(button, input, select, textarea),
+:root[lang="fa"][data-theme="notebook"], :root[lang="fa"][data-theme="notebook"] :is(button, input, select, textarea) { font-family: var(--font); }
+:root[data-theme="notebook"] body { font-size: 16px; color: var(--ink); }
+:root[data-theme="notebook"] ::selection { background: var(--hl); color: inherit; }
+
+/* --- The page: lined paper, a red margin line, the rings, a shadow on the desk. */
+:root[data-theme="notebook"] .content { position: relative; width: auto; margin: 22px 26px 26px 40px; padding-inline-start: clamp(74px, 7vw, 96px);
+  background: var(--fibre), linear-gradient(90deg, transparent 56px, var(--margin-red) 56px 57.5px, transparent 57.5px 61px, var(--margin-red) 61px 62px, transparent 62px),
+    var(--lines), var(--panel);
+  background-attachment: local; border-radius: 3px 6px 6px 3px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 18px 40px rgba(40, 20, 5, .35), 0 3px 8px rgba(40, 20, 5, .25); }
+:root[dir="rtl"][data-theme="notebook"] .content { margin: 22px 40px 26px 26px; border-radius: 6px 3px 3px 6px;
+  background: var(--fibre), linear-gradient(270deg, transparent 56px, var(--margin-red) 56px 57.5px, transparent 57.5px 61px, var(--margin-red) 61px 62px, transparent 62px),
+    var(--lines), var(--panel); background-attachment: local; }
+:root[data-theme="notebook"] .content::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: -22px; width: 40px;
+  background: var(--ring) repeat-y 0 0 / 40px 30px; pointer-events: none; }
+:root[dir="rtl"][data-theme="notebook"] .content::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2230%22 viewBox=%220 0 40 30%22%3E%3Cg transform=%22translate(40 0) scale(-1 1)%22%3E%3Cellipse cx=%2230%22 cy=%2215%22 rx=%224.2%22 ry=%224.2%22 fill=%22%233a2a1a%22 fill-opacity=%22.55%22/%3E%3Cpath d=%22M30 12.5C22 9 8 9 4 13.5c-2 2.4 0 4.8 4 5.2 7 .7 16-.4 22-3.2%22 fill=%22none%22 stroke=%22%232b2b2e%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M29 12.6C22 9.6 9 9.8 5.4 13.6%22 fill=%22none%22 stroke=%22%23c9ccd3%22 stroke-width=%221.1%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* --- The side bar: the notebook's cardboard cover, a white label on it, an elastic band. */
+:root[data-theme="notebook"] .sidebar { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22220%22 height=%22220%22%3E%3Cfilter id=%22k%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.75%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .55 0%22/%3E%3C/filter%3E%3Crect width=%22220%22 height=%22220%22 filter=%22url(%23k)%22 opacity=%22.5%22/%3E%3C/svg%3E"), linear-gradient(160deg, #cfa874, #b88a52); border: 0; color: #3a2610;
+  box-shadow: inset -14px 0 0 -4px transparent, inset -14px 0 0 rgba(30, 20, 10, .78); }
+:root[dir="rtl"][data-theme="notebook"] .sidebar { box-shadow: inset 14px 0 0 rgba(30, 20, 10, .78); }
+:root[data-theme="notebook"] .sidebar { --text: #3a2610; --muted: #5a4024; }
+@media (prefers-color-scheme: dark) { :root[data-theme="notebook"] .sidebar { background-color: #6e4f2c; background-image: none;
+  background: linear-gradient(160deg, #7a5732, #5e4224); }
+  :root[data-theme="notebook"] .sidebar-foot > * > span:first-child, :root[data-theme="notebook"] .folder span { color: #f4e6cf; }
+  :root[data-theme="notebook"] .folder code { color: #e3cfae; } }
+:root[data-theme="notebook"] .brand { flex-direction: column; text-align: center; gap: 6px; margin: 4px 14px 0 4px; padding: 14px 8px 12px; background-color: #fffef8;
+  border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 3px 8px rgba(0, 0, 0, .18);
+  background-image: linear-gradient(transparent 36px, rgba(208, 49, 45, .55) 36px 37.5px, transparent 37.5px 41px, rgba(80, 135, 210, .4) 41px 42px, transparent 42px); }
+:root[dir="rtl"][data-theme="notebook"] .brand { margin: 4px 4px 0 14px; }
+:root[data-theme="notebook"] .brand > div:last-child { display: grid; justify-items: center; }
+:root[data-theme="notebook"] .logo { width: 40px; height: 40px; transform: rotate(-6deg); }
+:root[data-theme="notebook"] .logo svg { filter: none; }
+:root[data-theme="notebook"] .brand-title { font-family: var(--font-word); font-size: 24px; font-weight: 700; color: #1d2f8f; letter-spacing: 0; }
+:root[data-theme="notebook"] .brand-sub { color: #6b6f7d; }
+:root[data-theme="notebook"] .version { background: none; color: #d0312d; border: 1.5px solid #d0312d; border-radius: var(--hand); }
+:root[data-theme="notebook"] .sidebar-foot { padding-inline-end: 18px; }
+:root[data-theme="notebook"] .sidebar-foot > * > span:first-child, :root[data-theme="notebook"] .folder span { color: #3a2610; font-weight: 700; font-size: 14px; }
+:root[data-theme="notebook"] .folder code { color: #4a3218; }
+:root[data-theme="notebook"] .lang-current { background: #fffef8; border: 0; border-radius: 3px; color: #1d2f8f; box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+  transform: rotate(-.6deg); }
+:root[data-theme="notebook"] .lang-current .lang-caret { color: #d0312d; }
+:root[data-theme="notebook"] .theme-select .lang-current { transform: rotate(.5deg); }
+:root[data-theme="notebook"] .lang-menu { background: #fff6a8; border: 0; border-radius: 2px; color: #1d2f8f; box-shadow: 0 10px 24px rgba(0, 0, 0, .3); }
+:root[data-theme="notebook"] .lang-menu li { color: #1d2f8f; border-radius: 2px; }
+:root[data-theme="notebook"] .lang-menu li:is(:hover, :focus) { background: rgba(0, 0, 0, .06); }
+:root[data-theme="notebook"] .lang-menu li[aria-selected="true"] { background: none; color: #d0312d; }
+:root[data-theme="notebook"] .menu-toggle { background: #fffef8; border: 0; color: #1d2f8f; border-radius: var(--hand); }
+
+/* --- The title, written and underlined. */
+:root[data-theme="notebook"] h1 { font-family: var(--font-word); font-size: 46px; font-weight: 700; color: var(--ink); letter-spacing: 0; line-height: 1.2;
+  text-decoration: underline 3px var(--ink); text-underline-offset: 9px; text-decoration-skip-ink: none; }
+:root[data-theme="notebook"] .page-head p { color: var(--pencil); font-size: 17px; margin-top: 14px; }
+
+/* --- Boxes drawn by hand in red pen. */
+:root[data-theme="notebook"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc) {
+  background: transparent; border: 2px solid var(--red); border-radius: var(--hand); box-shadow: none; }
+:root[data-theme="notebook"] :is(.dict-hit-section, .dict-also) { border: 1.5px dashed var(--line); border-radius: var(--hand-2); }
+:root[data-theme="notebook"] .dict-word { font-family: var(--font-word); font-weight: 700; font-size: 52px; color: var(--ink); letter-spacing: 0; line-height: 1.25;
+  text-decoration: underline 3px var(--ink); text-underline-offset: 10px; text-decoration-skip-ink: none; }
+:root[data-theme="notebook"] .dict-play { width: 54px; height: 54px; background: transparent; color: var(--ink); border: 2.5px solid var(--ink); border-radius: var(--hand);
+  box-shadow: none; }
+:root[data-theme="notebook"] .dict-play:hover, :root[data-theme="notebook"] .dict-play.playing { background: var(--hl); }
+:root[data-theme="notebook"] .dict-copy { background: transparent; border: 1.8px solid var(--ink); border-radius: var(--hand-2); color: var(--ink); }
+:root[data-theme="notebook"] .dict-copy:hover { background: var(--hl); color: var(--ink); border-color: var(--ink); }
+:root[data-theme="notebook"] .dict-copy.copied { color: var(--ok); border-color: var(--ok); }
+:root[data-theme="notebook"] .dict-pill { background: none; border: 0; border-radius: 0; color: var(--ink); text-decoration: underline 1.5px var(--red); text-underline-offset: 4px; }
+:root[data-theme="notebook"] .dict-pill.ok { color: var(--ink); }
+:root[data-theme="notebook"] .dict-pill.jump:hover { background: var(--hl); }
+:root[data-theme="notebook"] .badge { background: none; border: 1.5px dashed var(--pencil); border-radius: var(--hand); color: var(--pencil); }
+/* Section heads: written in red, a wavy underline. */
+:root[data-theme="notebook"] .dict-source-head { margin: 28px 0 10px; }
+:root[data-theme="notebook"] .dict-dot { width: 18px; height: 18px; background: none; border: 2px solid var(--red); border-radius: 50% 45% 55% 50%; box-shadow: none; }
+:root[data-theme="notebook"] .dict-source-head h3 { font-family: var(--font-word); font-size: 24px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--red);
+  text-decoration: underline wavy 1.5px var(--red); text-underline-offset: 6px; }
+:root[data-theme="notebook"] :is(.dict-toc-title, .dict-hit-title, .dict-recent-label, .dict-bases-label) { color: var(--pencil); font-weight: 700; letter-spacing: 0; text-transform: none; }
+:root[data-theme="notebook"] .dict-hits-title h3 { font-family: var(--font-word); font-size: 26px; color: var(--ink); }
+
+/* --- The search: a red box drawn round a line to write on. */
+:root[data-theme="notebook"] .dict-search { background: transparent; border: 2.5px solid var(--red); border-radius: var(--hand); box-shadow: none; padding: 10px 12px 10px 18px; }
+:root[data-theme="notebook"] .dict-search:focus-within { box-shadow: 0 0 0 4px var(--hl); }
+:root[data-theme="notebook"] .dict-search input { font-family: var(--font-word); font-size: 26px; color: var(--ink); background: none;
+  border-bottom: 1.5px solid var(--rule-line); }
+:root[data-theme="notebook"] .dict-search input::placeholder { color: var(--pencil); opacity: .7; }
+:root[data-theme="notebook"] .dict-search-icon { color: var(--ink); }
+:root[data-theme="notebook"] .dict-search .dict-picker { background: transparent; border: 1.5px solid var(--line); border-radius: var(--hand-2); color: var(--ink); font-family: var(--font); }
+:root[data-theme="notebook"] :is(.dict-clear, .dict-paste) { background: transparent; color: var(--ink); }
+/* Buttons: blue pen round the word; the main one in red pen; a highlighter when pointed at. */
+:root[data-theme="notebook"] .btn { background: transparent; border: 2px solid var(--ink); border-radius: var(--hand); color: var(--ink); font-weight: 700; box-shadow: none; }
+:root[data-theme="notebook"] .btn:hover:not(:disabled) { background: var(--hl); }
+:root[data-theme="notebook"] .btn.ghost { border-color: transparent; text-decoration: underline 1.5px var(--pencil); text-underline-offset: 4px; }
+:root[data-theme="notebook"] .btn.primary, :root[data-theme="notebook"] .dict-go { background: transparent; border: 2.5px solid var(--red); border-radius: var(--hand-2); color: var(--red);
+  font-family: var(--font-word); font-size: 18px; font-weight: 700; box-shadow: none; }
+:root[data-theme="notebook"] .btn.primary:hover:not(:disabled), :root[data-theme="notebook"] .dict-go:hover { background: var(--hl); color: var(--red); }
+:root[data-theme="notebook"] .dict-chip { background: transparent; border: 1.5px solid var(--line); border-radius: var(--hand); color: var(--ink); font-weight: 600; }
+:root[data-theme="notebook"] .dict-chip:hover:not(:disabled) { background: var(--hl); }
+:root[data-theme="notebook"] .dict-chip.toggle.on, :root[data-theme="notebook"] .dict-chip.accent { border-color: transparent; color: var(--ink);
+  background: linear-gradient(176deg, transparent 12%, var(--hl) 14% 86%, transparent 88%); }
+:root[data-theme="notebook"] .dict-chip.ghost { border-color: transparent; color: var(--pencil); text-decoration: underline 1.5px var(--pencil); }
+/* Hits: lines in the notebook. */
+:root[data-theme="notebook"] .dict-hit-row { border-radius: 0; border-bottom: 1px solid var(--rule-line); }
+:root[data-theme="notebook"] .dict-hit-row:hover { background: var(--accent-soft); }
+:root[data-theme="notebook"] .dict-hit-row.last { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--red); }
+:root[dir="rtl"][data-theme="notebook"] .dict-hit-row.last { box-shadow: inset -3px 0 0 var(--red); }
+:root[data-theme="notebook"] .dict-hit-head { font-family: var(--font-word); font-size: 19px; }
+:root[data-theme="notebook"] .dict-hit-source { background: none; border: 1px dashed var(--pencil); border-radius: var(--hand); color: var(--pencil); }
+:root[data-theme="notebook"] mark.dict-hit-mark { background: none; color: inherit; text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
+:root[data-theme="notebook"] .dict-more { color: var(--red); text-decoration: underline wavy 1px var(--red); }
+:root[data-theme="notebook"] .dict-toc { padding: 14px 12px; border: 1.5px solid var(--line); }
+:root[data-theme="notebook"] .dict-toc-link { border-radius: 0; color: var(--ink); }
+:root[data-theme="notebook"] .dict-toc-link.word { font-family: var(--font-word); font-size: 20px; }
+:root[data-theme="notebook"] .dict-toc-link.on { background: linear-gradient(176deg, transparent 10%, var(--hl) 12% 88%, transparent 90%); color: var(--ink); border-inline-start-color: transparent; }
+:root[data-theme="notebook"] .dict-toc-link:hover { background: var(--accent-soft); }
+:root[data-theme="notebook"] .dict-toc-pos, :root[data-theme="notebook"] .dict-toc-pos[class*="pos-"] { background: none; border: 1.5px solid var(--red); color: var(--red);
+  border-radius: 50% 45% 55% 50% / 60% 55% 45% 40%; }
+:root[data-theme="notebook"] .dict-toc-top { background: transparent; border: 2px solid var(--ink); border-radius: var(--hand); color: var(--ink); }
+:root[data-theme="notebook"] .dict-toc-top:hover { background: var(--hl); }
+/* Sticky notes: compound words, banners, the right-click menu. */
+:root[data-theme="notebook"] :is(.dict-compound, .banner, .word-menu) { position: relative; background: #fff6a8; color: #1d2f8f; border: 0; border-radius: 2px 2px 14px 2px;
+  box-shadow: 0 10px 18px -6px rgba(60, 40, 10, .35), 0 2px 4px rgba(60, 40, 10, .15); }
+:root[data-theme="notebook"] .dict-compound { transform: rotate(-.8deg); padding-top: 26px; }
+:root[data-theme="notebook"] .dict-compound::before, :root[data-theme="notebook"] .banner::before { content: ""; position: absolute; top: -10px; inset-inline-start: 50%;
+  width: 110px; height: 24px; margin-inline-start: -55px; background: rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transform: rotate(2deg); }
+:root[data-theme="notebook"] .dict-compound * { --ink: #1d2f8f; --red: #d0312d; --pencil: #6b6f7d; --line: rgba(29, 47, 143, .55); color: #1d2f8f; }
+:root[data-theme="notebook"] .dict-compound h3 { font-family: var(--font-word); font-size: 22px; }
+:root[data-theme="notebook"] .dict-compound-part { background: transparent; border: 2px solid #d0312d; border-radius: var(--hand); }
+:root[data-theme="notebook"] .dict-compound-part:hover { background: rgba(255, 255, 255, .5); }
+:root[data-theme="notebook"] .dict-compound-part b { font-family: var(--font-word); font-size: 26px; }
+:root[data-theme="notebook"] .dict-compound-part.unknown { border-style: dashed; }
+:root[data-theme="notebook"] .banner { margin-top: 10px; text-align: center; font-size: 17px; }
+:root[data-theme="notebook"] .banner.error { color: #d0312d; }
+:root[data-theme="notebook"] .word-menu { padding: 6px; }
+:root[data-theme="notebook"] .word-menu-item { color: #1d2f8f; border-radius: 2px; font-size: 16px; }
+:root[data-theme="notebook"] .word-menu-item:is(:hover, :focus-visible) { background: rgba(255, 255, 255, .6); color: #d0312d; }
+:root[data-theme="notebook"] .dict-empty-icon { width: 96px; height: 96px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22 fill=%22none%22 stroke=%22%231d2f8f%22 stroke-width=%223%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M40 18c-14 1-24 12-23 26s13 24 27 23 23-13 22-26c-1-12-11-22-24-23%22/%3E%3Cpath d=%22M60 62l17 18%22/%3E%3Cpath d=%22M58 64c3 2 5 5 6 7%22/%3E%3Cpath d=%22M30 38c2-6 8-10 14-10%22 stroke-width=%222%22/%3E%3C/svg%3E") no-repeat center / 80px; border: 0; box-shadow: none; }
+@media (prefers-color-scheme: dark) { :root[data-theme="notebook"] .dict-empty-icon { filter: invert(.85) hue-rotate(180deg); } }
+:root[data-theme="notebook"] .dict-empty-icon svg { display: none; }
+:root[data-theme="notebook"] :is(.dict-welcome, .dict-empty) h3 { font-family: var(--font-word); font-size: 28px; color: var(--ink); }
+:root[data-theme="notebook"] :is(.dict-welcome, .dict-empty) p { color: var(--pencil); font-size: 17px; }
+:root[data-theme="notebook"] .settings-row :is(input, select) { background: transparent; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; color: var(--ink); font-family: var(--font); font-size: 16px; }
+:root[data-theme="notebook"] .settings-card h2, :root[data-theme="notebook"] .history-top h2 { font-family: var(--font-word); font-size: 30px; text-decoration: underline 2px var(--red); text-underline-offset: 6px; }
+:root[data-theme="notebook"] .settings-card label { color: var(--red); font-weight: 700; }
+:root[data-theme="notebook"] .history-day { background: var(--panel); color: var(--red); text-transform: none; letter-spacing: 0; font-size: 15px; }
+:root[data-theme="notebook"] .history-row { border-radius: 0; border-bottom: 1px solid var(--rule-line); }
+:root[data-theme="notebook"] .history-word { font-size: 21px; }
+:root[data-theme="notebook"] .dict-skeleton .sk { border-radius: var(--hand); }
+@media (max-width: 860px) {
+  :root[data-theme="notebook"] .content { margin: 12px 10px 12px 26px; padding-inline-start: 64px; }
+  :root[dir="rtl"][data-theme="notebook"] .content { margin: 12px 26px 12px 10px; }
+  :root[data-theme="notebook"] .sidebar, :root[dir="rtl"][data-theme="notebook"] .sidebar { box-shadow: none; }
+  :root[data-theme="notebook"] .sidebar-foot { padding-inline-end: 8px; }
+  :root[data-theme="notebook"] .brand { margin: 0; }
+  :root[data-theme="notebook"] h1 { font-size: 34px; }
+  :root[data-theme="notebook"] .page-head { flex-wrap: wrap; }
+  :root[data-theme="notebook"] .page-actions { flex: 1 1 auto; }
+  :root[data-theme="notebook"] .dict-word { font-size: 40px; }
 }
 
 /* Narrow windows: the theme picker wide and short (it sits above the page). */

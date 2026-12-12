@@ -27,7 +27,7 @@ STATIC_FILES = {'index.html': 'text/html', 'app.css': 'text/css', 'app.js': 'tex
 FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf', 'Aniron.ttf', 'Aniron-Bold.ttf', 'Middleearth.ttf',
               'Canterbury.ttf', 'VictorianText.ttf', 'VictorianInitials.ttf',
               'MashinTahrir.ttf', 'MashinTahrir-Bold.ttf', 'MashinTahrir-Italic.ttf', 'MashinTahrir-Old.ttf',
-              'MonstersInc.ttf')
+              'MonstersInc.ttf', 'IRDastNevis.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
 
