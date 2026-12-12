@@ -500,15 +500,25 @@ def card(path, ref, audio_folder=None):
     source, word, content, sound, documents = row
     recordings = {}
     html = add_play_buttons(source, restyled(source, ident, content, documents), documents, word, audio_folder,
-                            archive_folder(path), recordings)
+                            archived(path), recordings)
     return {'html': html, 'word': word, 'audio': _sound(sound), 'source': source, 'translation': '',
             'recordings': recordings}
 
 
-def archive_folder(path):
-    """Where the source app archives the files of saved pages (recordings among them): media/ next to the
-    databases."""
-    return Path(path).parent / 'media'
+def archived(path):
+    """archived(name): the first bytes of a file archived with the saved pages in the database at path (a
+    recording), or None. Read-only; a short query per name."""
+    return lambda name: archived_head(path, name)
+
+
+def archived_head(path, name):
+    try:
+        with read_only(path) as db:
+            row = db.execute("SELECT substr(a.data, 1, 4) FROM result_media m JOIN assets a ON a.digest = m.digest "
+                             "WHERE m.filename = ? AND m.kind = 'archive' LIMIT 1", (name,)).fetchone()
+    except sqlite3.Error:
+        return None
+    return bytes(row[0]) if row and row[0] is not None else None
 
 
 def dictionaries(path):
@@ -656,7 +666,7 @@ def saved_cards(path, word, wanted=None, audio_folder=None):
             seen.add(saved_word.lower())
             recordings = {}  # {accent: file}: the word's UK / US recordings on the card.
             html = add_play_buttons(source, restyled(source, key, content, documents), documents, word,
-                                    audio_folder, archive_folder(path), recordings)
+                                    audio_folder, archived(path), recordings)
             found.append({'source': source, 'translation': '', 'html': html, 'recordings': recordings,
                           'sound': _sound(sound), 'saved_at': saved_at or ''})
             if len(seen) >= 3:
@@ -689,7 +699,8 @@ def has_saved_media(path, name):
 
 
 def saved_media(path, name):
-    """A recording kept inside the database (assets), for a Lexin table sound not in the audio folder."""
+    """A file kept inside the database (assets): a Lexin table sound, or a recording archived with a saved
+    page (Oxford, Cambridge ...), when it is not in the audio folder."""
     with read_only(path) as db:
         for table in ('entry_media', 'result_media'):
             try:

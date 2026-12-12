@@ -32,7 +32,10 @@ dialog. Saving writes only `settings.toml`.
 | `open_browser` | `true` | Open the page at start |
 | `word_list` | `""` | The word list: **Add to list** puts a word at its end (`.xlsx`, `.csv` or `.txt`; empty for none) |
 
-Relative paths start from the settings file's folder. Anki's `collection.media` is never used.
+Relative paths start from the settings file's folder. Anki's `collection.media` is never used. A recording
+that is not in the audio folder (Oxford's and Cambridge's UK / US, Lexin's table sounds) is read from the
+database itself, where the source app keeps the files archived with each saved page; the old `media/` folder
+next to the databases is not read.
 
 ## What the page does
 

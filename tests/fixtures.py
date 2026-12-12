@@ -2,12 +2,14 @@
 import json
 import sqlite3
 import zlib
+from contextlib import closing
 from pathlib import Path
 
 from dictionary.cards.card_parts import CARD_MARK, FASTDIC_MARK
 from dictionary.cards.text import audio_filename
 
 ROWS = 4096
+ONLY_IN_FOLDER = 'oxford_only_in_the_old_folder.mp3'  # In the old media/ folder only: never played.
 TABLE_SOUND = 'lexin_table_no_boka_0123456789.mp3'  # Kept only inside the database (assets).
 SCHEMA = '''
 CREATE TABLE results (key TEXT PRIMARY KEY, source TEXT NOT NULL, word TEXT NOT NULL, content TEXT NOT NULL,
@@ -51,7 +53,7 @@ def fastdic_card(word, meaning, example='', example_fa=''):
 
 
 OXFORD_UK_MP3 = 'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/b/boo/book_/book__gb_1.mp3'
-OXFORD_ARCHIVED = 'e2af' + '0' * 60 + '.mp3'  # The archive's name for it (media/ next to the databases).
+OXFORD_ARCHIVED = 'e2af' + '0' * 60 + '.mp3'  # The archive's name for it (result_media in the database).
 OXFORD_PAGE = '''<div class="entry"><div class="top-container"><div class="webtop">
 <h1 class="headword">book</h1><span class="pos">noun</span>
 <div class="phonetics"><div class="phons_br" wd="book"><div class="sound audio_play_button pron-uk" data-src-mp3="https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/b/boo/book_/book__gb_1.mp3"></div><span class="phon">/bʊk/</span></div></div></div></div>
@@ -129,8 +131,13 @@ def standard_folder(root):
         ('fastdic', 'book', fastdic_card('book', 'کتاب قدیمی'), '', [], '2025-01-01 10:00:00', None),
         ('cambridge', 'bookshelf', '<div class="gt-container"><p>shelf</p></div>', '', [], '2025-01-01 10:00:00', None),
     ], index=False)
+    with closing(sqlite3.connect(cache / 'English.sqlite3')) as db, db:  # Archived with the saved Oxford page.
+        db.execute('INSERT INTO assets VALUES (?, ?)', ('d-oxford-uk', b'ID3oxford-uk' + bytes(200)))
+        db.execute('INSERT INTO result_media VALUES (?, ?, ?, ?)', (key('oxford', 'book'), OXFORD_ARCHIVED, 'archive', 'd-oxford-uk'))
+    # The old media/ folder next to the databases: never read (a file only there gets no button).
     (cache / 'media').mkdir()
-    (cache / 'media' / OXFORD_ARCHIVED).write_bytes(b'ID3oxford-uk' + bytes(200))
+    (cache / 'media' / OXFORD_ARCHIVED).write_bytes(b'ID3old-folder')
+    (cache / 'media' / ONLY_IN_FOLDER).write_bytes(b'ID3old-folder')
     (cache / 'English.before-search-index.sqlite3').write_bytes((cache / 'English.sqlite3').read_bytes())
     audio = Path(root) / 'Audio' / 'English'
     audio.mkdir(parents=True)

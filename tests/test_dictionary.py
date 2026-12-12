@@ -17,7 +17,7 @@ from dictionary.cards.restyle import restyle_card
 from dictionary.cards.text import audio_filename
 from dictionary.server import DictionaryApp, create_server
 from dictionary.settings import Settings, load, save
-from tests.fixtures import OXFORD_ARCHIVED, OXFORD_PAGE, TABLE_SOUND, standard_folder
+from tests.fixtures import ONLY_IN_FOLDER, OXFORD_ARCHIVED, OXFORD_PAGE, TABLE_SOUND, standard_folder
 
 
 def digest(folder):
@@ -222,8 +222,9 @@ class RecordingTest(Base):
         self.assertIn(f'<button aria-label="Pronunciation (UK): book" class="lexin-form-play" type="button">▶</button>'
                       f'<audio class="lexin-form-audio" preload="none" src="{OXFORD_ARCHIVED}">', oxford['html'])
         self.assertEqual(oxford['html'].count('lexin-form-play'), 1)  # The page has no US recording.
-        self.assertTrue(self.app.media(OXFORD_ARCHIVED, 'English')[0].startswith(b'ID3oxford-uk'))
+        self.assertTrue(self.app.media(OXFORD_ARCHIVED, 'English')[0].startswith(b'ID3oxford-uk'))  # The database's copy.
         self.assertIsNone(self.app.media('../' + OXFORD_ARCHIVED, 'English'))
+        self.assertIsNone(self.app.media(ONLY_IN_FOLDER, 'English'))  # The old media/ folder is not read.
         hit = self.app.search('book')['sections'][0]['rows']
         ref = next(r['ref'] for r in hit if r['source'] == 'oxford')
         self.assertIn(OXFORD_ARCHIVED, self.app.card('English', ref)['html'])  # A search hit's card too.
@@ -252,8 +253,12 @@ class RecordingTest(Base):
         other = OXFORD_PAGE.replace('wd="book"', 'wd="books"')  # A recording of another word is not used.
         unsafe = [{'url': '', 'html': OXFORD_PAGE, 'assets': {'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/'
                                                                'b/boo/book_/book__gb_1.mp3': '../' + OXFORD_ARCHIVED}}]
-        for source, documents in (('cambridge', []), ('oxford', [{'html': other}]), ('oxford', unsafe), ('lexin', [])):
-            self.assertEqual(add_play_buttons(source, card, documents, 'book', self.audio / 'Empty', self.cache / 'media'), card)
+        folder_only = [{'url': '', 'html': OXFORD_PAGE, 'assets': {'https://www.oxfordlearnersdictionaries.com/media/english/uk_pron/'
+                                                                    'b/boo/book_/book__gb_1.mp3': ONLY_IN_FOLDER}}]
+        archived = store.archived(self.cache / 'English.sqlite3')
+        for source, documents in (('cambridge', []), ('oxford', [{'html': other}]), ('oxford', unsafe), ('lexin', []),
+                                  ('oxford', folder_only)):
+            self.assertEqual(add_play_buttons(source, card, documents, 'book', self.audio / 'Empty', archived), card)
 
 
 class CardTest(Base):

@@ -283,8 +283,8 @@ class DictionaryApp:
         return '', ''
 
     def media(self, name, database):
-        """(bytes, type) of a recording in a database's audio folder: a plain file name with a sound
-        extension only (never a path)."""
+        """(bytes, type) of a recording in a database's audio folder, else in the database: a plain file name
+        with a sound extension only (never a path)."""
         kind = MEDIA_TYPES.get(Path(name).suffix.lower())
         if not kind or not name or name != Path(name).name or name.startswith('.') or '\\' in name or '/' in name:
             return None
@@ -292,11 +292,9 @@ class DictionaryApp:
         path = folder / name
         if path.is_file() and path.resolve().parent == folder.resolve():
             return path.read_bytes(), kind
-        archive = store.archive_folder(self.database(database))  # Archived with the saved pages (Oxford ...).
-        path = archive / name
-        if path.is_file() and path.resolve().parent == archive.resolve():
-            return path.read_bytes(), kind
-        data = store.saved_media(self.database(database), name)  # Kept in the database itself (Lexin tables).
+        # Else kept in the database itself: Lexin table sounds, and the recordings archived with the saved
+        # pages (Oxford, Cambridge ...). The old media/ folder next to the databases is not read.
+        data = store.saved_media(self.database(database), name)
         return (data, kind) if data else None
 
 

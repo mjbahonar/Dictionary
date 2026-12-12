@@ -1,9 +1,10 @@
 """Play buttons next to the UK / US pronunciations of Oxford, Cambridge and Fastdic cards.
 
-The saved pages name each recording, and the dictionary database's folder usually archived the MP3
-(<databases>/media/<file>, mapped by each saved page's assets {address: file}). A recording is played from
-the database's audio folder when the source app saved it there (the headword recording's name:
-oxford_uk_en_<word>_<hash>.mp3), else from that archive. Nothing is downloaded and nothing is written:
+The saved pages name each recording, and the database itself usually keeps the MP3 among the files
+archived with the page (result_media, kind 'archive', joined to assets; the page's assets map {address:
+file}). A recording is played from the database's audio folder when the source app saved it there (the
+headword recording's name: oxford_uk_en_<word>_<hash>.mp3), else from the database. The old media/ folder
+next to the databases is never read. Nothing is downloaded and nothing is written:
 a recording that is in neither place gets no button. Only recordings of the word itself are used:
 Oxford's wd attribute, Cambridge's headword of the part-of-speech header, Fastdic's own page.
 """
@@ -80,12 +81,9 @@ def _archived(source, documents, word, accent):
     return archived_recording(source, _pages(documents), word, accent)
 
 
-def is_mp3(path):
-    try:
-        with open(path, 'rb') as stream:
-            head = stream.read(4)
-    except OSError:
-        return False
+def is_mp3(head):
+    """Whether the first bytes of a file are an MP3's (an ID3 tag or an MPEG frame)."""
+    head = bytes(head or b'')
     return head.startswith(b'ID3') or (len(head) >= 2 and head[0] == 255 and head[1] & 224 == 224)
 
 
@@ -93,9 +91,10 @@ def plain_name(name):
     return bool(name) and name == Path(name).name and not name.startswith('.') and '/' not in name and '\\' not in name
 
 
-def add_play_buttons(source, html, documents, word, audio_folder, archive_folder, found=None):
+def add_play_buttons(source, html, documents, word, audio_folder, archived, found=None):
     """html (an Oxford, Cambridge or Fastdic card) with a play button after each UK / US pronunciation whose
-    recording is in audio_folder or archive_folder. The button and its <audio> are the ones Lexin's
+    recording is in audio_folder or kept in the database: archived(name) gives the first bytes of a file
+    archived with the saved pages (or None), and is never asked for anything but a plain file name. The button and its <audio> are the ones Lexin's
     inflection tables use (lexin-form-play), so the page plays them alike. word: the word looked up, so
     its recordings keep the headword recording's name (a card may show it in other letter case). found: a
     dict that gets {accent: file name} of the first recordings of the word itself, for its play button."""
@@ -119,7 +118,7 @@ def add_play_buttons(source, html, documents, word, audio_folder, archive_folder
             if not (Path(audio_folder) / name).is_file():
                 name = _archived(source, documents if isinstance(documents, str) else json.dumps(documents),
                                  name_word, accent)
-                if not (plain_name(name) and archive_folder is not None and is_mp3(Path(archive_folder) / name)):
+                if not (plain_name(name) and archived is not None and is_mp3(archived(name))):
                     continue
             button = soup.new_tag('button', type='button')
             button['class'] = ['lexin-form-play']
