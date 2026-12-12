@@ -506,19 +506,54 @@ def card(path, ref, audio_folder=None):
 
 
 def archived(path):
-    """archived(name): the first bytes of a file archived with the saved pages in the database at path (a
-    recording), or None. Read-only; a short query per name."""
+    """archived(name): the first bytes of a recording kept in the database at path (its sound_files, else
+    the files archived with the saved pages), or None. Read-only; a short query per name."""
     return lambda name: archived_head(path, name)
 
 
-def archived_head(path, name):
+# Where a database keeps recordings, looked up by file name, in this order: sound_files (the audio folder's
+# recordings packed into the database: filename is its primary key; older databases do not have the
+# table), the files archived with the saved pages (Oxford, Cambridge ...), Lexin's table sounds.
+MEDIA_QUERIES = (
+    'SELECT {what} FROM sound_files m JOIN assets a ON a.digest = m.digest WHERE m.filename = ? LIMIT 1',
+    "SELECT {what} FROM result_media m JOIN assets a ON a.digest = m.digest WHERE m.filename = ? AND m.kind = 'archive' LIMIT 1",
+    'SELECT {what} FROM entry_media m JOIN assets a ON a.digest = m.digest WHERE m.filename = ? LIMIT 1',
+)
+
+
+def _media(path, name, what, queries=MEDIA_QUERIES):
+    """The first row any query finds for name, or None. A table the database does not have is skipped."""
     try:
         with read_only(path) as db:
-            row = db.execute("SELECT substr(a.data, 1, 4) FROM result_media m JOIN assets a ON a.digest = m.digest "
-                             "WHERE m.filename = ? AND m.kind = 'archive' LIMIT 1", (name,)).fetchone()
+            for query in queries:
+                try:
+                    row = db.execute(query.format(what=what), (name,)).fetchone()
+                except sqlite3.OperationalError:
+                    continue  # No such table (an older database).
+                if row and row[0] is not None:
+                    return row[0]
     except sqlite3.Error:
         return None
-    return bytes(row[0]) if row and row[0] is not None else None
+    return None
+
+
+def archived_head(path, name):
+    head = _media(path, name, 'substr(a.data, 1, 4)', MEDIA_QUERIES[:2])
+    return bytes(head) if head is not None else None
+
+
+def packed_sounds(path, names):
+    """The names among names that the database keeps in sound_files (by its primary key; set() when it has
+    no such table)."""
+    names = list(dict.fromkeys(n for n in names if n))
+    if not names:
+        return set()
+    try:
+        with read_only(path) as db:
+            return {n for n, in db.execute(f'SELECT filename FROM sound_files WHERE filename IN '
+                                           f'({",".join("?" * len(names))})', names)}
+    except sqlite3.Error:  # No such table, or busy.
+        return set()
 
 
 def dictionaries(path):
@@ -688,29 +723,14 @@ def status(paths):
 
 def has_saved_media(path, name):
     """Whether a recording is kept inside the database (without reading it)."""
-    with read_only(path) as db:
-        for table in ('entry_media', 'result_media'):
-            try:
-                if db.execute(f'SELECT 1 FROM {table} WHERE filename = ? LIMIT 1', (name,)).fetchone():
-                    return True
-            except sqlite3.Error:
-                pass
-    return False
+    return _media(path, name, '1') is not None
 
 
 def saved_media(path, name):
-    """A file kept inside the database (assets): a Lexin table sound, or a recording archived with a saved
-    page (Oxford, Cambridge ...), when it is not in the audio folder."""
-    with read_only(path) as db:
-        for table in ('entry_media', 'result_media'):
-            try:
-                row = db.execute(f'SELECT a.data FROM {table} m JOIN assets a ON a.digest = m.digest '
-                                 'WHERE m.filename = ? LIMIT 1', (name,)).fetchone()
-            except sqlite3.Error:
-                row = None
-            if row:
-                return bytes(row[0])
-    return None
+    """A recording kept inside the database (assets), when it is not in the audio folder: from sound_files,
+    the files archived with the saved pages, or Lexin's table sounds (MEDIA_QUERIES)."""
+    data = _media(path, name, 'a.data')
+    return bytes(data) if data is not None else None
 
 
 # ----------------------------------------------------------------------------------------- sounds
@@ -719,16 +739,18 @@ SOUND_PROVIDERS = ('lexin', 'fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'goo
 SOUND_LANGUAGES = ('no', 'en', 'nb', 'nn')
 
 
-def find_sound(folder, word, accent='us'):
-    """The file name of a recording of word in folder (a database's audio folder), or ''. Only names are
-    tried; the folder is not listed."""
-    if not folder or not word:
+def find_sound(folder, word, accent='us', database=None):
+    """The file name of a recording of word in folder (a database's audio folder), else packed in the
+    database's sound_files, or ''. Only names are tried; the folder is not listed, the table not scanned."""
+    if not word or not (folder or database):
         return ''
-    folder = Path(folder)
-    for spoken in dict.fromkeys((word, word.lower())):
-        for provider in dict.fromkeys(p.format(accent=accent) for p in SOUND_PROVIDERS):
-            for language in SOUND_LANGUAGES:
-                name = audio_filename(spoken, provider, language)
-                if (folder / name).is_file():
-                    return name
-    return ''
+    names = [audio_filename(spoken, provider, language)
+             for spoken in dict.fromkeys((word, word.lower()))
+             for provider in dict.fromkeys(p.format(accent=accent) for p in SOUND_PROVIDERS)
+             for language in SOUND_LANGUAGES]
+    if folder:
+        for name in names:
+            if (Path(folder) / name).is_file():
+                return name
+    packed = packed_sounds(database, names) if database else set()
+    return next((name for name in names if name in packed), '')

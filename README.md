@@ -37,6 +37,12 @@ that is not in the audio folder (Oxford's and Cambridge's UK / US, Lexin's table
 database itself, where the source app keeps the files archived with each saved page; the old `media/` folder
 next to the databases is not read.
 
+Recordings can also be kept inside each database (its `sound_files` table, filled by Meaning-Ankidroid's
+`python main.py --pack-audio` and by its later runs). A recording is played from the audio folder when it is
+there, else from the database. So once `--pack-audio` has run, copying only the `.sqlite3` files (to another
+computer or a phone) is enough: the play buttons and the word's recording work without `Audio/<database>`.
+A database without that table still works, from the audio folder.
+
 ## What the page does
 
 - Type a word: one card per dictionary (each Lexin language apart), the newest copy saved in the chosen

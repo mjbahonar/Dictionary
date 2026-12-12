@@ -93,8 +93,8 @@ def plain_name(name):
 
 def add_play_buttons(source, html, documents, word, audio_folder, archived, found=None):
     """html (an Oxford, Cambridge or Fastdic card) with a play button after each UK / US pronunciation whose
-    recording is in audio_folder or kept in the database: archived(name) gives the first bytes of a file
-    archived with the saved pages (or None), and is never asked for anything but a plain file name. The button and its <audio> are the ones Lexin's
+    recording is in audio_folder or kept in the database: archived(name) gives the first bytes of a
+    recording packed in its sound_files or archived with the saved pages (or None), and is never asked for anything but a plain file name. The button and its <audio> are the ones Lexin's
     inflection tables use (lexin-form-play), so the page plays them alike. word: the word looked up, so
     its recordings keep the headword recording's name (a card may show it in other letter case). found: a
     dict that gets {accent: file name} of the first recordings of the word itself, for its play button."""
@@ -115,7 +115,7 @@ def add_play_buttons(source, html, documents, word, audio_folder, archived, foun
             if accent not in ('uk', 'us') or phon.select_one('.lexin-form-play'):
                 continue
             name = audio_filename(name_word, f'{source}_{accent}', 'en')
-            if not (Path(audio_folder) / name).is_file():
+            if not ((Path(audio_folder) / name).is_file() or (archived is not None and is_mp3(archived(name)))):
                 name = _archived(source, documents if isinstance(documents, str) else json.dumps(documents),
                                  name_word, accent)
                 if not (plain_name(name) and archived is not None and is_mp3(archived(name))):

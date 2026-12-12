@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import re
+from contextlib import closing
 from pathlib import Path
 import shutil
 import sqlite3
@@ -240,6 +241,34 @@ class RecordingTest(Base):
         self.assertEqual((result['audio'], result['audio_db']), (OXFORD_ARCHIVED, 'English'))
         ref = next(r['ref'] for r in self.app.search('book')['sections'][0]['rows'] if r['source'] == 'oxford')
         self.assertEqual(self.app.card('English', ref)['audio'], OXFORD_ARCHIVED)
+
+    def test_packed_in_the_database(self):
+        """Only the database copied (after --pack-audio): its sound_files play, without the audio folder."""
+        import shutil
+        from dictionary.cards.recordings import add_play_buttons
+        with_folder = self.app.dictionary('book')['audio']
+        self.assertTrue(with_folder)
+        self.assertEqual(store.find_sound(None, 'book', 'us', self.english), '')  # No sound_files table yet.
+        with closing(sqlite3.connect(self.english)) as db, db:
+            db.execute('CREATE TABLE sound_files (filename TEXT PRIMARY KEY, digest TEXT NOT NULL, '
+                       "saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+            for file in (self.audio / 'English').iterdir():
+                db.execute('INSERT OR IGNORE INTO assets VALUES (?, ?)', ('p-' + file.name, file.read_bytes()))
+                db.execute('INSERT INTO sound_files (filename, digest) VALUES (?, ?)', (file.name, 'p-' + file.name))
+        shutil.rmtree(self.audio / 'English')
+        before = digest(self.cache)
+        result = self.app.dictionary('book')
+        self.assertEqual(result['audio'], with_folder)  # The same recording as from the folder.
+        self.assertTrue(self.app.media(result['audio'], 'English')[0].startswith(b'ID3'))
+        self.assertEqual(self.app.media(audio_filename('book', 'fastdic_uk', 'en'), 'English')[0], b'ID3uk')
+        self.assertEqual(store.find_sound(self.audio / 'English', 'notebook', 'us', self.english),
+                         audio_filename('notebook', 'google_tts', 'en'))
+        html = add_play_buttons('fastdic', self.PHONS.format(word='book'), [], 'book', self.audio / 'English',
+                                store.archived(self.english))
+        self.assertEqual(re.findall(r'src="([^"]+)"', html),
+                         [audio_filename('book', 'fastdic_uk', 'en'), audio_filename('book', 'fastdic_us', 'en')])
+        self.assertIsNone(self.app.media('missing.mp3', 'English'))
+        self.assertEqual(digest(self.cache), before)  # Read only.
 
     def test_audio_folder(self):
         from dictionary.cards.recordings import add_play_buttons

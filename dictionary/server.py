@@ -148,7 +148,7 @@ class DictionaryApp:
             result['audio'], result['audio_db'] = self.card_recording(shown, other=False)
         if not result['audio']:  # The headword recording saved in a chosen database's audio folder.
             for path in chosen:
-                sound = store.find_sound(self.audio_dir(path), lookup, self.settings.english_accent)
+                sound = store.find_sound(self.audio_dir(path), lookup, self.settings.english_accent, path)
                 if sound:
                     result['audio'], result['audio_db'] = sound, path.stem
                     break
@@ -266,7 +266,7 @@ class DictionaryApp:
         if not found['audio']:
             found['audio'] = self.card_recording([(found, path)], other=False)[0]
         if not found['audio']:
-            found['audio'] = store.find_sound(self.audio_dir(path), found.get('word', ''), self.settings.english_accent)
+            found['audio'] = store.find_sound(self.audio_dir(path), found.get('word', ''), self.settings.english_accent, path)
         if not found['audio']:
             found['audio'] = self.card_recording([(found, path)])[0]
         return found
@@ -292,8 +292,9 @@ class DictionaryApp:
         path = folder / name
         if path.is_file() and path.resolve().parent == folder.resolve():
             return path.read_bytes(), kind
-        # Else kept in the database itself: Lexin table sounds, and the recordings archived with the saved
-        # pages (Oxford, Cambridge ...). The old media/ folder next to the databases is not read.
+        # Else kept in the database itself: its sound_files (the audio folder packed in), the recordings
+        # archived with the saved pages (Oxford, Cambridge ...), Lexin's table sounds. The old media/ folder
+        # next to the databases is not read.
         data = store.saved_media(self.database(database), name)
         return (data, kind) if data else None
 
