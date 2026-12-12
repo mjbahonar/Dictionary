@@ -51,6 +51,53 @@ def _same(a, b):
     return a.strip().casefold() == b.strip().casefold()
 
 
+_words_cache = {}
+
+
+def list_words(path):
+    """{word in lower case: its row or line} of the words already in the list ({} for none or no file),
+    so the page can show them as added. Only read; kept in memory until the file changes."""
+    if not path:
+        return {}
+    path = Path(path)
+    try:
+        stat = path.stat()
+    except OSError:
+        return {}
+    stamp = (str(path), stat.st_mtime_ns, stat.st_size)
+    if _words_cache.get('stamp') == stamp:
+        return _words_cache['words']
+    words = {}
+    kind = path.suffix.lower()
+    if kind == '.xlsx':
+        try:
+            import openpyxl
+            book = openpyxl.load_workbook(path, read_only=True)
+            try:
+                for number, (value,) in enumerate(book.worksheets[0].iter_rows(min_col=1, max_col=1, values_only=True), 1):
+                    if isinstance(value, str) and value.strip():
+                        words.setdefault(value.strip().casefold(), number)
+            finally:
+                book.close()
+        except Exception:
+            return {}
+    elif kind in ('.csv', '.txt'):
+        try:
+            text = path.read_bytes().decode('utf-8-sig')
+        except (OSError, UnicodeDecodeError):
+            return {}
+        number = 0
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            number += 1
+            cell = next(csv.reader([line]), [''])[0] if kind == '.csv' else line
+            if cell.strip():
+                words.setdefault(cell.strip().casefold(), number)
+    _words_cache.update(stamp=stamp, words=words)
+    return words
+
+
 def add_word(path, word):
     """Add word at the end of the list: a new last row (column A) of the first sheet of an .xlsx, a new line
     of a .csv or .txt. A word already in the list (any letter case) is not added again.
@@ -87,9 +134,9 @@ def _add_xlsx(path, word):
     for row in sheet.iter_rows():
         if any(cell.value not in (None, '') for cell in row):
             last = row[0].row
-    for (value,) in sheet.iter_rows(min_col=1, max_col=1, max_row=last, values_only=True):
+    for _row, (value,) in enumerate(sheet.iter_rows(min_col=1, max_col=1, max_row=last, values_only=True), 1):
         if isinstance(value, str) and _same(value, word):
-            return {'added': False, 'row': None, 'file': path.name}
+            return {'added': False, 'row': _row, 'file': path.name}
     sheet.cell(row=last + 1, column=1, value=word)
     out = io.BytesIO()
     book.save(out)
@@ -105,10 +152,12 @@ def _add_text(path, word, kind):
     except UnicodeDecodeError as exc:
         raise ListError(f'{path.name} is not UTF-8 text') from exc
     lines = text.splitlines()
+    number = 0
     for line in lines:
+        number += bool(line.strip())
         cell = next(csv.reader([line]), [''])[0] if kind == '.csv' and line else line
         if _same(cell, word):
-            return {'added': False, 'row': None, 'file': path.name}
+            return {'added': False, 'row': number, 'file': path.name}
     newline = '\r\n' if '\r\n' in text or not text else '\n'
     if kind == '.csv':
         line = io.StringIO()

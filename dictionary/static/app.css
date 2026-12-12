@@ -1568,6 +1568,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 
 /* ================================================================ Word list, history, right-click menu */
 .dict-add svg { stroke-width: 2.2; }
+.dict-add.in-list, .dict-add.in-list:hover { color: var(--ok); border-color: var(--ok); }
 #history { margin-bottom: 16px; }
 .history-card { gap: 12px; }
 .history-top { display: flex; align-items: center; gap: 10px; }
@@ -1771,6 +1772,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --muted: #5d6585;
   --pencil: #6b6f7d;
   --red: #d0312d;
+  --green: #13803d;
   --accent: #d0312d;
   --accent-soft: rgba(255, 233, 77, .5);
   --accent-text: #fff;
@@ -1807,6 +1809,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     --muted: #a4adc8;
     --pencil: #9aa2b8;
     --red: #ff7a70;
+    --green: #6ee39a;
     --accent: #ff7a70;
     --accent-soft: rgba(255, 214, 0, .2);
     --accent-text: #22262f;
@@ -1937,12 +1940,13 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="notebook"] .dict-toc-link.word { font-family: var(--font-word); font-size: 20px; }
 :root[data-theme="notebook"] .dict-toc-link.on { background: linear-gradient(176deg, transparent 10%, var(--hl) 12% 88%, transparent 90%); color: var(--ink); border-inline-start-color: transparent; }
 :root[data-theme="notebook"] .dict-toc-link:hover { background: var(--accent-soft); }
-:root[data-theme="notebook"] .dict-toc-pos, :root[data-theme="notebook"] .dict-toc-pos[class*="pos-"] { background: none; border: 1.5px solid var(--red); color: var(--red);
+:root[data-theme="notebook"] .dict-toc-pos, :root[data-theme="notebook"] .dict-toc-pos[class*="pos-"] { background: none; border: 1.5px solid var(--green); color: var(--green);
   border-radius: 50% 45% 55% 50% / 60% 55% 45% 40%; }
 :root[data-theme="notebook"] .dict-toc-top { background: transparent; border: 2px solid var(--ink); border-radius: var(--hand); color: var(--ink); }
 :root[data-theme="notebook"] .dict-toc-top:hover { background: var(--hl); }
 /* Sticky notes: compound words, banners, the right-click menu. */
-:root[data-theme="notebook"] :is(.dict-compound, .banner, .word-menu) { position: relative; background: #fff6a8; color: #1d2f8f; border: 0; border-radius: 2px 2px 14px 2px;
+:root[data-theme="notebook"] :is(.dict-compound, .banner) { position: relative; }
+:root[data-theme="notebook"] :is(.dict-compound, .banner, .word-menu) { background: #fff6a8; color: #1d2f8f; border: 0; border-radius: 2px 2px 14px 2px;
   box-shadow: 0 10px 18px -6px rgba(60, 40, 10, .35), 0 2px 4px rgba(60, 40, 10, .15); }
 :root[data-theme="notebook"] .dict-compound { transform: rotate(-.8deg); padding-top: 26px; }
 :root[data-theme="notebook"] .dict-compound::before, :root[data-theme="notebook"] .banner::before { content: ""; position: absolute; top: -10px; inset-inline-start: 50%;

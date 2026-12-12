@@ -372,6 +372,8 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, app.settings_state())
                 if route == '/api/history':
                     return self._send(HTTPStatus.OK, app.history())
+                if route == '/api/list/words':  # The words already in the word list, to show them as added.
+                    return self._send(HTTPStatus.OK, {'words': wordlist.list_words(app.settings.word_list)})
                 if route == '/api/search/status':
                     return self._send(HTTPStatus.OK, {'status': store.status(app.databases())})
                 if route == '/api/search/card':

@@ -104,6 +104,7 @@ async function load() {
   $('#databases-folder').textContent = info.databases_folder;
   $('#audio-folder').textContent = info.audio_folder;
   renderLanguagePicker(info.languages);
+  refreshList();
   $('#language-picker').hidden = info.languages.length < 2;
   renderThemePicker();
   banner('', '');
@@ -230,6 +231,26 @@ function flash(kind, text) {
   clearTimeout(flash.timer);
   flash.timer = setTimeout(() => { if ($('#banner').textContent === text) banner('', ''); }, 3200);
 }
+// The words already in the list ({lower case: row}), read when the page loads and after each change, so a
+// word is checked before it is added: one already there shows a tick, and is not added again.
+const listWords = { words: {}, file: '' };
+const listFile = () => String(state.info?.settings?.word_list || '').split(/[\\/]/).pop();
+const listRow = (word) => listWords.words[String(word || '').trim().toLowerCase()];
+async function refreshList() {
+  try {
+    listWords.words = state.info?.settings?.word_list ? (await api('GET', '/api/list/words')).words || {} : {};
+  } catch { listWords.words = {}; }
+  document.querySelectorAll('.dict-add').forEach((button) => markAdd(button));
+}
+function markAdd(button) {
+  const word = button.dataset.word;
+  const row = listRow(word);
+  button.classList.toggle('in-list', !!row);
+  button.innerHTML = row ? CHECK_ICON : PLUS_ICON;
+  const label = row ? t('list.in_list', { word, file: listFile(), row }) : t('list.add_word', { word });
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
 async function addToList(word, button) {
   word = String(word || '').trim();
   if (!word) return;
@@ -238,23 +259,28 @@ async function addToList(word, button) {
     if ($('#settings').hidden) toggleSettings();
     return;
   }
+  const known = listRow(word);
+  if (known) {  // Already there: said so, nothing written.
+    flash('info', t('list.already', { word, file: listFile(), row: known }));
+    return;
+  }
   if (button) button.disabled = true;
   try {
     const r = await api('POST', '/api/list/add', { word });
-    flash('ok', t(r.added ? 'list.added' : 'list.already', { word, file: r.file, row: r.row }));
-    if (button) { button.innerHTML = CHECK_ICON; button.classList.add('copied'); }
+    flash(r.added ? 'ok' : 'info', t(r.added ? 'list.added' : 'list.already', { word, file: r.file, row: r.row || '?' }));
+    if (r.row) listWords.words[word.toLowerCase()] = r.row;
   } catch (e) {
     flash('error', e.error);
   } finally {
-    if (button) {
-      button.disabled = false;
-      clearTimeout(button._reset);
-      button._reset = setTimeout(() => { button.innerHTML = PLUS_ICON; button.classList.remove('copied'); }, 1400);
-    }
+    if (button) button.disabled = false;
+    document.querySelectorAll('.dict-add').forEach((b) => markAdd(b));
   }
 }
-const addButton = (word) => el('button', { class: 'dict-copy dict-add', title: t('list.add_word', { word }),
-  'aria-label': t('list.add_word', { word }), html: PLUS_ICON, onclick: (e) => addToList(word, e.currentTarget) });
+const addButton = (word) => {
+  const button = el('button', { class: 'dict-copy dict-add', 'data-word': word, onclick: (e) => addToList(word, e.currentTarget) });
+  markAdd(button);
+  return button;
+};
 
 // Look a word up from anywhere (the history, the right-click menu): the dictionary page's own search.
 function lookUp(word) {
@@ -373,7 +399,8 @@ function openWordMenu(word, x, y) {
   const short = word.length > 40 ? word.slice(0, 38) + '…' : word;
   const menu = el('div', { class: 'word-menu', role: 'menu' },
     item(SEARCH_ICON, t('menu.look_up', { word: short }), () => lookUp(word)),
-    item(PLUS_ICON, t('menu.add', { word: short }), () => addToList(word)),
+    listRow(word) ? item(CHECK_ICON, t('menu.in_list', { word: short, row: listRow(word) }), () => addToList(word))
+      : item(PLUS_ICON, t('menu.add', { word: short }), () => addToList(word)),
     item(COPY_ICON, t('menu.copy', { word: short }), () => navigator.clipboard.writeText(word).catch(() => {})));
   document.body.append(menu);
   const box = menu.getBoundingClientRect();
@@ -589,9 +616,9 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.notebook :is(.dict-group, .dict-v2, .dict-oxford) { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .dict-sheet.notebook .dict-group { border-top: 1.5px dashed var(--line) !important; margin-top: 16px !important; padding-top: 12px !important; }
   .dict-sheet.notebook .dict-group:first-of-type { border-top: 0 !important; }
-  .dict-sheet.notebook .gt-container .dict-pos-pill { background: none !important; border: 2px solid var(--red) !important; color: var(--red) !important;
+  .dict-sheet.notebook .gt-container .dict-pos-pill { background: none !important; border: 2px solid var(--green) !important; color: var(--green) !important;
     border-radius: 50% 45% 55% 48% / 60% 50% 50% 40% !important; padding: 2px 12px !important; font-family: var(--font-word) !important; }
-  .dict-sheet.notebook .gt-container .dict-pos-pill * { color: var(--red) !important; }
+  .dict-sheet.notebook .gt-container .dict-pos-pill * { color: var(--green) !important; }
   .dict-sheet.notebook .gt-container .dict-shcut { color: var(--red) !important; font-weight: 700; text-decoration: underline 1.5px var(--red); }
   .dict-sheet.notebook .gt-container .dict-num { background: none !important; border: 2px solid var(--red) !important; color: var(--red) !important;
     border-radius: 50% 45% 55% 48% / 55% 50% 50% 45% !important; font-family: var(--font-word) !important; }
@@ -660,7 +687,7 @@ const PAPER_CSS = `:host { display: block; }
   .lexin-form-play.playing::before { animation: dict-speak .6s ease-in-out infinite alternate; }
   @keyframes dict-speak { from { transform: scale(.88); } to { transform: scale(1.14); } }
   /* Next to a UK / US pronunciation (Oxford, Cambridge, Fastdic): smaller. */
-  .dict-phon .lexin-form-play { width: 24px !important; min-height: 24px !important; height: 24px; margin: 0 0 0 6px !important; font-size: 10px !important;
+  .dict-phon .lexin-form-play { width: 24px !important; min-height: 24px !important; height: 24px; margin: 0 0 0 6px !important; font-size: 0 !important;
     display: inline-flex !important; vertical-align: middle; padding: 0 !important; }
   /* The word and its forms in examples. */
   mark.dict-hit { background: none; color: var(--accent); font-weight: 650; }

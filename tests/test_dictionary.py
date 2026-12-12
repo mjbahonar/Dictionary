@@ -489,6 +489,18 @@ class WordListTest(unittest.TestCase):
         wordlist.add_word(str(table), 'کتاب')
         self.assertFalse(wordlist.add_word(str(table), 'a, b')['added'])
         self.assertEqual(table.read_bytes(), '\ufeff"a, b"\r\nکتاب\r\n'.encode('utf-8'))
+        # Checked before adding: the words already there, with their rows (read only).
+        self.assertEqual(wordlist.add_word(str(text), 'Always')['row'], 2)
+        self.assertEqual(wordlist.list_words(str(text)), {'book': 1, 'always': 2, 'kitab': 3})
+        self.assertEqual(wordlist.list_words(str(table)), {'a, b': 1, 'کتاب': 2})
+        self.assertEqual(wordlist.list_words(str(self.folder / 'none.txt')), {})
+
+    def test_excel_words(self):
+        book = self.folder / 'words.xlsx'
+        wordlist.add_word(str(book), 'book')
+        wordlist.add_word(str(book), 'Reserve')
+        self.assertEqual(wordlist.list_words(str(book)), {'book': 1, 'reserve': 2})
+        self.assertEqual(wordlist.add_word(str(book), 'RESERVE'), {'added': False, 'row': 2, 'file': 'words.xlsx'})
 
     def test_checks(self):
         with self.assertRaises(ValueError):
