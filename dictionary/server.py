@@ -325,6 +325,12 @@ def make_handler(app, port_holder):
         def log_message(self, *args):
             pass
 
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass  # The page went on before the answer came (a new search, a reload): nothing to answer.
+
         def _send(self, status, body, content_type='application/json'):
             data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode('utf-8')
             self.send_response(status)
