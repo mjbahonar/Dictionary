@@ -100,6 +100,11 @@ async function load() {
   document.querySelectorAll('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
   $('#menu-toggle').title = t('app.menu');
   $('#menu-toggle').setAttribute('aria-label', t('app.menu'));
+  for (const [id, key] of [['#bar-search', 'app.search'], ['#bar-history', 'history.open'], ['#bar-settings', 'settings.open'],
+    ['#drawer-close', 'app.close'], ['#to-top', 'app.top']]) {
+    $(id).title = t(key);
+    $(id).setAttribute('aria-label', t(key));
+  }
   $('#version').textContent = 'v' + info.app_version;
   $('#databases-folder').textContent = info.databases_folder;
   $('#audio-folder').textContent = info.audio_folder;
@@ -700,6 +705,26 @@ const PAPER_CSS = `:host { display: block; }
   mark.dict-hit { background: none; color: var(--accent); font-weight: 650; }
   mark.dict-hit.self { background: var(--accent-soft); border-radius: 5px; padding: 0 3px; font-weight: 750; }
   .dict-found { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 4px var(--accent-soft); }
+  /* Inflection tables: a button to see them on the whole screen (turned sideways on a phone). */
+  .dict-table-bar { display: flex; justify-content: flex-end; margin: 10px 0 -6px; }
+  .dict-table-full { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
+  .dict-table-full:hover { color: var(--accent); border-color: var(--accent); }
+  .dict-table-full svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dictionary-ordbank:fullscreen { background: var(--panel, #fff); padding: 18px; overflow: auto; margin: 0 !important;
+    display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .dictionary-ordbank:fullscreen table { min-width: 0 !important; width: 100%; font-size: 16px !important; }
+  .dictionary-ordbank:fullscreen::backdrop { background: rgba(0, 0, 0, .85); }
+  .dictionary-ordbank.dict-expanded { position: fixed; inset: 0; z-index: 100; background: var(--panel, #fff); padding: 56px 14px 14px;
+    overflow: auto; margin: 0 !important; }
+  .dict-table-close { position: absolute; top: 10px; inset-inline-end: 10px; }
+  .dictionary-ordbank.dict-expanded table { min-width: 0 !important; width: 100%; font-size: 15px !important; }
+  /* Upright phone without full screen: the view itself is turned sideways, so the whole table fits. */
+  @media (orientation: portrait) {
+    .dictionary-ordbank.dict-expanded { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw; transform-origin: top left;
+      transform: rotate(90deg); padding: 50px 16px 12px; }
+  }
+  .dictionary-ordbank:not(:fullscreen):not(.dict-expanded) .dict-table-close { display: none; }
   @media (max-width: 600px) {
     .gt-container { padding: 14px 12px !important; }
     .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 11px; }
@@ -791,6 +816,33 @@ function markWord(content, word) {
   });
 }
 
+// Lexin's inflection tables: a "Full screen" button above each, which shows the tables on the whole screen
+// and, on a phone, turns it sideways (where the browser allows); Back or the × closes it. A browser
+// without full screen gets the tables over the page instead.
+const EXPAND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+function addTableButtons(sheet) {
+  sheet.querySelectorAll('.lexin-content .dictionary-ordbank').forEach((box) => {
+    if (!box.querySelector('table')) return;
+    const close = el('button', { class: 'dict-table-full dict-table-close', type: 'button', text: '×', 'aria-label': t('table.close'),
+      onclick: () => (document.fullscreenElement ? document.exitFullscreen() : box.classList.remove('dict-expanded')) });
+    box.prepend(close);
+    const open = el('button', { class: 'dict-table-full', type: 'button', title: t('table.full'),
+      html: EXPAND_ICON + '<span></span>', onclick: async () => {
+        if (box.requestFullscreen) {
+          try {
+            await box.requestFullscreen({ navigationUI: 'hide' });
+            if (innerHeight > innerWidth) screen.orientation?.lock?.('landscape').catch(() => {});
+            return;
+          } catch { /* Not allowed here: shown over the page instead. */ }
+        }
+        box.classList.add('dict-expanded');
+      } });
+    open.querySelector('span').textContent = t('table.full');
+    box.before(el('div', { class: 'dict-table-bar' }, open));
+  });
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) screen.orientation?.unlock?.(); });
+
 // An inert document of dictionary HTML. Event attributes are dropped from the text first: the page's
 // security policy would block them anyway, but parsing them still logs a warning for each one.
 function parseInert(html) {
@@ -822,6 +874,7 @@ function resultSheet(html, css, rtl, word, db, terms) {
   style.textContent = (css || '') + PAPER_CSS;
   const sheet = el('div', { class: sheetClass() });
   sheet.append(content);
+  addTableButtons(sheet);
   root.append(style, sheet);
   root.addEventListener('click', (e) => {
     const button = e.target.closest('.lexin-form-play');
@@ -1384,11 +1437,32 @@ async function boot() {
   });
   $('#settings-button').addEventListener('click', toggleSettings);
   $('#history-button').addEventListener('click', toggleHistory);
-  // Narrow windows: the menu button opens the language and theme choices in the bar on top.
-  $('#menu-toggle').addEventListener('click', () => {
-    const open = $('.sidebar').classList.toggle('open');
-    $('#menu-toggle').setAttribute('aria-expanded', String(open));
+  // Narrow windows: the bar on top has search, history and settings; the menu button slides the menu in
+  // (language, theme, folders). The backdrop, × and Escape close it.
+  $('#bar-settings').addEventListener('click', () => { toggleSettings(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('#bar-history').addEventListener('click', () => { toggleHistory(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('#bar-search').addEventListener('click', () => {
+    $('#settings').hidden = true;
+    $('#history').hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const input = document.querySelector('.dict-search input');
+    if (input) { input.focus({ preventScroll: true }); input.select(); }
   });
+  const toggleDrawer = (open) => {
+    open = $('.sidebar').classList.toggle('open', open);
+    $('#menu-toggle').setAttribute('aria-expanded', String(open));
+    if (!open) { toggleThemeMenu(false); toggleLanguageMenu(false); }
+  };
+  $('#menu-toggle').addEventListener('click', () => toggleDrawer());
+  $('#drawer-close').addEventListener('click', () => toggleDrawer(false));
+  $('#drawer-backdrop').addEventListener('click', () => toggleDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.sidebar').classList.contains('open')) toggleDrawer(false); });
+  // Back to the top of a long page.
+  const toTop = $('#to-top');
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  const showTop = () => { toTop.hidden = window.scrollY < 600; };
+  window.addEventListener('scroll', showTop, { passive: true });
+  showTop();
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.language-picker .lang-select')) toggleLanguageMenu(false);
     if (!e.target.closest('.theme-select')) toggleThemeMenu(false);

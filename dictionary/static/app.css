@@ -1338,7 +1338,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="gazette"] :is(.dict-welcome, .dict-empty) h3 { font-family: var(--font-word); font-weight: 400; font-size: 24px; color: var(--ink); }
 :root[data-theme="gazette"] .settings-row :is(input, select) { border-radius: 0; border-color: var(--line); background: transparent; color: var(--ink); }
 :root[data-theme="gazette"] .banner { border-radius: 0; }
-:root[data-theme="gazette"] .menu-toggle { border-radius: 0; border-color: var(--line); background: transparent; }
+:root[data-theme="gazette"] :is(.menu-toggle, .bar-button) { border-radius: 0; border-color: var(--line); background: transparent; }
 
 /* --- Old Newspaper: the contents column, buttons, menus and the history set like the paper. */
 :root[data-theme="gazette"] .dict-toc { padding: 14px 12px; }
@@ -1555,7 +1555,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="monsters"] .settings-row :is(input, select) { border-radius: 14px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); }
 :root[data-theme="monsters"] .badge { border-radius: 999px; }
 :root[data-theme="monsters"] .banner { border-radius: 18px; }
-:root[data-theme="monsters"] .menu-toggle { border-radius: 14px; border: 0; background: rgba(14, 40, 80, .42); color: #fff; }
+:root[data-theme="monsters"] :is(.menu-toggle, .bar-button) { border-radius: 14px; border: 0; background: rgba(14, 40, 80, .42); color: #fff; }
 @media (max-width: 860px) {
   :root[data-theme="monsters"] h1 { font-size: 40px; }
   :root[data-theme="monsters"] .dict-word { font-size: 44px; }
@@ -1748,7 +1748,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   box-shadow: inset 0 -.5px 0 var(--sep); }
 :root[data-theme="ios"] .word-menu-item:last-child { box-shadow: none; }
 :root[data-theme="ios"] .word-menu-item:is(:hover, :focus-visible) { background: rgba(118, 118, 128, .2); color: var(--text); }
-:root[data-theme="ios"] .menu-toggle { border: 0; border-radius: 10px; background: var(--fill); color: var(--accent); }
+:root[data-theme="ios"] :is(.menu-toggle, .bar-button) { border: 0; border-radius: 10px; background: var(--fill); color: var(--accent); }
 @media (max-width: 860px) {
   :root[data-theme="ios"] .sidebar { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(180%) blur(20px); }
   :root[data-theme="ios"] .dict-word { font-size: 32px; }
@@ -1884,7 +1884,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="notebook"] .lang-menu li { color: #1d2f8f; border-radius: 2px; }
 :root[data-theme="notebook"] .lang-menu li:is(:hover, :focus) { background: rgba(0, 0, 0, .06); }
 :root[data-theme="notebook"] .lang-menu li[aria-selected="true"] { background: none; color: #d0312d; }
-:root[data-theme="notebook"] .menu-toggle { background: #fffef8; border: 0; color: #1d2f8f; border-radius: var(--hand); }
+:root[data-theme="notebook"] :is(.menu-toggle, .bar-button) { background: #fffef8; border: 0; color: #1d2f8f; border-radius: var(--hand); }
 
 /* --- The title, written and underlined. */
 :root[data-theme="notebook"] h1 { font-family: var(--font-word); font-size: 46px; font-weight: 700; color: var(--ink); letter-spacing: 0; line-height: 1.2;
@@ -2026,3 +2026,53 @@ html:root[data-theme] { background-attachment: fixed; }
   .sidebar:not(.open) .sidebar-foot { display: none; }
   .sidebar.open .sidebar-foot { max-height: calc(100vh - 80px); overflow-y: auto; }
 }
+
+/* ---------------------------------------------------------------- Phones and narrow windows
+   The bar on top stays while the page scrolls and holds what is used most: search (back to the box),
+   history, settings and the menu. The page's own title, its line of text and its buttons are not shown
+   (the bar has them), so the top is quiet. The menu slides in from the side (the language, the theme and
+   the folders, as in the side bar on a wide window). A round button takes a long page back to the top. */
+.bar-actions, .drawer-head, .drawer-backdrop { display: none; }
+.bar-button { display: grid; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); }
+.bar-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bar-button:hover { border-color: var(--accent); color: var(--accent); }
+.to-top { position: fixed; z-index: 25; inset-inline-end: 18px; bottom: 18px; width: 48px; height: 48px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25); transition: opacity .2s, transform .2s; }
+.to-top[hidden] { display: grid; opacity: 0; transform: translateY(16px) scale(.8); pointer-events: none; }
+.to-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 860px) {
+  .page-head { display: none !important; }
+  .shell { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto 1fr; }
+  .sidebar, .brand { min-width: 0; max-width: 100vw; }
+  .brand > .logo { flex: none; }
+  .content { padding-top: 16px !important; }
+  .brand-sub { display: none; }
+  .brand { gap: 8px !important; }
+  .brand > div:nth-child(2) { min-width: 0; overflow: hidden; }
+  .brand-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-actions { display: flex; gap: 6px; margin-inline-start: auto; }
+  .menu-toggle { margin-inline-start: 0 !important; }
+  .sidebar { padding: 10px 12px !important; backdrop-filter: none !important; }
+  /* The menu: a drawer from the side. */
+  .sidebar .sidebar-foot, .sidebar.open .sidebar-foot { display: flex !important; flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+    gap: 16px; position: fixed; z-index: 60; top: 0; bottom: 0; inset-inline-start: 0; width: min(330px, 86vw); max-height: none;
+    margin: 0; padding: 16px 18px 24px; overflow-y: auto; background-color: var(--panel); background-image: inherit; color: var(--text); font-size: 13px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, .35); transform: translateX(-105%); visibility: hidden;
+    transition: transform .25s ease, visibility 0s linear .25s; }
+  :root[dir="rtl"] .sidebar .sidebar-foot { transform: translateX(105%); }
+  .sidebar.open .sidebar-foot, :root[dir="rtl"] .sidebar.open .sidebar-foot { transform: none; visibility: visible; transition: transform .25s ease; }
+  .sidebar-foot .folder { display: grid !important; gap: 2px; }
+  .sidebar-foot .folder code { word-break: break-all; }
+  .sidebar-foot > * { flex: none !important; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .drawer-title { font-weight: 700; font-size: 17px; }
+  .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none;
+    transition: opacity .25s; }
+  .sidebar.open .drawer-backdrop { opacity: 1; pointer-events: auto; }
+  .lang-menu:not(.theme-menu) { bottom: auto; top: calc(100% + 6px); }
+  .to-top { inset-inline-end: 14px; bottom: 14px; }
+}
+@media (max-width: 380px) { .bar-actions { gap: 4px; } .bar-button, .menu-toggle { width: 36px !important; height: 36px !important; } }
+
