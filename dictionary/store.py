@@ -478,7 +478,7 @@ def _sound(tag):
     return match.group(1) if match else ''
 
 
-def card(path, ref, audio_folder=None):
+def card(path, ref, audio_folder=None, elsewhere=()):
     """The saved card of a search hit: {'html', 'word', 'audio', 'source', 'translation'}, or None.
     audio_folder: the database's audio folder, for the play buttons of UK / US pronunciations."""
     kind, _, ident = str(ref).partition(':')
@@ -500,15 +500,40 @@ def card(path, ref, audio_folder=None):
     source, word, content, sound, documents = row
     recordings = {}
     html = add_play_buttons(source, restyled(source, ident, content, documents), documents, word, audio_folder,
-                            archived(path), recordings)
+                            archived(path, elsewhere), recordings)
     return {'html': html, 'word': word, 'audio': _sound(sound), 'source': source, 'translation': '',
             'recordings': recordings}
 
 
-def archived(path):
+def archived(path, elsewhere=()):
     """archived(name): the first bytes of a recording kept in the database at path (its sound_files, else
-    the files archived with the saved pages), or None. Read-only; a short query per name."""
-    return lambda name: archived_head(path, name)
+    the files archived with the saved pages), or None. Read-only; a short query per name. elsewhere: the other
+    databases [(path, audio folder)]: a card saved in one database (Lexin's keeps a few Fastdic pages) plays
+    the recording another one keeps (in its audio folder or its sound_files): the name is the same file."""
+    def head(name):
+        found = archived_head(path, name)
+        for other, folder in elsewhere:
+            if found is not None:
+                break
+            found = elsewhere_head(other, folder, name)
+        return found
+    return head
+
+
+def elsewhere_head(path, folder, name):
+    """The first bytes of a recording in another database's audio folder or sound_files (its primary key
+    only: never a scan), or None."""
+    if folder and (Path(folder) / name).is_file():
+        with open(Path(folder) / name, 'rb') as file:
+            return file.read(4)
+    head = _media(path, name, 'substr(a.data, 1, 4)', MEDIA_QUERIES[:1])
+    return bytes(head) if head is not None else None
+
+
+def packed_media(path, name):
+    """The bytes of a recording packed in a database's sound_files, or None."""
+    data = _media(path, name, 'a.data', MEDIA_QUERIES[:1])
+    return bytes(data) if data is not None else None
 
 
 # Where a database keeps recordings, looked up by file name, in this order: sound_files (the audio folder's
@@ -636,7 +661,7 @@ def lexin_answer(db, word, variant, entries=None):
     return lexin.merge_form_notes(''.join(parts))
 
 
-def saved_cards(path, word, wanted=None, audio_folder=None):
+def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
     """The cards one database has saved for a word: [{'source', 'translation', 'html', 'sound', 'saved_at'}]
     (search_index.saved_cards). Lexin: the saved entries of the word and of the words it is a form of, one
     card per translation language. Other dictionaries: the saved result whose headword is the word (through
@@ -701,7 +726,7 @@ def saved_cards(path, word, wanted=None, audio_folder=None):
             seen.add(saved_word.lower())
             recordings = {}  # {accent: file}: the word's UK / US recordings on the card.
             html = add_play_buttons(source, restyled(source, key, content, documents), documents, word,
-                                    audio_folder, archived(path), recordings)
+                                    audio_folder, archived(path, elsewhere), recordings)
             found.append({'source': source, 'translation': '', 'html': html, 'recordings': recordings,
                           'sound': _sound(sound), 'saved_at': saved_at or ''})
             if len(seen) >= 3:

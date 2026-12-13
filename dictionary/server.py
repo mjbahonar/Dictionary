@@ -96,6 +96,10 @@ class DictionaryApp:
     def audio_dir(self, path):
         return store.audio_dir(self.settings.audio, path)
 
+    def elsewhere(self, path):
+        """The other databases [(path, audio folder)]: where a card's recording may be kept instead."""
+        return [(p, self.audio_dir(p)) for p in self.databases() if p != Path(path)]
+
     def has_sound(self, path, name):
         """Whether a recording can be played: in the database's audio folder or kept in the database."""
         if not name or name != Path(name).name:
@@ -124,7 +128,7 @@ class DictionaryApp:
         result['busy'] = []
         for order, path in enumerate(chosen):
             try:
-                cards = store.saved_cards(path, lookup, wanted, self.audio_dir(path))
+                cards = store.saved_cards(path, lookup, wanted, self.audio_dir(path), self.elsewhere(path))
             except sqlite3.OperationalError as exc:  # Being written to: answered from the other databases.
                 if not store.is_busy(exc):
                     raise
@@ -256,7 +260,7 @@ class DictionaryApp:
 
     def card(self, name, ref):
         path = self.database(name)
-        found = store.card(path, ref, self.audio_dir(path))
+        found = store.card(path, ref, self.audio_dir(path), self.elsewhere(path))
         if found is None:
             return None
         found['css'] = self.css()
@@ -296,7 +300,16 @@ class DictionaryApp:
         # archived with the saved pages (Oxford, Cambridge ...), Lexin's table sounds. The old media/ folder
         # next to the databases is not read.
         data = store.saved_media(self.database(database), name)
-        return (data, kind) if data else None
+        if data:
+            return data, kind
+        for other, folder in self.elsewhere(self.database(database)):  # A card saved in one database, its
+            path = folder / name                                         # recording kept by another.
+            if path.is_file() and path.resolve().parent == folder.resolve():
+                return path.read_bytes(), kind
+            data = store.packed_media(other, name)
+            if data:
+                return data, kind
+        return None
 
 
 def error_text(exc):
