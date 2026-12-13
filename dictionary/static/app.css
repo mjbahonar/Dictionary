@@ -2076,3 +2076,34 @@ html:root[data-theme] { background-attachment: fixed; }
 }
 @media (max-width: 380px) { .bar-actions { gap: 4px; } .bar-button, .menu-toggle { width: 36px !important; height: 36px !important; } }
 
+
+/* The contents of a long answer on a window too narrow to have it beside the answer: a round list button
+   (above "back to the top", only while the page has contents) opens it as a sheet from the bottom. */
+.toc-button { display: none; }
+.toc-backdrop { display: none; }
+@media (max-width: 1179px) {
+  body:has(.dict-toc) .toc-button { display: grid; bottom: 76px; background: var(--panel); color: var(--accent); }
+  body:not(:has(#to-top:not([hidden]))) .toc-button { bottom: 18px; }
+  .toc-backdrop { display: block; position: fixed; inset: 0; z-index: 64; background: rgba(0, 0, 0, .45); opacity: 0;
+    pointer-events: none; transition: opacity .25s; }
+  body.toc-open .toc-backdrop { opacity: 1; pointer-events: auto; }
+  .dict-toc { display: flex !important; flex-direction: column; gap: 1px; position: fixed !important; z-index: 65; inset-inline: 0; bottom: 0; top: auto !important;
+    max-height: 72vh; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+    background: var(--panel); color: var(--text); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, .3); transform: translateY(105%); visibility: hidden;
+    transition: transform .28s ease, visibility 0s linear .28s; }
+  .dict-toc::before { content: ""; align-self: center; width: 42px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 0 10px; flex: none; }
+  body.toc-open .dict-toc { transform: none; visibility: visible; transition: transform .28s ease; }
+  .dict-toc .dict-toc-link { font-size: 15px; padding: 9px 12px; }
+  .dict-toc .dict-toc-top { display: none; }
+}
+@media (max-width: 860px) { body:has(.dict-toc) .toc-button { bottom: 72px; } body:not(:has(#to-top:not([hidden]))) .toc-button { bottom: 14px; } }
+
+/* The bar on top of a narrow window: frosted glass again (the blur sits behind its content, so the
+   sliding menu is not held inside it), and Ubuntu's bar nearly solid. */
+@media (max-width: 860px) {
+  .sidebar::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
+}
+:root[data-theme="ubuntu"] .sidebar { background: rgba(44, 0, 30, .95); }
+@media (prefers-color-scheme: dark) { :root[data-theme="ubuntu"] .sidebar { background: rgba(18, 4, 14, .97); } }

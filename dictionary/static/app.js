@@ -101,7 +101,7 @@ async function load() {
   $('#menu-toggle').title = t('app.menu');
   $('#menu-toggle').setAttribute('aria-label', t('app.menu'));
   for (const [id, key] of [['#bar-search', 'app.search'], ['#bar-history', 'history.open'], ['#bar-settings', 'settings.open'],
-    ['#drawer-close', 'app.close'], ['#to-top', 'app.top']]) {
+    ['#drawer-close', 'app.close'], ['#to-top', 'app.top'], ['#toc-button', 'dict.toc']]) {
     $(id).title = t(key);
     $(id).setAttribute('aria-label', t(key));
   }
@@ -898,6 +898,7 @@ function withToc(top, sections, { word, strip = null, names = [] }) {
       el('span', { class: 'dict-toc-text', text }), tag ? el('span', { class: 'dict-toc-pos ' + tag.cls, text: tag.short }) : null);
     Object.assign(a, {
       onclick: () => {
+        document.body.classList.remove('toc-open');  // The sheet on a narrow window closes.
         if (target.tagName === 'DETAILS') target.open = true;
         target.scrollIntoView({ block: 'start' });
       } });
@@ -1457,6 +1458,11 @@ async function boot() {
   $('#drawer-close').addEventListener('click', () => toggleDrawer(false));
   $('#drawer-backdrop').addEventListener('click', () => toggleDrawer(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.sidebar').classList.contains('open')) toggleDrawer(false); });
+  // The contents of a long answer: beside it on a wide window; on a narrower one, the round list button
+  // opens it as a sheet from the bottom (a link, the backdrop or Escape closes it).
+  $('#toc-button').addEventListener('click', () => document.body.classList.toggle('toc-open'));
+  $('#toc-backdrop').addEventListener('click', () => document.body.classList.remove('toc-open'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('toc-open'); });
   // Back to the top of a long page.
   const toTop = $('#to-top');
   toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
