@@ -461,7 +461,7 @@ class SettingsTest(unittest.TestCase):
             path = Path(folder) / 'settings.toml'
             path.write_text('databases = "unclosed\nport = "x"\n', encoding='utf-8')
             with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(load(path).port, 0)
+                self.assertEqual(load(path).port, 8765)
             path.write_text('port = "x"\nopen_browser = false\n', encoding='utf-8')
             self.assertEqual((load(path).port, load(path).open_browser), (0, False))
 
@@ -475,7 +475,7 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(state['found'], ['English.sqlite3', 'Old.sqlite3'])
             self.assertEqual(load(path).databases, cache)
             self.assertEqual(load(path).english_accent, 'uk')
-            self.assertEqual(load(path).port, 0)  # A port given at start is not saved.
+            self.assertEqual(load(path).port, 8765)  # A port given at start is not saved.
             with self.assertRaises(ValueError):
                 app.save_settings({'databases': str(Path(folder) / 'missing'), 'audio': str(audio)})
             save(path, load(path))

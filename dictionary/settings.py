@@ -11,7 +11,7 @@ DEFAULTS = {
     'databases': 'C:/Anki-Card-Generator/Cache',
     'audio': 'C:/Anki-Card-Generator/Audio',
     'english_accent': 'us',
-    'port': 0,
+    'port': 8765,
     'open_browser': True,
     'word_list': '',
 }
@@ -22,7 +22,8 @@ class Settings:
     databases: Path    # Folder whose *.sqlite3 files are searched (not *.before-* backups).
     audio: Path        # Folder with one subfolder of recordings per database, named after its file.
     english_accent: str = 'us'
-    port: int = 0      # 0: any free port.
+    port: int = 8765   # The same port each time, so the browser keeps the page's theme and clipboard
+                       # permission (a page on another port is another site to it); 0: any free port.
     open_browser: bool = True
     word_list: str = ''   # File the "Add to list" button adds words to (.xlsx, .csv, .txt); '' for none.
 
@@ -67,7 +68,8 @@ audio = {audio}
 # Which Fastdic recording to play first: "us" or "uk".
 english_accent = {english_accent}
 
-# Port of the local page (0 = any free port) and whether to open it in the browser at start.
+# Port of the local page and whether to open it in the browser at start. Keep the same port: the browser
+# remembers the theme and the clipboard permission (Paste) per port. 0 = any free port each time.
 port = {port}
 open_browser = {open_browser}
 

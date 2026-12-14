@@ -23,11 +23,20 @@ def main(argv=None):
         settings = settings_module.Settings(**{**settings.__dict__, 'port': args.port})
     if not settings.databases.is_dir():  # Still starts: the folders can be chosen on the page (Settings).
         print(f'The databases folder does not exist: {settings.databases}', file=sys.stderr)
+    open_browser = False if args.no_browser else None
     try:
-        return serve(settings, open_browser=False if args.no_browser else None, settings_path=args.settings)
+        return serve(settings, open_browser=open_browser, settings_path=args.settings)
     except OSError as exc:  # The port is taken, most often: another copy is running.
-        print(f'Could not start on port {settings.port}: {exc}. Is the dictionary already open? '
-              'Use another port (--port, or port = 0 in settings.toml).', file=sys.stderr)
+        if not settings.port:
+            print(f'Could not start: {exc}', file=sys.stderr)
+            return 1
+        print(f'Port {settings.port} is taken ({exc}): is the dictionary already open? Starting on another port; '
+              'there the browser does not remember the theme or the Paste permission.', file=sys.stderr)
+    try:
+        return serve(settings_module.Settings(**{**settings.__dict__, 'port': 0}), open_browser=open_browser,
+                     settings_path=args.settings)
+    except OSError as exc:
+        print(f'Could not start: {exc}', file=sys.stderr)
         return 1
 
 
