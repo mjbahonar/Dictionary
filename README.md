@@ -64,6 +64,12 @@ A database without that table still works, from the audio folder.
 - **History**: every word looked up, newest first, with how often and when; filter it, look a word up
   again, add it to the list, remove it. Kept in `history.json` next to the settings file, so closing the
   window or the app does not lose it.
+- **Word list** page: every word of the list file in a table: when it was added (automatic), its source
+  (type one for new words, e.g. the book you are reading), whether it is in Anki, how often it was looked
+  up, a note, and deleted words. Pick rows with their boxes (Shift + click: a range) and mark them in Anki
+  or not, set their source, delete them (taken out of the file, kept on the page to be put back) or remove
+  them for good. Sort by any column, filter, export the picked or shown rows as Excel, CSV or TXT. The
+  list file stays one word a line; the rest is kept in `wordlist.json` next to the settings file.
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.

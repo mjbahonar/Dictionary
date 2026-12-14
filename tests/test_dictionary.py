@@ -491,6 +491,33 @@ class WordListTest(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_list_page(self):
+        """The word list page: dates and sources kept apart, deleting takes the line out of the file and keeps
+        the record, putting back adds it at the end, export in three kinds."""
+        words = self.folder / 'daily.txt'
+        words.write_bytes('andre\r\nhybelen\r\nstå\r\n'.encode('utf-8'))
+        kept = self.folder / 'wordlist.json'
+        wordlist.change(kept, str(words), [], {'default_source': 'Book A'})
+        wordlist.add_word(str(words), 'bok')
+        wordlist.note_added(kept, str(words), 'bok')
+        wordlist.change(kept, str(words), ['hybelen', 'bok'], {'anki': True})
+        wordlist.change(kept, str(words), ['STÅ'], {'deleted': True})
+        self.assertEqual(words.read_bytes(), b'andre\r\nhybelen\r\nbok\r\n')
+        rows = {r['word']: r for r in wordlist.list_table(kept, str(words), [{'word': 'bok', 'count': 2}])['rows']}
+        self.assertEqual((rows['bok']['source'], rows['bok']['anki'], rows['bok']['looked'], rows['bok']['row']), ('Book A', True, 2, 3))
+        self.assertTrue(rows['bok']['added'])
+        self.assertTrue(rows['stå']['deleted'] and rows['stå']['row'] is None)
+        self.assertFalse(rows['andre']['anki'] or rows['andre']['added'])
+        wordlist.change(kept, str(words), ['stå'], {'deleted': False})
+        self.assertTrue(words.read_bytes().endswith('bok\r\nstå\r\n'.encode('utf-8')))
+        table = wordlist.list_table(kept, str(words))
+        self.assertFalse(any(r['deleted'] for r in table['rows']))
+        data, kind, name = wordlist.export(table, ['bok'], 'csv')
+        self.assertEqual(name, 'daily.csv')
+        self.assertIn('bok,3,', data.decode('utf-8-sig'))
+        self.assertEqual(wordlist.export(table, None, 'txt')[0].decode().split(), ['andre', 'hybelen', 'bok', 'stå'])
+        self.assertTrue(wordlist.export(table, None, 'xlsx')[0].startswith(b'PK'))
+
     def test_excel(self):
         import openpyxl
         path = self.folder / 'Words.xlsx'

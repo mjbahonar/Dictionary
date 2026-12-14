@@ -100,7 +100,7 @@ async function load() {
   document.querySelectorAll('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
   $('#menu-toggle').title = t('app.menu');
   $('#menu-toggle').setAttribute('aria-label', t('app.menu'));
-  for (const [id, key] of [['#bar-search', 'app.search'], ['#bar-history', 'history.open'], ['#bar-settings', 'settings.open'],
+  for (const [id, key] of [['#bar-search', 'app.search'], ['#bar-list', 'wl.open'], ['#bar-history', 'history.open'], ['#bar-settings', 'settings.open'],
     ['#drawer-close', 'app.close'], ['#to-top', 'app.top'], ['#toc-button', 'dict.toc']]) {
     $(id).title = t(key);
     $(id).setAttribute('aria-label', t(key));
@@ -115,6 +115,7 @@ async function load() {
   banner('', '');
   if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());
   if (!$('#history').hidden) { $('#history').hidden = true; toggleHistory(); }
+  if (!$('#wordlist').hidden) { $('#wordlist').hidden = true; toggleWordList(); }
   $('#page').replaceChildren(renderDictionary());
 }
 
@@ -225,7 +226,7 @@ function toggleSettings() {
   if (!state.info) return;  // The page did not load (no session token).
   if (box.hidden) box.replaceChildren(renderSettings());
   box.hidden = !box.hidden;
-  if (!box.hidden) $('#history').hidden = true;
+  if (!box.hidden) { $('#history').hidden = true; $('#wordlist').hidden = true; }
 }
 
 // ---------------------------------------------------------------- word list and history
@@ -290,6 +291,7 @@ const addButton = (word) => {
 // Look a word up from anywhere (the history, the right-click menu): the dictionary page's own search.
 function lookUp(word) {
   $('#history').hidden = true;
+  $('#wordlist').hidden = true;
   $('#settings').hidden = true;
   if (dict.searchWord) dict.searchWord(word, { from: true });
   window.scrollTo({ top: 0 });
@@ -301,6 +303,7 @@ async function toggleHistory() {
   if (!state.info) return;
   if (!box.hidden) { box.hidden = true; return; }
   $('#settings').hidden = true;
+  $('#wordlist').hidden = true;
   box.hidden = false;
   box.replaceChildren(el('div', { class: 'settings-card history-card' }, el('div', { class: 'dict-skeleton' }, el('div', { class: 'sk sk-line' }))));
   try {
@@ -1438,6 +1441,8 @@ async function boot() {
   });
   $('#settings-button').addEventListener('click', toggleSettings);
   $('#history-button').addEventListener('click', toggleHistory);
+  $('#list-button').addEventListener('click', toggleWordList);
+  $('#bar-list').addEventListener('click', () => { toggleWordList(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   // Narrow windows: the bar on top has search, history and settings; the menu button slides the menu in
   // (language, theme, folders). The backdrop, × and Escape close it.
   $('#bar-settings').addEventListener('click', () => { toggleSettings(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -1445,6 +1450,7 @@ async function boot() {
   $('#bar-search').addEventListener('click', () => {
     $('#settings').hidden = true;
     $('#history').hidden = true;
+    $('#wordlist').hidden = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     const input = document.querySelector('.dict-search input');
     if (input) { input.focus({ preventScroll: true }); input.select(); }
@@ -1490,3 +1496,186 @@ async function boot() {
 }
 
 boot();
+
+// ---------------------------------------------------------------- the word list page
+// Every word of the list file, with what the app keeps about it (wordlist.json): when it was added, its
+// source, whether it is in Anki, a note, whether it was deleted (taken out of the file, kept to be put
+// back). Rows are picked with their boxes (Shift: a range); the bar above acts on the picked ones.
+// Export: the picked rows, else the rows shown.
+async function toggleWordList() {
+  const box = $('#wordlist');
+  if (!state.info) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  if (!state.info?.settings?.word_list) {
+    flash('error', t('list.none'));
+    if ($('#settings').hidden) toggleSettings();
+    return;
+  }
+  $('#settings').hidden = true;
+  $('#history').hidden = true;
+  box.hidden = false;
+  box.replaceChildren(el('div', { class: 'settings-card history-card' }, el('div', { class: 'dict-skeleton' }, el('div', { class: 'sk sk-line' }))));
+  try {
+    box.replaceChildren(renderWordList(await api('GET', '/api/list')));
+  } catch (e) { box.hidden = true; banner('error', e.error); }
+}
+
+function renderWordList(data) {
+  let table = data;
+  const picked = new Set();  // Lower-case words.
+  let lastPicked = null;
+  let sortBy = 'row';
+  let sortUp = true;
+  const key = (w) => w.toLowerCase();
+  const locale = state.lang === 'fa' ? 'fa-IR' : undefined;
+  const when = (stamp) => stamp ? new Date(stamp).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+  const filter = el('input', { type: 'search', placeholder: t('history.filter'), 'aria-label': t('history.filter'), dir: 'auto', autocomplete: 'off', spellcheck: 'false' });
+  const show = el('select', { class: 'wl-show', 'aria-label': t('wl.show') },
+    ...['all', 'list', 'deleted', 'anki', 'not_anki'].map((v) => el('option', { value: v, text: t('wl.show_' + v) })));
+  const source = el('input', { type: 'text', class: 'wl-source', dir: 'auto', value: table.default_source || '', placeholder: t('wl.default_source_hint'),
+    'aria-label': t('wl.default_source') });
+  source.addEventListener('change', () => send([], { default_source: source.value.trim() }, true));
+  const count = el('span', { class: 'badge' });
+  const body = el('tbody');
+  const all = el('input', { type: 'checkbox', 'aria-label': t('wl.pick_all') });
+  const bulk = el('div', { class: 'wl-bulk', hidden: true });
+
+  const shown = () => {
+    const wanted = filter.value.trim().toLowerCase();
+    const mode = show.value;
+    let rows = table.rows.filter((r) => (!wanted || r.word.toLowerCase().includes(wanted) || (r.source || '').toLowerCase().includes(wanted)
+      || (r.note || '').toLowerCase().includes(wanted))
+      && (mode === 'all' || (mode === 'list' && !r.deleted) || (mode === 'deleted' && r.deleted)
+        || (mode === 'anki' && r.anki) || (mode === 'not_anki' && !r.anki && !r.deleted)));
+    const value = (r) => sortBy === 'row' ? (r.row ?? 1e9) : sortBy === 'anki' ? +r.anki : sortBy === 'looked' ? r.looked : String(r[sortBy] || '').toLowerCase();
+    rows = [...rows].sort((a, b) => { const x = value(a); const y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * (sortUp ? 1 : -1); });
+    return rows;
+  };
+
+  async function send(words, values, quiet = false) {
+    try {
+      table = await api('POST', '/api/list/change', { words, values });
+      if (!quiet) flash('ok', t('wl.saved', { count: words.length }));
+      refreshList();
+      draw();
+    } catch (e) { banner('error', e.error); }
+  }
+  async function download(format) {
+    const words = picked.size ? table.rows.filter((r) => picked.has(key(r.word))).map((r) => r.word) : shown().map((r) => r.word);
+    try {
+      const response = await fetch('/api/list/export', { method: 'POST', headers: { 'X-Token': state.token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ words, format }) });
+      if (!response.ok) throw await response.json().catch(() => ({ error: response.statusText }));
+      const name = decodeURIComponent((response.headers.get('Content-Disposition') || '').split("''")[1] || 'words.' + format);
+      const link = el('a', { href: URL.createObjectURL(await response.blob()), download: name });
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    } catch (e) { banner('error', e.error || t('error.network')); }
+  }
+
+  const pickedWords = () => table.rows.filter((r) => picked.has(key(r.word))).map((r) => r.word);
+  function drawBulk() {
+    bulk.hidden = !picked.size;
+    if (!picked.size) return;
+    const words = pickedWords();
+    const rows = table.rows.filter((r) => picked.has(key(r.word)));
+    const deleted = rows.filter((r) => r.deleted).length;
+    const button = (text, onclick, cls = 'btn') => el('button', { class: cls, type: 'button', text, onclick });
+    bulk.replaceChildren(...[
+      el('span', { class: 'wl-picked', text: t('wl.picked', { count: picked.size }) }),
+      button('✓ ' + t('wl.to_anki'), () => send(words, { anki: true })),
+      button(t('wl.not_anki'), () => send(words, { anki: false })),
+      button(t('wl.set_source'), () => {
+        const value = prompt(t('wl.set_source_ask', { count: words.length }), rows[0]?.source || source.value);
+        if (value !== null) send(words, { source: value.trim() });
+      }),
+      deleted < rows.length ? button(t('wl.delete'), () => {
+        if (confirm(t('wl.delete_ask', { count: rows.length - deleted, file: table.file }))) { send(words, { deleted: true }); }
+      }, 'btn danger') : null,
+      deleted ? button(t('wl.restore'), () => send(words, { deleted: false })) : null,
+      deleted ? button(t('wl.forget'), () => {
+        if (confirm(t('wl.forget_ask', { count: deleted }))) { picked.clear(); send(words, { forget: true }); }
+      }, 'btn danger') : null,
+      button(t('wl.unpick'), () => { picked.clear(); draw(); }, 'btn ghost')].filter(Boolean));
+  }
+
+  const head = el('tr');
+  const columns = [['row', '#'], ['word', t('wl.col_word')], ['added', t('wl.col_added')], ['source', t('wl.col_source')],
+    ['anki', t('wl.col_anki')], ['looked', t('wl.col_looked')], ['note', t('wl.col_note')], ['deleted', t('wl.col_status')]];
+  head.append(el('th', { class: 'wl-pick' }, all), ...columns.map(([name, label]) => el('th', { class: 'wl-' + name },
+    el('button', { type: 'button', class: 'wl-sort', 'data-col': name, text: label, onclick: () => {
+      sortUp = sortBy === name ? !sortUp : true; sortBy = name; draw();
+    } }))));
+  all.addEventListener('change', () => {
+    for (const r of shown()) { if (all.checked) picked.add(key(r.word)); else picked.delete(key(r.word)); }
+    draw();
+  });
+
+  function pick(rows, index, on, range) {
+    if (range && lastPicked !== null) {
+      const from = Math.min(lastPicked, index);
+      const to = Math.max(lastPicked, index);
+      for (let i = from; i <= to; i++) { if (on) picked.add(key(rows[i].word)); else picked.delete(key(rows[i].word)); }
+    } else if (on) picked.add(key(rows[index].word)); else picked.delete(key(rows[index].word));
+    lastPicked = index;
+    draw();
+  }
+
+  function draw() {
+    const rows = shown();
+    const inList = table.rows.filter((r) => !r.deleted).length;
+    count.textContent = t('wl.count', { count: inList, anki: table.rows.filter((r) => r.anki && !r.deleted).length });
+    for (const b of head.querySelectorAll('.wl-sort')) b.dataset.sort = b.dataset.col === sortBy ? (sortUp ? 'up' : 'down') : '';
+    all.checked = rows.length > 0 && rows.every((r) => picked.has(key(r.word)));
+    all.indeterminate = !all.checked && rows.some((r) => picked.has(key(r.word)));
+    if (!rows.length) {
+      body.replaceChildren(el('tr', {}, el('td', { colspan: 9, class: 'hint wl-empty', text: t(table.rows.length ? 'history.none_match' : 'wl.empty') })));
+      drawBulk();
+      return;
+    }
+    body.replaceChildren(...rows.slice(0, 3000).map((r, i) => {
+      const box = el('input', { type: 'checkbox', 'aria-label': r.word });
+      box.checked = picked.has(key(r.word));
+      box.addEventListener('click', (e) => pick(rows, i, box.checked, e.shiftKey));
+      const edit = (field) => {
+        const input = el('input', { type: 'text', class: 'wl-edit', dir: 'auto', value: r[field] || '', 'aria-label': t('wl.col_' + field) + ': ' + r.word });
+        input.addEventListener('change', () => send([r.word], { [field]: input.value.trim() }, true));
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+        return input;
+      };
+      const anki = el('input', { type: 'checkbox', class: 'wl-anki', 'aria-label': t('wl.col_anki') + ': ' + r.word });
+      anki.checked = r.anki;
+      anki.addEventListener('change', () => send([r.word], { anki: anki.checked }, true));
+      return el('tr', { class: (r.deleted ? 'deleted ' : '') + (box.checked ? 'picked' : '') },
+        el('td', { class: 'wl-pick' }, box),
+        el('td', { class: 'wl-row', text: r.row ?? '–' }),
+        el('td', { class: 'wl-word' }, el('button', { class: 'history-word', dir: 'auto', text: r.word, title: t('dict.look_up', { word: r.word }),
+          onclick: () => { $('#wordlist').hidden = true; lookUp(r.word); } })),
+        el('td', { class: 'wl-added', text: when(r.added) || '–' }),
+        el('td', { class: 'wl-source' }, edit('source')),
+        el('td', { class: 'wl-anki' }, anki),
+        el('td', { class: 'wl-looked', text: r.looked ? '×' + r.looked : '' }),
+        el('td', { class: 'wl-note' }, edit('note')),
+        el('td', { class: 'wl-deleted' }, r.deleted
+          ? el('button', { class: 'wl-state gone', type: 'button', title: t('wl.restore'), text: t('wl.deleted_on', { date: when(r.deleted) }),
+            onclick: () => send([r.word], { deleted: false }) })
+          : el('span', { class: 'wl-state', text: t('wl.in_file') })));
+    }));
+    drawBulk();
+  }
+  filter.addEventListener('input', () => { lastPicked = null; draw(); });
+  show.addEventListener('change', () => { lastPicked = null; draw(); });
+  draw();
+  const exportButton = (format, label) => el('button', { class: 'btn', type: 'button', text: label, title: t('wl.export_hint'), onclick: () => download(format) });
+  return el('div', { class: 'settings-card history-card wl-card' },
+    el('div', { class: 'history-top' }, el('h2', { text: t('wl.title') }), el('code', { class: 'wl-file', text: table.file }), count),
+    el('p', { class: 'hint', text: table.kept ? t('wl.desc', { file: table.file }) : t('history.not_kept') }),
+    el('div', { class: 'wl-tools' }, filter, show,
+      el('label', { class: 'wl-source-label' }, el('span', { text: t('wl.default_source') }), source),
+      el('div', { class: 'wl-export' }, el('span', { text: t('wl.export') }), exportButton('xlsx', 'Excel'), exportButton('csv', 'CSV'), exportButton('txt', 'TXT'))),
+    bulk,
+    el('div', { class: 'wl-scroll' }, el('table', { class: 'wl-table' }, el('thead', {}, head), body)),
+    el('div', { class: 'settings-actions' },
+      el('button', { class: 'btn', type: 'button', text: t('settings.cancel'), onclick: () => { $('#wordlist').hidden = true; } })));
+}

@@ -2107,3 +2107,47 @@ html:root[data-theme] { background-attachment: fixed; }
 }
 :root[data-theme="ubuntu"] .sidebar { background: rgba(44, 0, 30, .95); }
 @media (prefers-color-scheme: dark) { :root[data-theme="ubuntu"] .sidebar { background: rgba(18, 4, 14, .97); } }
+
+/* The word list page. */
+.wl-card { max-width: 1320px; }
+.wl-file { font-size: 12px; color: var(--muted); }
+.wl-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wl-tools input[type="search"] { flex: 1 1 200px; min-width: 160px; }
+.wl-tools :is(input, select) { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); font: inherit; }
+.wl-source-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.wl-source-label input { width: 170px; }
+.wl-export { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.wl-export .btn { padding: 6px 10px; }
+.wl-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px;
+  background: var(--accent-soft); position: sticky; top: 8px; z-index: 5; }
+.wl-bulk[hidden] { display: none; }
+.wl-bulk .btn { padding: 6px 12px; }
+.wl-picked { font-weight: 700; color: var(--accent); margin-inline-end: 4px; }
+.wl-scroll { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 12px; }
+.wl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wl-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); text-align: start; padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.wl-table th.wl-pick { padding: 8px 10px; }
+.wl-sort { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); padding: 9px 10px; cursor: pointer; width: 100%; text-align: start; }
+.wl-sort[data-sort="up"]::after { content: " ▲"; font-size: 9px; }
+.wl-sort[data-sort="down"]::after { content: " ▼"; font-size: 9px; }
+.wl-table td { padding: 4px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.wl-table tr.picked td { background: var(--accent-soft); }
+.wl-table tr.deleted .history-word { text-decoration: line-through; opacity: .6; }
+.wl-table td.wl-row, .wl-table td.wl-looked { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.wl-table td.wl-added { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.wl-table td.wl-word { min-width: 110px; }
+.wl-table td.wl-anki, .wl-table th.wl-anki { text-align: center; }
+.wl-table input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.wl-edit { width: 100%; min-width: 110px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 5px 7px; }
+.wl-edit:hover { border-color: var(--line); }
+.wl-edit:focus { border-color: var(--accent); background: var(--panel); outline: none; }
+.wl-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.wl-state.gone { border: 1px dashed color-mix(in srgb, #c62828 50%, transparent); background: none; color: #c62828; border-radius: 8px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+.wl-state.gone:hover { background: color-mix(in srgb, #c62828 10%, transparent); }
+.wl-empty { text-align: center; padding: 24px !important; }
+@media (prefers-color-scheme: dark) { .wl-state.gone { color: #ff8a80; } }
+@media (max-width: 860px) {
+  .wl-source-label, .wl-export { width: 100%; }
+  .wl-source-label input { flex: 1; }
+  .wl-scroll { max-height: none; }
+}

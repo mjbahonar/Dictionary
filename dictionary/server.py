@@ -13,7 +13,7 @@ import re
 import secrets
 import sqlite3
 import threading
-from urllib.parse import parse_qs, unquote
+from urllib.parse import parse_qs, quote, unquote
 import webbrowser
 
 from dictionary import __version__, i18n, settings as settings_file, store, wordlist
@@ -186,8 +186,29 @@ class DictionaryApp:
     def history(self):
         return {'words': wordlist.read_history(self.history_path), 'kept': self.history_path is not None}
 
-    def add_to_list(self, word):
-        return wordlist.add_word(self.settings.word_list, word)
+    @property
+    def records_path(self):
+        """wordlist.json next to the settings file: what the word list page keeps about each word."""
+        return self.settings_path.with_name('wordlist.json') if self.settings_path else None
+
+    def add_to_list(self, word, source=None):
+        found = wordlist.add_word(self.settings.word_list, word)
+        if found.get('added'):
+            wordlist.note_added(self.records_path, self.settings.word_list, word, source)
+        return found
+
+    def list_table(self):
+        table = wordlist.list_table(self.records_path, self.settings.word_list, wordlist.read_history(self.history_path))
+        table['kept'] = self.records_path is not None
+        return table
+
+    def change_list(self, words, values):
+        allowed = {k: values[k] for k in ('anki', 'source', 'note', 'deleted', 'forget', 'default_source') if k in values}
+        wordlist.change(self.records_path, self.settings.word_list, words, allowed)
+        return self.list_table()
+
+    def export_list(self, words, kind):
+        return wordlist.export(self.list_table(), words, kind)
 
     def settings_state(self):
         return {'databases': str(self.settings.databases), 'audio': str(self.settings.audio),
@@ -331,13 +352,15 @@ def make_handler(app, port_holder):
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 pass  # The page went on before the answer came (a new search, a reload): nothing to answer.
 
-        def _send(self, status, body, content_type='application/json'):
+        def _send(self, status, body, content_type='application/json', download=None):
             data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode('utf-8')
             self.send_response(status)
             self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith(('text/', 'application/json')) else ''))
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'max-age=86400' if content_type in ('font/ttf', 'audio/mpeg') else 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
+            if download:
+                self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(download))
             self.send_header('Content-Security-Policy',
                              "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:")
             self.end_headers()
@@ -392,6 +415,8 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, app.settings_state())
                 if route == '/api/history':
                     return self._send(HTTPStatus.OK, app.history())
+                if route == '/api/list':
+                    return self._send(HTTPStatus.OK, app.list_table())
                 if route == '/api/list/words':  # The words already in the word list, to show them as added.
                     return self._send(HTTPStatus.OK, {'words': wordlist.list_words(app.settings.word_list)})
                 if route == '/api/search/status':
@@ -427,7 +452,12 @@ def make_handler(app, port_holder):
                 if self.path == '/api/browse':
                     return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''), str(body.get('kind') or 'folder'))})
                 if self.path == '/api/list/add':
-                    return self._send(HTTPStatus.OK, app.add_to_list(body.get('word')))
+                    return self._send(HTTPStatus.OK, app.add_to_list(body.get('word'), body.get('source')))
+                if self.path == '/api/list/change':
+                    return self._send(HTTPStatus.OK, app.change_list(body.get('words') or [], body.get('values') or {}))
+                if self.path == '/api/list/export':
+                    data, kind, name = app.export_list(body.get('words'), str(body.get('format') or 'csv'))
+                    return self._send(HTTPStatus.OK, data, kind, name)
                 if self.path == '/api/history/add':
                     wordlist.remember(app.history_path, body.get('word'))
                     return self._send(HTTPStatus.OK, {'ok': True})
