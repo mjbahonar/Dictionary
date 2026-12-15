@@ -3,7 +3,7 @@
 // from dictionary/i18n.py. Taken from Anki Card Generator's Dictionary page, without online lookups.
 
 const $ = (selector) => document.querySelector(selector);
-const state = { token: '', lang: localStorage.getItem('gui.lang') || 'en', strings: {}, info: null };
+const state = { token: '', lang: document.documentElement.dataset.keptLang || localStorage.getItem('gui.lang') || 'en', strings: {}, info: null };
 
 // Flags for the interface language picker, drawn inline (flag emoji do not render on Windows).
 function usFlag() {
@@ -172,9 +172,16 @@ function toggleThemeMenu(open) {
   chosen?.focus({ preventScroll: true });
 }
 
+// The theme and language are kept by the app itself (page.json), so that the next start has them on any port
+// and in any browser.
+function keepPage() {
+  api('POST', '/api/page', { theme: currentTheme(), lang: state.lang }).catch(() => {});
+}
+
 function chooseTheme(name) {
   document.documentElement.dataset.theme = name;
   try { localStorage.setItem('gui.theme', name); } catch { /* Not kept: private window. */ }
+  keepPage();
   renderThemePicker();
   updateSheets();
 }
@@ -478,6 +485,7 @@ async function chooseLanguage(code) {
   if (code === state.lang) return;
   state.lang = code;
   localStorage.setItem('gui.lang', state.lang);
+  keepPage();
   await load();
 }
 
@@ -1487,6 +1495,8 @@ function takeToken() {
 
 async function boot() {
   takeToken();
+  // The theme chosen before the app kept it itself: handed over from this browser, once.
+  if (!document.documentElement.dataset.keptTheme && localStorage.getItem('gui.theme')) keepPage();
   window.addEventListener('hashchange', () => { if (takeToken()) load().catch((e) => banner('error', e.error)); });
   $('#language-button').addEventListener('click', () => toggleLanguageMenu());
   $('#theme-button').addEventListener('click', () => { toggleLanguageMenu(false); toggleThemeMenu(); });

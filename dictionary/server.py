@@ -1,13 +1,14 @@
 """The Dictionary page: a small HTTP server on 127.0.0.1 and a browser page.
 
 Only reads the databases (see store), the recordings in the audio folders and the files of this app.
-Nothing is looked up online. The only files written are the settings file, the search history next to it
-and the word list chosen in Settings (see wordlist). The page talks to the server with a random
+Nothing is looked up online. The only files written are the settings file, the search history and the page's
+theme and language next to it, and the word list chosen in Settings (see wordlist). The page talks to the server with a random
 per-session token, and requests from other hosts or origins are refused.
 """
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -29,6 +30,7 @@ FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf', 'Aniron.ttf', 'Aniron-Bold.
               'MashinTahrir.ttf', 'MashinTahrir-Bold.ttf', 'MashinTahrir-Italic.ttf', 'MashinTahrir-Old.ttf',
               'MonstersInc.ttf', 'IRDastNevis.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
+PAGE_NAME = re.compile(r'[a-z]{2,20}')  # A theme's or a language's name in page.json.
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
 
 
@@ -75,6 +77,7 @@ class DictionaryApp:
         self.settings = settings
         self.settings_path = Path(settings_path) if settings_path else None
         self._dictionaries = {}  # Database path -> (file stamp, dictionaries saved in it).
+        self._page_lock = threading.Lock()
         self._browsing = threading.Lock()  # One folder dialog at a time.
         self.token = secrets.token_urlsafe(24)
 
@@ -190,6 +193,31 @@ class DictionaryApp:
     def records_path(self):
         """wordlist.json next to the settings file: what the word list page keeps about each word."""
         return self.settings_path.with_name('wordlist.json') if self.settings_path else None
+
+    @property
+    def page_path(self):
+        """page.json next to the settings file: the page's theme and language. Kept here and not only in the
+        browser, which forgets them when the page opens on another port or in another browser."""
+        return self.settings_path.with_name('page.json') if self.settings_path else None
+
+    def page(self):
+        """{'theme': name or '', 'lang': code or ''}; only plain names, as they are put in the page."""
+        try:
+            data = json.loads(self.page_path.read_text(encoding='utf-8')) if self.page_path else {}
+        except (OSError, ValueError):
+            data = {}
+        data = data if isinstance(data, dict) else {}
+        return {key: data[key] if PAGE_NAME.fullmatch(str(data.get(key) or '')) else '' for key in ('theme', 'lang')}
+
+    def save_page(self, values):
+        with self._page_lock:
+            page = self.page()
+            page.update({k: values[k] for k in page if PAGE_NAME.fullmatch(str(values.get(k) or ''))})
+            if self.page_path and page != self.page():
+                partial = self.page_path.with_name('page.json.saving')
+                partial.write_text(json.dumps(page), encoding='utf-8')
+                os.replace(partial, self.page_path)
+        return page
 
     def add_to_list(self, word, source=None):
         found = wordlist.add_word(self.settings.word_list, word)
@@ -401,6 +429,9 @@ def make_handler(app, port_holder):
                 data = (STATIC / name).read_bytes()
                 if name == 'index.html':  # A new script or style is fetched again, not taken from the cache.
                     data = data.replace(b'{version}', static_version().encode())
+                    page = app.page()  # The theme is in the page itself: it is drawn in it from the start.
+                    data = data.replace(b'data-theme="modern"', (
+                        f'data-theme="modern" data-kept-theme="{page["theme"]}" data-kept-lang="{page["lang"]}"').encode(), 1)
                 return self._send(HTTPStatus.OK, data, STATIC_FILES[name])
             if not self._authorized():
                 return self._send(HTTPStatus.FORBIDDEN, {'error': 'Missing or wrong session token'})
@@ -449,6 +480,8 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, {'choices': app.choices(names)})
                 if self.path == '/api/settings':
                     return self._send(HTTPStatus.OK, app.save_settings(body))
+                if self.path == '/api/page':
+                    return self._send(HTTPStatus.OK, app.save_page(body))
                 if self.path == '/api/browse':
                     return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''), str(body.get('kind') or 'folder'))})
                 if self.path == '/api/list/add':

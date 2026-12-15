@@ -12,6 +12,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+import urllib.request
 
 from dictionary import store, wordlist
 from dictionary.cards.restyle import restyle_card
@@ -407,6 +408,25 @@ class SoundTest(Base):
     def test_table_sound_kept_in_the_database(self):
         self.assertEqual(self.app.media(TABLE_SOUND, 'English'), (b'ID3table', 'audio/mpeg'))
         self.assertFalse((self.audio / 'English' / TABLE_SOUND).exists())  # Served, not written out.
+
+
+class PageTest(Base):
+    def test_theme_and_language_stay_for_the_next_start(self):
+        path = Path(self.temp.name) / 'settings.toml'
+        settings = Settings(databases=self.cache, audio=self.audio)
+        DictionaryApp(settings, path).save_page({'theme': 'calm', 'lang': 'fa'})
+        DictionaryApp(settings, path).save_page({'theme': 'paper"><script>'})  # Not a name: nothing changes.
+        self.assertEqual(DictionaryApp(settings, path).page(), {'theme': 'calm', 'lang': 'fa'})
+        server, _ = create_server(settings, port=0, settings_path=path)  # Another port: the page has the theme.
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            html = urllib.request.urlopen(f'http://127.0.0.1:{server.server_address[1]}/').read().decode()
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertIn('data-kept-theme="calm" data-kept-lang="fa"', html)
+        path.with_name('page.json').write_text('[broken', encoding='utf-8')
+        self.assertEqual(DictionaryApp(settings, path).page(), {'theme': '', 'lang': ''})
 
 
 class ServerTest(Base):

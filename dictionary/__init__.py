@@ -1,2 +1,2 @@
 """Dictionary: an offline, read-only dictionary over Anki Card Generator's databases."""
-__version__ = '1.2.0'
+__version__ = '1.3.0'

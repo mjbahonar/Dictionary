@@ -12,6 +12,6 @@ audio = "C:/Anki-Card-Generator/Audio"
 english_accent = "us"
 
 # Port of the local page and whether to open it in the browser at start. Keep the same port: the browser
-# remembers the theme and the clipboard permission (Paste) per port. 0 = any free port each time.
+# remembers the clipboard permission (Paste) per port. 0 = any free port each time.
 port = 8765
 open_browser = true

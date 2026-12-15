@@ -22,7 +22,7 @@ class Settings:
     databases: Path    # Folder whose *.sqlite3 files are searched (not *.before-* backups).
     audio: Path        # Folder with one subfolder of recordings per database, named after its file.
     english_accent: str = 'us'
-    port: int = 8765   # The same port each time, so the browser keeps the page's theme and clipboard
+    port: int = 8765   # The same port each time, so the browser keeps the page's clipboard
                        # permission (a page on another port is another site to it); 0: any free port.
     open_browser: bool = True
     word_list: str = ''   # File the "Add to list" button adds words to (.xlsx, .csv, .txt); '' for none.
@@ -69,7 +69,7 @@ audio = {audio}
 english_accent = {english_accent}
 
 # Port of the local page and whether to open it in the browser at start. Keep the same port: the browser
-# remembers the theme and the clipboard permission (Paste) per port. 0 = any free port each time.
+# remembers the clipboard permission (Paste) per port. 0 = any free port each time.
 port = {port}
 open_browser = {open_browser}
 

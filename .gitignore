@@ -15,6 +15,8 @@ fonts/MashinTahrir*.ttf
 fonts/MonstersInc.ttf
 # The search history (kept between sessions).
 history.json
+# The page's theme and language.
+page.json
 # What the word list page keeps about each word.
 wordlist.json
 # Persian handwriting for the Notebook theme.
