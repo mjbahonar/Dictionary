@@ -355,6 +355,20 @@ class CardTest(Base):
         html = self.app.dictionary('boka', dictionary='lexin:english')['sources'][0]['html']
         self.assertIn('<div class="lexin-form-note">boka → <b>bok</b></div>', html)
 
+    def test_lexin_second_spelling_of_an_entry(self):
+        from tests.fixtures import lexin_entry, make_database
+        # Lexin writes "heime" and "hjemme" in one entry, saved as "heime"; it has no inflected forms.
+        both = lexin_entry('heime', 'english') + '<span class="grunnform">hjemme</span>'
+        with tempfile.TemporaryDirectory() as folder:
+            for index in (True, False):
+                path = make_database(Path(folder) / f'{index}.sqlite3', [], index=index,
+                                     entries=[('c' * 64, 'bokmal', 'heime', both, ['heime'], [])])
+                for word in ('Hjemme', 'heime'):
+                    cards = store.saved_cards(path, word, [('lexin', 'en')])
+                    self.assertEqual(len(cards), 1, (index, word))
+                    self.assertNotIn('lexin-form-note', cards[0]['html'])  # Its own entry, not a form of it.
+                self.assertEqual(store.saved_cards(path, 'hjem'), [])
+
     def test_lexin_search_hit_card(self):
         card = self.app.card('English', 'e:' + 'b' * 64)
         self.assertEqual((card['source'], card['translation'], card['word']), ('lexin', 'persian', 'bok'))

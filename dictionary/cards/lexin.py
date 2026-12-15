@@ -8,6 +8,7 @@ LEXIN_TRANSLATIONS = {'english': 'en', 'persian': 'fa', 'ukrainian': 'uk'}  # Le
 TAG = re.compile(r'<[^>]+>')
 SEARCH_MARK = re.compile(r'<span class="(?:highlight|vFact[^"]*)">((?:(?!<span\b|</span>).)*)</span>', re.S)
 ROW_MARK = re.compile(r'class="([^"]*\bg-row-\d+[^"]*)"')
+BASE_FORM = re.compile(r'<span class="grunnform">(.*?)</span>', re.S)
 FORM_NOTE = re.compile(r'<div class="lexin-form-note">.*?<b>(.*?)</b></div>', re.S)
 
 
@@ -36,6 +37,11 @@ def clean_entry(entry_html):
     while previous != entry_html:
         previous, entry_html = entry_html, SEARCH_MARK.sub(r'\1', entry_html)
     return ROW_MARK.sub(_drop_row_marks, entry_html)
+
+
+def spellings(entry_html):
+    """The word as the entry itself writes it, each spelling it gives: "heime" and "hjemme" in one entry."""
+    return [visible_text(match) for match in BASE_FORM.findall(entry_html)]
 
 
 def form_note(word, base):

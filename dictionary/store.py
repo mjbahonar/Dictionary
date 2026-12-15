@@ -613,11 +613,46 @@ def _one_per_meaning(rows):
 LEXIN_COLUMNS = 'e.id, e.variant, e.headword, e.html, e.saved_at'
 
 
-def lexin_entries(db, word, indexed):
+SPELLING_FORMS = 8  # An entry with more forms than this is inflected: its other spellings are among its forms.
+
+
+@lru_cache(maxsize=16)
+def _other_spellings(path, stamp):
+    """{spelling: [entry ids]}: the second spellings of Lexin entries that the database does not list. Lexin
+    has "heime / hjemme" as one entry, saved with the headword "heime"; a word that is not inflected has no
+    forms either, so "hjemme" is written only inside the entry. Read once (about a second), and again when
+    the file has changed (stamp)."""
+    found = {}
+    with read_only(path) as db:
+        forms = {}
+        for ident, form in db.execute('SELECT entry_id, form FROM entry_forms WHERE entry_id IN (SELECT entry_id '
+                                      'FROM entry_forms GROUP BY entry_id HAVING COUNT(*) <= ?)', (SPELLING_FORMS,)):
+            forms.setdefault(ident, set()).add(form)
+        idents = list(forms)
+        for start in range(0, len(idents), 500):
+            chunk = idents[start:start + 500]
+            for ident, key, blob in db.execute(
+                    f'SELECT id, headword_key, html FROM entries WHERE id IN ({",".join("?" * len(chunk))})', chunk).fetchall():
+                for spelling in {normalize_headword(s) for s in lexin.spellings(lexin.unpack(blob))} - forms[ident] - {key, ''}:
+                    found.setdefault(spelling, []).append(ident)
+    return found
+
+
+def other_spellings(path, word):
+    """Ids of the Lexin entries that give the word as another spelling of their headword."""
+    try:
+        stat = Path(path).stat()
+        return _other_spellings(str(path), (stat.st_mtime_ns, stat.st_size)).get(normalize_headword(word), [])
+    except (OSError, sqlite3.Error):
+        return []
+
+
+def lexin_entries(db, word, indexed, spelled=()):
     """(own, bases): the Lexin entries [(id, variant, headword, html, saved_at)] whose headword is the word,
     and those of the words it is a form of. entries has no index on headword_key (and this app never makes
     one), so with a search index the word's entries are found through it (milliseconds, not a scan of the
-    whole table), plus any entries still waiting to be indexed."""
+    whole table), plus any entries still waiting to be indexed. spelled: ids from other_spellings, shown as
+    the word's own."""
     key = normalize_headword(word)
     if indexed:
         ids = {ref[2:] for ref, in db.execute(
@@ -635,6 +670,8 @@ def lexin_entries(db, word, indexed):
                               'AND e.headword_key = ?', (*chunk, key)).fetchall()
     else:
         own = db.execute(f'SELECT {LEXIN_COLUMNS} FROM entries e WHERE e.headword_key = ?', (key,)).fetchall()
+    if spelled:
+        own += db.execute(f'SELECT {LEXIN_COLUMNS} FROM entries e WHERE e.id IN ({",".join("?" * len(spelled))})', list(spelled)).fetchall()
     bases = db.execute(f'SELECT {LEXIN_COLUMNS} FROM entry_forms f JOIN entries e ON e.id = f.entry_id '
                        'WHERE f.form = ? AND e.headword_key != ?', (key, key)).fetchall()
     newest = lambda rows: sorted(rows, key=lambda r: r[4] or '', reverse=True)
@@ -645,7 +682,6 @@ def lexin_answer(db, word, variant, entries=None):
     """A Lexin card from the saved entries: the word's own entries, then those of the words it is a form
     of, each meaning once (dictionary_cache.offline_answer, without restoring any file). entries: (own,
     bases) from lexin_entries; read here (a scan) when not given."""
-    key = normalize_headword(word)
     if entries is None:
         entries = lexin_entries(db, word, False)
     own = _one_per_meaning([(r[0], r[2], r[3]) for r in entries[0] if r[1] == variant])
@@ -657,7 +693,7 @@ def lexin_answer(db, word, variant, entries=None):
         if text in shown:
             continue
         shown += ' ' + text
-        parts.append(html if normalize_headword(entry['headword']) == key else lexin.form_note(word, entry['headword']) + html)
+        parts.append(html if entry in own else lexin.form_note(word, entry['headword']) + html)
     return lexin.merge_form_notes(''.join(parts))
 
 
@@ -673,6 +709,7 @@ def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
     if not tokens or not path.is_file():
         return []
     found = []
+    spelled = other_spellings(path, word) if wanted is None or any(source == 'lexin' for source, _ in wanted) else []
     with read_only(path) as db:
         keys = {}
         indexed = has_index(db)
@@ -701,12 +738,13 @@ def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
                 f"({','.join('?' * len(refs))}) AND content != '' ORDER BY saved_at DESC", refs).fetchall()
         lexin_cards = []
         try:
-            entries = lexin_entries(db, word, indexed)
+            entries = lexin_entries(db, word, indexed, spelled)
             variants = {r[1] for rows in entries for r in rows}
             own_ids = [r[0] for r in entries[0]][:200]
             sound = db.execute(
                 f"SELECT r.sound FROM result_entries x JOIN results r ON r.key = x.key WHERE x.entry_id IN "
-                f"({','.join('?' * len(own_ids))}) AND r.sound != '' LIMIT 1", own_ids).fetchone() if own_ids else None
+                f"({','.join('?' * len(own_ids))}) AND r.sound != '' "
+                'ORDER BY r.word = ? COLLATE NOCASE DESC LIMIT 1', (*own_ids, ' '.join(tokens))).fetchone() if own_ids else None
             for variant in sorted(variants, key=lambda v: (v.count('-'), v)):  # English (no suffix) first.
                 translation = lexin.translation(variant)
                 if not _wants(wanted, 'lexin', translation):
