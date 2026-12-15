@@ -73,6 +73,8 @@ A database without that table still works, from the audio folder.
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
+- A Norwegian word looked up in another form than its own says which form it is, in English or Persian:
+  "gleder is the plural indefinite form of glede (flertall ubestemt form)".
 - English and Persian interface, and fourteen themes (in the settings panel; the theme and the language are kept in `page.json` next to the settings file, so the next
   start has them): **Modern** follows
   the computer's light or dark mode; **Calm** soft greys with one sage green and muted word-class colours, flat, light or dark

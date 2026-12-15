@@ -538,6 +538,12 @@ const PAPER_CSS = `:host { display: block; }
     border: 1px solid var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow) !important; }
   .gt-container:last-child { margin-bottom: 0 !important; }
   .lexin-form-note { margin-top: 6px !important; }
+  .dict-sheet .lexin-form-note.told { display: block; width: auto; margin: 6px 0 12px !important; padding: 10px 14px; border-radius: 10px;
+    border-color: transparent; background: color-mix(in srgb, var(--text) 7%, var(--panel)); color: var(--text); text-align: start; line-height: 1.6; }
+  .dict-sheet .lexin-form-note.told::before { content: none; }
+  .dict-sheet .lexin-form-note.told b { color: inherit; }
+  .dict-sheet .lexin-form-note.told span { display: inline-block; color: var(--muted); }
+  .dict-sheet .lexin-form-note.told div + div { margin-top: 2px; }
   img { max-width: 100%; height: auto; }
   .lexin-content { font-size: 15px; line-height: 1.55; }
   .lexin-content dt { color: var(--muted) !important; font-size: 11.5px !important; letter-spacing: .02em; }
@@ -887,6 +893,103 @@ function markWord(content, word) {
   });
 }
 
+// Which form the word is: "gleder is the plural indefinite form of glede (flertall ubestemt form)", read from
+// the headers over its cell in the entry's inflection tables (the cells markWord has marked).
+// Header words -> [the form's name in the interface's language, whether it is the word itself (its first form)].
+function formName(headers) {
+  const has = (text) => headers.some((h) => h.includes(text));
+  const number = has('flertall') ? 'plural' : has('entall') ? 'singular' : '';
+  if (has('ubestemt form')) return { name: number + '_indefinite', base: number === 'singular' };
+  if (has('perfektum')) return { name: 'past_participle', terms: ['perfektum partisipp'], verb: true };  // "har gledet" too.
+  if (has('presens partisipp')) return { name: 'present_participle', verb: true };
+  if (has('infinitiv')) return { name: 'infinitive', base: true, verb: true };
+  if (has('presens')) return { name: 'present', verb: true };
+  if (has('preteritum')) return { name: 'past', verb: true };
+  if (has('imperativ')) return { name: 'imperative', verb: true };
+  if (has('positiv')) return { name: 'positive', base: true };
+  if (has('komparativ')) return { name: 'comparative' };
+  if (has('superlativ')) return { name: 'superlative' };
+  if (has('objektsform')) return { name: 'object' };
+  if (has('subjektsform')) return { name: 'subject', base: true };
+  if (has('bestemt form')) return has('gendered') ? { name: 'definite' } : { name: number + '_definite' };
+  if (has('hankjønn')) return { name: 'masculine', base: true };  // Also "hankjønn/hunkjønn".
+  if (has('hunkjønn')) return { name: 'feminine' };
+  if (has('intetkjønn')) return { name: 'neuter' };
+  return number === 'plural' ? { name: 'plural' } : null;
+}
+
+// [{td, headers}] for each marked cell of a table: the header cells above it, wide and tall ones counted.
+function markedCells(table) {
+  const rows = [...table.rows];
+  const grid = rows.map(() => []);
+  const found = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    for (const cell of row.cells) {
+      while (grid[y][x]) x += 1;
+      for (let dy = 0; dy < cell.rowSpan && y + dy < rows.length; dy += 1)
+        for (let dx = 0; dx < cell.colSpan; dx += 1) grid[y + dy][x + dx] = cell;
+      if (cell.classList.contains('dict-current')) found.push({ x, y });
+      x += cell.colSpan;
+    }
+  });
+  const text = (cell) => cell.textContent.replace(/\s+/g, ' ').trim().toLowerCase();
+  // An adjective's (and a pronoun's) table has the genders side by side under "entall".
+  const gendered = [...table.querySelectorAll('th')].some((th) => text(th).includes('intetkjønn') && th.cellIndex > 0);
+  return found.map(({ x, y }) => {
+    const above = new Set();
+    for (let row = 0; row < y; row += 1) if (grid[row][x]?.tagName === 'TH') above.add(grid[row][x]);
+    return { headers: [...above].map(text), gendered };
+  });
+}
+
+function explainForms(content, word) {
+  const self = (word || '').trim();
+  content.querySelectorAll('.lexin-form-note').forEach((note) => {
+    const base = note.querySelector('b')?.textContent.trim();
+    if (!base || !self) return;
+    const groups = new Map();  // "glede" the noun and "å glede" the verb: a line each.
+    for (let entry = note.nextElementSibling; entry && !entry.classList.contains('lexin-form-note'); entry = entry.nextElementSibling) {
+      const forms = new Map();
+      entry.querySelectorAll('table').forEach((table) => markedCells(table).forEach(({ headers, gendered }) => {
+        const form = formName(gendered ? [...headers, 'gendered'] : headers);
+        if (form && !forms.has(form.name)) forms.set(form.name, { ...form, terms: form.terms || headers.filter((h) => h !== 'gradbøyning') });
+      }));
+      const all = [...forms.values()];
+      if (!all.length) continue;
+      const verb = all.some((form) => form.verb);
+      // Its first form as well: another spelling of the word (hjem: heim).
+      const told = all.some((form) => form.base) ? [] : all;
+      const lemma = (verb ? 'å ' : '') + base;
+      const key = lemma + '|' + told.map((form) => form.name).join();
+      if (!groups.has(key)) groups.set(key, { lemma, told });
+    }
+    if (!groups.size) return;  // No table says which: the line stays "gleder → glede".
+    note.classList.add('told');
+    note.dir = document.documentElement.dir;
+    note.replaceChildren(...[...groups.values()].map(({ lemma, told }) => {
+      const line = document.createElement('div');
+      const names = told.map((form) => t('form.' + form.name)).join(t('form.and'));
+      const values = { word: self, base: lemma, form: names };
+      t(told.length ? 'form.is' : 'form.spelling').split(/(\{\w+\})/).forEach((part) => {
+        const name = part.match(/^\{(\w+)\}$/)?.[1];
+        if (!name) return line.append(part);
+        const bold = document.createElement('b');
+        bold.textContent = values[name];
+        if (name !== 'form') bold.dir = 'ltr';
+        return line.append(bold);
+      });
+      if (told.length) {
+        const term = document.createElement('span');
+        term.dir = 'ltr';
+        term.textContent = '(' + told.map((form) => form.terms.join(' ')).join(', ') + ')';
+        line.append(' ', term);
+      }
+      return line;
+    }));
+  });
+}
+
 // Lexin's inflection tables: a "Full screen" button above each, which shows the tables on the whole screen
 // and, on a phone, turns it sideways (where the browser allows); Back or the × closes it. A browser
 // without full screen gets the tables over the page instead.
@@ -940,6 +1043,7 @@ function resultSheet(html, css, rtl, word, db, terms) {
   const content = document.createDocumentFragment();
   content.append(...[...parsed.childNodes].map((node) => document.adoptNode(node)));
   markWord(content, word);
+  explainForms(content, word);
   if (terms && terms.length) markTerms(content, terms);
   const style = document.createElement('style');
   style.textContent = (css || '') + PAPER_CSS;
