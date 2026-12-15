@@ -33,7 +33,7 @@
   --accent: #5b5bd6;
   --accent-soft: #ececfd;
   --accent-text: #ffffff;
-  --ok: #18915a;
+  --ok: #12734a;
   --ok-soft: #e3f6ec;
   --warn: #b26b00;
   --warn-soft: #fff3df;
@@ -134,7 +134,9 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
 .btn.primary svg { width: 13px; height: 13px; fill: currentColor; }
-.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+/* In the red of the theme on its own panel: readable in all of them, whatever they give the other buttons. */
+:root[data-theme] .btn.danger.danger { background: var(--panel); border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+:root[data-theme] .btn.danger.danger:hover { border-color: var(--bad); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--panel-2); }
 .btn.small { padding: 4px 10px; font-size: 12.5px; }
@@ -365,7 +367,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 
 /* Settings */
 .page-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
-:is(#settings-button, #history-button) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+:is(#settings-button, #history-button, #list-button) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #settings { margin-bottom: 16px; }
 .settings-card { max-width: 1120px; margin: 0 auto; display: grid; gap: 14px; padding: 20px 22px; border: 1px solid var(--line);
   border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); }
@@ -392,6 +394,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .theme-option[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, .08); }
 .theme-swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .theme-swatch.modern { background: linear-gradient(135deg, #5b5bd6, #8b8cf6); }
+.theme-swatch.calm { background: linear-gradient(90deg, #f0f2f1 50%, #2f6b56 50%); }
 .theme-swatch.paper { background: linear-gradient(135deg, #f3ead6 50%, #8c2f23 50%); }
 .theme-swatch.forest { background: radial-gradient(circle at 35% 35%, #4ade80 0 28%, #0f2a1f 30%); box-shadow: 0 0 0 1px #4ade80; }
 .theme-swatch.bold { border-radius: 0; background: #ffe14d; box-shadow: 0 0 0 2px #000, 2px 2px 0 2px #000; }
@@ -724,12 +727,12 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --panel-2: #fafafa;
   --line: #deddda;
   --text: #2e2e2e;
-  --muted: #77767b;
-  --accent: #e95420;
+  --muted: #636268;
+  --accent: #b93e10;
   --accent-soft: #fde9e1;
   --accent-text: #ffffff;
   --aubergine: #2c001e;
-  --ok: #26a269;
+  --ok: #1a7548;
   --ok-soft: #e1f5ea;
   --bad: #c01c28;
   --bad-soft: #fbe2e4;
@@ -795,7 +798,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     --line: #3d3d3d;
     --text: #f6f5f4;
     --muted: #a3a2a0;
-    --accent: #f0703f;
+    --accent: #ff8a5e;
     --accent-soft: rgba(233, 84, 32, .2);
     --ok: #57e389;
     --ok-soft: rgba(87, 227, 137, .14);
@@ -865,7 +868,8 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --text: #ffffff; --muted: #d8e6ff; --line: rgba(255, 255, 255, .35); --panel: #2f6af0; --panel-2: #3a74f2; --accent: #ffffff; --accent-soft: #1747b8; color: #fff; }
 :root[data-theme="xp"] .brand { padding-bottom: 14px; border-bottom: 2px solid #e2862f; }
 :root[data-theme="xp"] .brand-title { font-family: var(--font-word); font-weight: 700; font-size: 16px; text-shadow: 1px 1px 1px rgba(0, 0, 0, .4); }
-:root[data-theme="xp"] .version { background: #e2862f; color: #fff; }
+:root[data-theme="xp"] .version { background: #a8560d; color: #fff; }
+:root[data-theme="xp"] .lang-current .lang-caret { color: #4a4a40; }
 :root[data-theme="xp"] .logo rect { fill: #3c9a3c; }
 :root[data-theme="xp"] .lang-menu { --panel: #ffffff; --panel-2: #316ac5; --text: #000; --accent: #fff; --accent-soft: #316ac5; --line: #7f9db9; }
 :root[data-theme="xp"] .theme-option[aria-pressed="true"] { background: #e2862f; color: #fff; }
@@ -912,12 +916,12 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --line: rgba(0, 0, 0, .1);
   --text: #1d1d1f;
   --muted: #6e6e73;
-  --accent: #007aff;
+  --accent: #0062cc;
   --accent-soft: #e5f0ff;
   --accent-text: #ffffff;
-  --ok: #1e8e3e;
+  --ok: #17702f;
   --ok-soft: #e3f5e8;
-  --bad: #ff3b30;
+  --bad: #c9001a;
   --bad-soft: #ffe5e3;
   --shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 10px 30px rgba(0, 0, 0, .12);
   --font: "Vazirmatn Fa", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -950,12 +954,12 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="mac"] :is(.btn, .dict-chip, .dict-search .dict-picker, .lang-current) { border-radius: 7px; border: .5px solid rgba(0, 0, 0, .15);
   background: #fff; box-shadow: 0 .5px 1.5px rgba(0, 0, 0, .15); }
 :root[data-theme="mac"] .btn.primary, :root[data-theme="mac"] .dict-go { background: linear-gradient(#3b99fc, #007aff); color: #fff; border-color: #0067d6; }
-:root[data-theme="mac"] .dict-chip.toggle.on, :root[data-theme="mac"] .dict-chip.accent { background: var(--accent); color: #fff; border-color: transparent; }
+:root[data-theme="mac"] .dict-chip.toggle.on, :root[data-theme="mac"] .dict-chip.accent { background: var(--accent-fill); color: #fff; border-color: transparent; }
 :root[data-theme="mac"] .dict-chip.ghost { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-theme="mac"] .dict-word { font-family: var(--font-word); font-weight: 700; font-size: 44px; letter-spacing: -.03em; }
-:root[data-theme="mac"] .dict-play { background: var(--accent); box-shadow: 0 4px 12px rgba(0, 122, 255, .35); }
+:root[data-theme="mac"] .dict-play { background: var(--accent-fill); box-shadow: 0 4px 12px rgba(0, 122, 255, .35); }
 :root[data-theme="mac"] .dict-hit-row:hover { background: rgba(0, 0, 0, .05); }
-:root[data-theme="mac"] .dict-hit-row.last { background: var(--accent); box-shadow: none; }
+:root[data-theme="mac"] .dict-hit-row.last { background: var(--accent-fill); box-shadow: none; }
 :root[data-theme="mac"] .dict-hit-row.last * { color: #fff !important; }
 :root[data-theme="mac"] mark.dict-hit-mark { background: #fff3a8; color: var(--text); }
 :root[data-theme="mac"] .dict-pill { border-radius: 6px; }
@@ -970,11 +974,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     --line: rgba(255, 255, 255, .12);
     --text: #f5f5f7;
     --muted: #a1a1a6;
-    --accent: #0a84ff;
+    --accent: #4da3ff;
     --accent-soft: rgba(10, 132, 255, .22);
     --ok: #30d158;
     --ok-soft: rgba(48, 209, 88, .16);
-    --bad: #ff453a;
+    --bad: #ff7068;
     --bad-soft: rgba(255, 69, 58, .18);
     --shadow: 0 0 0 .5px rgba(255, 255, 255, .12), 0 12px 32px rgba(0, 0, 0, .5);
     background:
@@ -986,7 +990,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   :root[data-theme="mac"] .sidebar { background: rgba(30, 30, 32, .72); border-inline-end-color: rgba(255, 255, 255, .1); }
   :root[data-theme="mac"] :is(.btn, .dict-chip, .dict-search .dict-picker, .lang-current) { background: #3a3a3c; color: #f5f5f7; border-color: rgba(255, 255, 255, .1); }
   :root[data-theme="mac"] .btn.primary, :root[data-theme="mac"] .dict-go { background: linear-gradient(#2f93ff, #0a84ff); color: #fff; }
-  :root[data-theme="mac"] .dict-chip.toggle.on, :root[data-theme="mac"] .dict-chip.accent { background: var(--accent); color: #fff; }
+  :root[data-theme="mac"] .dict-chip.toggle.on, :root[data-theme="mac"] .dict-chip.accent { background: var(--accent-fill); color: #fff; }
   :root[data-theme="mac"] .dict-chip.ghost { background: transparent; }
   :root[data-theme="mac"] .dict-search { background: rgba(44, 44, 46, .9); }
   :root[data-theme="mac"] .theme-option[aria-pressed="true"] { background: #48484a; color: #fff; }
@@ -1396,7 +1400,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --line: #c9d7ee;
   --text: #1d2547;
   --muted: #5d6890;
-  --accent: #2c8fd6;
+  --accent: #176aa6;
   --accent-soft: rgba(44, 143, 214, .12);
   --accent-text: #fff;
   --lime: #8fd14f;
@@ -1536,7 +1540,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="monsters"] .dict-hit-row.last { background: rgba(143, 209, 79, .18); box-shadow: inset 4px 0 0 var(--lime); }
 :root[dir="rtl"][data-theme="monsters"] .dict-hit-row.last { box-shadow: inset -4px 0 0 var(--lime); }
 :root[data-theme="monsters"] .dict-hit-head { font-family: var(--font-word); font-size: 18px; letter-spacing: .02em; }
-:root[data-theme="monsters"] mark.dict-hit-mark { background: rgba(143, 209, 79, .45); color: inherit; border-radius: 6px; padding: 0 2px; }
+:root[data-theme="monsters"] mark.dict-hit-mark { background: rgba(143, 209, 79, .45); color: var(--text); border-radius: 6px; padding: 0 2px; }
 :root[data-theme="monsters"] .dict-toc-link { border-radius: 12px; }
 :root[data-theme="monsters"] .dict-toc-link.on { background: var(--accent-soft); border-inline-start-color: var(--lime); }
 :root[data-theme="monsters"] .dict-toc-word, :root[data-theme="monsters"] .dict-compound-word { font-family: var(--font-word); letter-spacing: .02em; }
@@ -1614,13 +1618,13 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
   --sep: rgba(60, 60, 67, .29);
   --line: rgba(60, 60, 67, .18);
   --text: #000000;
-  --muted: rgba(60, 60, 67, .6);
-  --accent: #007aff;
+  --muted: rgba(60, 60, 67, .8);
+  --accent: #0060c7;
   --accent-soft: rgba(0, 122, 255, .12);
   --accent-text: #ffffff;
-  --ok: #248a3d;
+  --ok: #1b7030;
   --ok-soft: rgba(52, 199, 89, .15);
-  --bad: #ff3b30;
+  --bad: #c9001a;
   --bad-soft: rgba(255, 59, 48, .12);
   --shadow: none;
   --radius: 12px;
@@ -1641,11 +1645,11 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     --line: rgba(84, 84, 88, .5);
     --text: #ffffff;
     --muted: rgba(235, 235, 245, .6);
-    --accent: #0a84ff;
+    --accent: #4da3ff;
     --accent-soft: rgba(10, 132, 255, .2);
     --ok: #30d158;
     --ok-soft: rgba(48, 209, 88, .18);
-    --bad: #ff453a;
+    --bad: #ff7068;
     --bad-soft: rgba(255, 69, 58, .18);
     --chev: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M1.5 1.5 6.5 7l-5 5.5%22 fill=%22none%22 stroke=%22%235a5a5f%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
     --chev-rtl: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 14%22%3E%3Cpath d=%22M6.5 1.5 1.5 7l5 5.5%22 fill=%22none%22 stroke=%22%235a5a5f%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");
@@ -1671,7 +1675,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="ios"] .theme-options { border: 0; border-radius: 10px; background: var(--panel); padding: 6px; gap: 2px; }
 :root[data-theme="ios"] .theme-option { border-radius: 8px; color: var(--text); }
 :root[data-theme="ios"] .theme-option:hover { background: var(--fill); }
-:root[data-theme="ios"] .theme-option[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: none; }
+:root[data-theme="ios"] .theme-option[aria-pressed="true"] { background: var(--accent-fill); color: #fff; box-shadow: none; }
 :root[data-theme="ios"] .folder code { padding-inline-start: 14px; color: var(--muted); }
 
 /* --- Large title; capsule buttons. */
@@ -1682,7 +1686,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="ios"] .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 :root[data-theme="ios"] .btn:active:not(:disabled) { opacity: .6; }
 :root[data-theme="ios"] .btn.ghost { background: transparent; }
-:root[data-theme="ios"] .btn.primary, :root[data-theme="ios"] .dict-go { border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; box-shadow: none; }
+:root[data-theme="ios"] .btn.primary, :root[data-theme="ios"] .dict-go { border: 0; border-radius: 999px; background: var(--accent-fill); color: #fff; font-weight: 600; box-shadow: none; }
 :root[data-theme="ios"] .btn.primary:hover:not(:disabled), :root[data-theme="ios"] .dict-go:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
 
 /* --- The search: a grey rounded field on its own white cell. */
@@ -1703,7 +1707,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="ios"] :is(.dict-head, .settings-card, .dict-hit-section, .dict-also, .dict-toc, .dict-compound) {
   border: 0; border-radius: var(--radius); background: var(--panel); box-shadow: none; }
 :root[data-theme="ios"] .dict-word { font-family: var(--font-word); font-weight: 700; font-size: 40px; letter-spacing: -.03em; }
-:root[data-theme="ios"] .dict-play { background: var(--accent); color: #fff; border: 0; box-shadow: none; }
+:root[data-theme="ios"] .dict-play { background: var(--accent-fill); color: #fff; border: 0; box-shadow: none; }
 :root[data-theme="ios"] .dict-play:active { transform: scale(.92); }
 :root[data-theme="ios"] .dict-copy { border: 0; background: var(--fill); color: var(--accent); }
 :root[data-theme="ios"] .dict-copy:hover { background: var(--accent-soft); color: var(--accent); }
@@ -1728,7 +1732,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="ios"] mark.dict-hit-mark { background: rgba(255, 204, 0, .35); color: inherit; border-radius: 3px; }
 :root[data-theme="ios"] .dict-more { color: var(--accent); }
 :root[data-theme="ios"] .dict-toc-link { border-radius: 8px; }
-:root[data-theme="ios"] .dict-toc-link.on { background: var(--accent); color: #fff; border-inline-start-color: transparent; }
+:root[data-theme="ios"] .dict-toc-link.on { background: var(--accent-fill); color: #fff; border-inline-start-color: transparent; }
 :root[data-theme="ios"] .dict-toc-link.on * { color: #fff; }
 :root[data-theme="ios"] .dict-compound-part { border: 0; border-radius: 12px; background: var(--fill); }
 :root[data-theme="ios"] .dict-compound-part:hover { background: var(--accent-soft); }
@@ -2132,7 +2136,7 @@ html:root[data-theme] { background-attachment: fixed; }
 .wl-sort[data-sort="down"]::after { content: " ▼"; font-size: 9px; }
 .wl-table td { padding: 4px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .wl-table tr.picked td { background: var(--accent-soft); }
-.wl-table tr.deleted .history-word { text-decoration: line-through; opacity: .6; }
+.wl-table tr.deleted .history-word { text-decoration: line-through; opacity: .8; }
 .wl-table td.wl-row, .wl-table td.wl-looked { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .wl-table td.wl-added { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .wl-table td.wl-word { min-width: 110px; }
@@ -2142,12 +2146,229 @@ html:root[data-theme] { background-attachment: fixed; }
 .wl-edit:hover { border-color: var(--line); }
 .wl-edit:focus { border-color: var(--accent); background: var(--panel); outline: none; }
 .wl-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.wl-state.gone { border: 1px dashed color-mix(in srgb, #c62828 50%, transparent); background: none; color: #c62828; border-radius: 8px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 12px; }
-.wl-state.gone:hover { background: color-mix(in srgb, #c62828 10%, transparent); }
+.wl-state.gone { border: 1px dashed color-mix(in srgb, var(--bad) 50%, transparent); background: none; color: var(--bad); border-radius: 8px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+.wl-state.gone:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .wl-empty { text-align: center; padding: 24px !important; }
-@media (prefers-color-scheme: dark) { .wl-state.gone { color: #ff8a80; } }
 @media (max-width: 860px) {
   .wl-source-label, .wl-export { width: 100%; }
   .wl-source-label input { flex: 1; }
   .wl-scroll { max-height: none; }
+}
+
+/* The round play button keeps each system's own bright colour (the accent for text is a little darker by
+   day and lighter at night, so that it can be read). */
+:root:is([data-theme="mac"], [data-theme="ios"]) { --accent-fill: #0068d6; }
+:root:is([data-theme="mac"], [data-theme="ios"]) .dict-play { background: #007aff; }
+:root[data-theme="ios"] .folder code { opacity: 1; }
+
+/* The fold headings and the place for "Search in" in the side menu belong to the Calm theme. */
+.side-fold, .side-dbs, .bar-label { display: none; }
+.dict-dbs-home { display: contents; }
+
+/* ================================================================ Calm theme
+   Soft and quiet: neutral greys with a little green, low contrast, flat. Three columns split by 1px lines: a
+   narrow rail (the same buttons as the phone's bar, with their names), a settings panel whose sections fold,
+   and the work area. No cards, shadows or gradients. Sage green only for what is selected, active or
+   playing; the one filled button on the screen is dark grey "ink". Light or dark, as the computer is set.
+   On narrow windows the rail is a bar at the bottom. */
+:root[data-theme="calm"] {
+  color-scheme: light;
+  --bg: #f7f8f7;
+  --panel: #f7f8f7;
+  --panel-2: #f0f2f1;
+  --fill: #e7eae8;
+  --line: #dce0de;
+  --text: #2c3331;
+  --muted: #5b6361;
+  --ink: #3a4643;
+  --accent: #2f6b56;
+  --accent-soft: #dae7e1;
+  --accent-text: #f7f8f7;
+  --ok: #2f6b56;
+  --ok-soft: #e7eae8;
+  --warn: #6f5a34;
+  --warn-soft: #efebe1;
+  --bad: #8f4a43;
+  --bad-soft: #f1e6e4;
+  --shadow: none;
+  --radius: 8px;
+  --font: "Vazirmatn Fa", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-word: var(--font);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="calm"] {
+    color-scheme: dark;
+    --bg: #1e2122;
+    --panel: #1e2122;
+    --panel-2: #232728;
+    --fill: #2c3132;
+    --line: #33393a;
+    --text: #d2d7d5;
+    --muted: #98a09e;
+    --ink: #c3cac7;
+    --accent: #8abfa8;
+    --accent-soft: #2c3d37;
+    --accent-text: #1e2122;
+    --ok: #8abfa8;
+    --ok-soft: #2c3132;
+    --warn: #c8b68f;
+    --warn-soft: #2f2d27;
+    --bad: #d3a09a;
+    --bad-soft: #352a29;
+  }
+}
+:root[data-theme="calm"] body { font-size: 15px; line-height: 1.55; }
+:root[data-theme="calm"] ::selection { background: var(--accent-soft); }
+:root[data-theme="calm"] :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+:root[data-theme="calm"] svg { stroke-width: 1.5 !important; }
+
+/* --- The rail and the settings panel. */
+:root[data-theme="calm"] .shell { grid-template-columns: 84px 232px minmax(0, 1fr); }
+:root[data-theme="calm"] .sidebar { display: contents; }
+:root[data-theme="calm"] .sidebar::before { content: none; }
+:root[data-theme="calm"] .logo svg { filter: none; }
+:root[data-theme="calm"] .logo { width: 30px; height: 30px; filter: saturate(.35); }
+:root[data-theme="calm"] .bar-label { display: block; font-size: 12px; line-height: 1.2; font-weight: 500; text-align: center; }
+:root[data-theme="calm"] .bar-button { border: 0; background: transparent; color: var(--muted); border-radius: 8px; }
+:root[data-theme="calm"] .bar-button:hover { background: var(--fill); color: var(--text); }
+:root[data-theme="calm"] .bar-button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="calm"] .drawer-backdrop { background: rgba(30, 33, 34, .4); }
+@media (min-width: 861px) {
+  :root[data-theme="calm"] .brand { position: sticky; top: 0; height: 100vh; flex-direction: column; gap: 18px; padding: 16px 6px; background: var(--panel-2);
+    border-inline-end: 1px solid var(--line); }
+  :root[data-theme="calm"] .brand > div:nth-child(2) { display: none; }
+  :root[data-theme="calm"] .bar-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  :root[data-theme="calm"] .bar-actions .bar-button { width: 100%; height: auto; padding: 9px 2px 7px; gap: 4px; }
+  :root[data-theme="calm"] .sidebar-foot { position: sticky; top: 0; height: 100vh; margin: 0; padding: 8px 14px 20px; align-content: start; gap: 12px; overflow-y: auto;
+    background: var(--panel-2); border-inline-end: 1px solid var(--line); scrollbar-width: thin; }
+  :root[data-theme="calm"] .lang-menu:not(.theme-menu) { bottom: auto; top: calc(100% + 4px); }
+  :root[data-theme="calm"] .page-actions { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1020px) { :root[data-theme="calm"] .shell { grid-template-columns: 76px 196px minmax(0, 1fr); } }
+:root[data-theme="calm"] .side-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 2px 4px; border: 0; background: none;
+  color: var(--text); font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }
+:root[data-theme="calm"] .side-fold:not(:first-of-type) { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 14px; }
+:root[data-theme="calm"] .side-fold::after { content: ""; width: 7px; height: 7px; margin-inline-end: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+:root[data-theme="calm"] .side-fold[aria-expanded="false"]::after { transform: rotate(-45deg); }
+:root[dir="rtl"][data-theme="calm"] .side-fold[aria-expanded="false"]::after { transform: rotate(135deg); }
+:root[data-theme="calm"] .fold-look :is(.language-picker, .theme-picker), :root[data-theme="calm"] .fold-dbs .side-dbs, :root[data-theme="calm"] .fold-folders .folder { display: none !important; }
+:root[data-theme="calm"] .side-dbs:not(:empty) { display: block; }
+:root[data-theme="calm"] .sidebar-foot:has(.side-dbs:empty) .side-fold[data-fold="dbs"] { display: none; }
+:root[data-theme="calm"] .side-dbs .dict-dbs { flex-direction: column; align-items: stretch; gap: 2px; padding: 0; }
+:root[data-theme="calm"] .side-dbs .dict-recent-label { display: none; }
+:root[data-theme="calm"] .side-dbs .dict-chip.toggle { text-align: start; padding: 7px 10px; }
+:root[data-theme="calm"] .lang-current { border-radius: 8px; background: var(--panel); font-weight: 500; }
+:root[data-theme="calm"] .lang-menu { border-radius: 8px; box-shadow: none; background: var(--panel); }
+:root[data-theme="calm"] .lang-menu li { border-radius: 6px; font-weight: 400; }
+:root[data-theme="calm"] .folder code { opacity: 1; color: var(--muted); }
+
+/* --- The work area. */
+:root[data-theme="calm"] h1 { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+:root[data-theme="calm"] .page-head p { font-size: 13px; }
+:root[data-theme="calm"] .version, :root[data-theme="calm"] .badge { background: var(--fill); color: var(--muted); font-weight: 500; }
+:root[data-theme="calm"] .banner { border-radius: 8px; }
+:root[data-theme="calm"] .banner.ok, :root[data-theme="calm"] .banner.info { background: var(--fill); border-color: var(--line); color: var(--text); }
+:root[data-theme="calm"] .btn { border-radius: 8px; font-weight: 500; background: transparent; }
+:root[data-theme="calm"] .btn:hover:not(:disabled) { background: var(--fill); border-color: var(--line); }
+:root[data-theme="calm"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:root[data-theme="calm"] .btn.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); filter: none; opacity: .9; }
+/* One filled button a screen: with the settings open it is their Save. */
+:root[data-theme="calm"] .content:has(> #settings:not([hidden])) .dict-go { background: transparent; border-color: var(--line); color: var(--text); }
+:root[data-theme="calm"] .dict-search { border-radius: 8px; padding: 5px 5px 5px 14px; box-shadow: none; }
+:root[data-theme="calm"] .dict-search:focus-within { border-color: var(--ink); box-shadow: none; }
+:root[dir="rtl"][data-theme="calm"] .dict-search { padding: 5px 14px 5px 5px; }
+:root[data-theme="calm"] .dict-search input { font-size: 16px; }
+:root[data-theme="calm"] .dict-search input:focus-visible { outline: 0 !important; }
+:root[data-theme="calm"] .dict-search .dict-picker { border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 13px; }
+:root[data-theme="calm"] .dict-go { border-radius: 8px; padding: 8px 18px; font-size: 14px; }
+:root[data-theme="calm"] :is(.dict-clear, .dict-paste) { border-radius: 8px; background: transparent; }
+:root[data-theme="calm"] :is(.dict-clear, .dict-paste, .dict-copy):hover { background: var(--fill); color: var(--text); border-color: var(--line); }
+:root[data-theme="calm"] :is(.dict-recent, .dict-dbs) { padding: 0; }
+:root[data-theme="calm"] .dict-chip { border-radius: 8px; background: transparent; }
+:root[data-theme="calm"] .dict-chip:hover { border-color: var(--line); background: var(--fill); color: var(--text); }
+:root[data-theme="calm"] .dict-chip.toggle { border-color: transparent; }
+:root[data-theme="calm"] .dict-chip.toggle.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+:root[data-theme="calm"] .dict-chip.accent { background: var(--fill); color: var(--text); font-weight: 500; }
+:root[data-theme="calm"] .dict-head { padding: 12px 0 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+:root[data-theme="calm"] .dict-word { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+:root[data-theme="calm"] .dict-play { width: 40px; height: 40px; border-radius: 8px; background: transparent; border: 1px solid var(--line); color: var(--ink); box-shadow: none; }
+:root[data-theme="calm"] .dict-play:hover { filter: none; transform: none; background: var(--fill); }
+:root[data-theme="calm"] .dict-play.playing { animation: none; background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+:root[data-theme="calm"] .dict-play svg { width: 20px; height: 20px; }
+:root[data-theme="calm"] .dict-copy { border-radius: 8px; background: transparent; border-color: transparent; }
+:root[data-theme="calm"] .dict-copy.copied, :root[data-theme="calm"] .dict-add.in-list { color: var(--accent); border-color: transparent; }
+:root[data-theme="calm"] .dict-pill { border-radius: 8px; background: transparent; color: var(--muted); border-color: var(--line); }
+:root[data-theme="calm"] .dict-pill.ok { background: transparent; color: var(--muted); border-color: var(--line); }
+:root[data-theme="calm"] .dict-source-head { padding: 0; }
+:root[data-theme="calm"] .dict-source-head h3 { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--muted); }
+:root[data-theme="calm"] .dict-dot { display: none; }
+:root[data-theme="calm"] .dict-paper { padding: 0; }
+:root[data-theme="calm"] :is(.dict-hit-section, .dict-also, .dict-compound) { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; padding-inline: 0; }
+:root[data-theme="calm"] .dict-also .dict-hit-section { background: none; }
+:root[data-theme="calm"] .dict-also .dict-hit-section:last-child { border-bottom: 0; }
+:root[data-theme="calm"] .dict-hit-row { border-radius: 8px; }
+:root[data-theme="calm"] :is(.dict-hit-row:hover, .dict-hit-row:focus-visible, .history-row:hover) { background: var(--fill); }
+:root[data-theme="calm"] .dict-hit-row.last { background: var(--accent-soft); box-shadow: none; }
+:root[data-theme="calm"] :is(.dict-hit-source, .dict-hit-count) { background: transparent; border-radius: 6px; }
+:root[data-theme="calm"] mark.dict-hit-mark { background: var(--fill); color: var(--text); font-weight: 600; }
+:root[data-theme="calm"] .dict-more { color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font-weight: 500; }
+:root[data-theme="calm"] .dict-empty-icon { background: var(--fill); }
+:root[data-theme="calm"] .dict-empty-icon svg { stroke: var(--muted); }
+:root[data-theme="calm"] .dict-compound-part { background: transparent; border-color: var(--line); color: var(--text); border-radius: 8px; }
+:root[data-theme="calm"] .dict-compound-part:hover { transform: none; box-shadow: none; background: var(--fill); }
+:root[data-theme="calm"] .sk { background: var(--fill); animation: none; border-radius: 8px; }
+:root[data-theme="calm"] .dict-toc-title { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+:root[data-theme="calm"] .dict-toc-link { border-inline-start: 0; }
+:root[data-theme="calm"] .dict-toc-link:hover { background: var(--fill); }
+:root[data-theme="calm"] .dict-toc-link:is(.word, .source) { font-weight: 600; }
+:root[data-theme="calm"] .dict-toc-link.on { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos { color: var(--muted); background: transparent; border-color: var(--line); font-weight: 500; font-style: normal; }
+:root[data-theme="calm"] .dict-toc-top { border: 0; background: transparent; color: var(--muted); font-weight: 500; }
+:root[data-theme="calm"] .dict-toc-top:hover { background: var(--fill); color: var(--text); }
+@media (min-width: 1180px) {
+  :root[data-theme="calm"] .dict-toc { border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; padding: 4px 10px 4px 0; background: none; }
+  :root[dir="rtl"][data-theme="calm"] .dict-toc { padding: 4px 0 4px 10px; }
+}
+@media (max-width: 1179px) { :root[data-theme="calm"] .dict-toc { border-radius: 14px 14px 0 0; box-shadow: none; } :root[data-theme="calm"] .toc-backdrop { background: rgba(30, 33, 34, .4); } }
+:root[data-theme="calm"] :is(.to-top, .toc-button) { width: 42px; height: 42px; border-radius: 8px; background: var(--bg) !important; color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
+
+/* --- Settings, history, word list, the right-click menu. */
+:root[data-theme="calm"] .settings-card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; padding: 4px 0 22px; }
+:root[data-theme="calm"] .settings-card h2 { font-size: 16px; font-weight: 600; }
+:root[data-theme="calm"] .settings-field label { font-size: 13px; font-weight: 500; }
+:root[data-theme="calm"] .settings-row :is(input, select), :root[data-theme="calm"] .wl-tools :is(input, select) { border-radius: 8px; background: transparent; }
+:root[data-theme="calm"] .settings-row :is(input, select):focus { border-color: var(--ink); }
+:root[data-theme="calm"] .history-day { text-transform: none; letter-spacing: 0; background: var(--bg); }
+:root[data-theme="calm"] .history-row { border-radius: 8px; }
+:root[data-theme="calm"] .history-word { font-size: 16px; }
+:root[data-theme="calm"] .wl-scroll { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+:root[data-theme="calm"] .wl-table th { background: var(--bg); }
+:root[data-theme="calm"] .wl-sort { font-weight: 500; }
+:root[data-theme="calm"] .wl-bulk { border-radius: 8px; }
+:root[data-theme="calm"] .wl-bulk .btn { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+:root[data-theme="calm"] .wl-picked { font-weight: 600; }
+:root[data-theme="calm"] .word-menu { box-shadow: none; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+:root[data-theme="calm"] .word-menu-item:is(:hover, :focus) { background: var(--fill); color: var(--text); }
+/* Second-rank actions of a row show when the pointer (or the keyboard) is on it; always on a touch screen. */
+@media (hover: hover) {
+  :root[data-theme="calm"] .history-row .dict-copy:not(.in-list), :root[data-theme="calm"] .wl-table .wl-edit::placeholder { opacity: 0; }
+  :root[data-theme="calm"] .history-row:is(:hover, :focus-within) .dict-copy { opacity: 1; }
+}
+
+/* --- Narrow windows: the rail is a bar at the bottom. */
+@media (max-width: 860px) {
+  :root[data-theme="calm"] .shell { display: block; }
+  :root[data-theme="calm"] .brand { position: fixed; z-index: 30; inset-inline: 0; bottom: 0; max-width: none; gap: 2px !important; padding: 5px 8px calc(5px + env(safe-area-inset-bottom)) !important;
+    background: var(--panel-2) !important; border-top: 1px solid var(--line); }
+  :root[data-theme="calm"] .brand > :is(.logo, div:nth-child(2)) { display: none; }
+  :root[data-theme="calm"] .bar-actions { flex: 4; margin: 0; gap: 2px; }
+  :root[data-theme="calm"] .brand :is(.bar-button, .menu-toggle) { flex: 1; width: auto !important; height: 50px !important; padding: 5px 0 3px; gap: 2px; border: 0; border-radius: 8px;
+    display: grid; place-items: center; background: transparent; color: var(--muted); }
+  :root[data-theme="calm"] .brand .bar-button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+  :root[data-theme="calm"] .brand :is(.bar-button, .menu-toggle) svg { width: 21px; height: 21px; }
+  :root[data-theme="calm"] .sidebar .sidebar-foot { background: var(--panel-2); box-shadow: none; gap: 12px; border-inline-end: 1px solid var(--line); }
+  :root[data-theme="calm"] .content { padding-bottom: 130px; }
+  :root[data-theme="calm"] #to-top { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  body:has(.dict-toc) .toc-button:is(:root[data-theme="calm"] *) { bottom: calc(124px + env(safe-area-inset-bottom)); }
+  body:not(:has(#to-top:not([hidden]))) .toc-button:is(:root[data-theme="calm"] *) { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }

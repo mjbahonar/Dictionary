@@ -73,8 +73,9 @@ A database without that table still works, from the audio folder.
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
-- English and Persian interface, and thirteen themes (in the sidebar, kept in the browser): **Modern** follows
-  the computer's light or dark mode; **Paper** a printed dictionary; **Forest** deep green, always dark;
+- English and Persian interface, and fourteen themes (in the sidebar, kept in the browser): **Modern** follows
+  the computer's light or dark mode; **Calm** soft greys with one sage green, flat, in three columns (a rail,
+  a settings panel, the work area; a bar at the bottom of a phone), light or dark as the computer is set; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
   embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
   they are for personal use only, so they are not in the repository);

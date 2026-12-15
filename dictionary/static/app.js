@@ -116,15 +116,26 @@ async function load() {
   if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());
   if (!$('#history').hidden) { $('#history').hidden = true; toggleHistory(); }
   if (!$('#wordlist').hidden) { $('#wordlist').hidden = true; toggleWordList(); }
+  $('#side-dbs').replaceChildren();
   $('#page').replaceChildren(renderDictionary());
+  placeDatabases();
 }
+
+// Calm theme: the "Search in" chips stand in its settings panel (on a wide window); elsewhere on the page.
+const WIDE = matchMedia('(min-width: 861px)');
+function placeDatabases() {
+  const chips = document.querySelector('.dict-dbs');
+  const place = currentTheme() === 'calm' && WIDE.matches ? $('#side-dbs') : document.querySelector('.dict-dbs-home');
+  if (chips && place && chips.parentElement !== place) place.append(chips);
+}
+WIDE.addEventListener('change', placeDatabases);
 
 // ---------------------------------------------------------------- theme
 // Modern (follows the computer's light or dark mode), Paper (a printed dictionary), Forest (deep green, dark),
 // Bold (black borders, yellow), Retro (an amber monitor, dark), Lord of the Rings (night, gold and embers, a glowing ring), Old Newspaper (aged newsprint, light or dark), and four in the style of
 // other systems: Ubuntu (aubergine and orange), Windows XP (blue and beige), macOS and iOS. Kept in this browser; theme.js puts
 // it on the page before it is drawn.
-const THEMES = ['modern', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios', 'notebook'];
+const THEMES = ['modern', 'calm', 'paper', 'forest', 'bold', 'retro', 'middleearth', 'gazette', 'monsters', 'ubuntu', 'xp', 'mac', 'ios', 'notebook'];
 const currentTheme = () => (THEMES.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'modern');
 
 // A drop-down list like the language one: the theme's swatch and name, the list opening up or down, where
@@ -166,6 +177,7 @@ function chooseTheme(name) {
   try { localStorage.setItem('gui.theme', name); } catch { /* Not kept: private window. */ }
   renderThemePicker();
   updateSheets();
+  placeDatabases();
 }
 
 // ---------------------------------------------------------------- settings
@@ -522,7 +534,7 @@ const PAPER_CSS = `:host { display: block; }
   img { max-width: 100%; height: auto; }
   .lexin-content { font-size: 15px; line-height: 1.55; }
   .lexin-content dt { color: var(--muted) !important; font-size: 11.5px !important; letter-spacing: .02em; }
-  .lexin-content dt span + span { text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; opacity: .85; }
+  .lexin-content dt span + span { text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) { color: var(--muted); }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) b { color: var(--text); font-size: 1.08em; }
   .lexin-content dd[lang="fa"] { font-family: "Vazirmatn", "Vazirmatn Fa", sans-serif; font-size: 1.05em; text-align: start; }
@@ -689,7 +701,7 @@ const PAPER_CSS = `:host { display: block; }
   .lexin-content td > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .lexin-content td em { font-weight: 400; color: var(--muted); }
   .lexin-content td.dict-current { background: var(--accent-soft); color: var(--accent); }
-  .lexin-content td.dict-current em { color: inherit; opacity: .8; }
+  .lexin-content td.dict-current em { color: inherit; }
   .lexin-form-play { width: 28px !important; min-height: 28px !important; height: 28px; margin: 0 !important; font-size: 11px !important;
     border-color: var(--line) !important; color: var(--muted) !important; background: var(--panel) !important; flex: none; }
   .lexin-form-play:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft) !important; }
@@ -708,6 +720,51 @@ const PAPER_CSS = `:host { display: block; }
   mark.dict-hit { background: none; color: var(--accent); font-weight: 650; }
   mark.dict-hit.self { background: var(--accent-soft); border-radius: 5px; padding: 0 3px; font-weight: 750; }
   .dict-found { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 4px var(--accent-soft); }
+  /* Labels at their full strength: at 80-85% they were too faint in several themes. */
+  .dict-sheet :is(.dict-pos-en, .dict-shcut) { opacity: 1; }
+  /* Calm: no boxes, greys only; green for the form looked up and for what is playing. */
+  .dict-sheet.calm .gt-container { border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 0 16px !important; }
+  .dict-sheet.calm .gt-container + .gt-container { border-top: 1px solid var(--line) !important; padding-top: 16px !important; }
+  .dict-sheet.calm .gt-title { color: var(--muted) !important; font-weight: 500 !important; font-size: 12.5px !important; letter-spacing: 0 !important; text-transform: none !important; text-align: start !important; }
+  .dict-sheet.calm :is(.gt-separator, hr) { background: var(--line) !important; border-color: var(--line) !important; opacity: 1 !important; }
+  .dict-sheet.calm .gt-container, .dict-sheet.calm .lexin-content { font-size: 16px; color: var(--text); }
+  .dict-sheet.calm .dict-v2.dict-v2, .dict-sheet.calm .dict-v2 [class*="pos-"] { --c: var(--ink); --b: var(--fill); --l: var(--line); }
+  .dict-sheet.calm .dict-head { border-bottom-color: var(--line); text-align: start; }
+  .dict-sheet.calm :is(.dict-hw-line, .dict-phons, .dict-forms) { justify-content: flex-start; }
+  .dict-sheet.calm .dict-hw { font-weight: 600; letter-spacing: 0; }
+  .dict-sheet.calm .dict-group { border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 12px 0 2px; }
+  .dict-sheet.calm .dict-head + .dict-group { border-top: 0; margin-top: 0; }
+  .dict-sheet.calm :is(.dict-pos-pill, .dict-tag, .dict-cam-phrase) { border-radius: 6px; }
+  .dict-sheet.calm .dict-pos-pill { border-color: transparent; }
+  .dict-sheet.calm .dict-num { background: var(--fill); color: var(--ink); border-radius: 6px; font-weight: 600; }
+  .dict-sheet.calm .dict-def, .dict-sheet.calm :is(.dict-ex-cf, .dict-phrase-en) { color: var(--text); font-weight: 600; }
+  .dict-sheet.calm .dict-shcut { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 600; }
+  .dict-sheet.calm .dict-ex { border-inline-start-width: 1px; }
+  .dict-sheet.calm :is(.dict-ex-en, .dict-syn-def) { color: var(--text); }
+  .dict-sheet.calm :is(.dict-ex-fa, .dict-phrase-fa, .dict-note, .dict-chips-label, .dict-form-label, .dict-phon b) { color: var(--muted); }
+  .dict-sheet.calm .dict-form { background: none; border-color: var(--line); }
+  .dict-sheet.calm .dict-form b { color: var(--text); font-weight: 600; }
+  .dict-sheet.calm :is(.dict-label, .dict-cefr, .dict-sub) { background: var(--fill); color: var(--muted); font-weight: 500; }
+  .dict-sheet.calm .dict-extra { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+  .dict-sheet.calm .dict-extra .dict-extra-title { background: none; border: 0; padding: 10px 0 2px; }
+  .dict-sheet.calm .dict-extra .dict-extra-title span { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; }
+  .dict-sheet.calm .dict-extra-body { padding-inline: 0; }
+  .dict-sheet.calm .dict-chip.dict-chip { background: none; color: var(--text); border-color: var(--line); border-radius: 6px; }
+  .dict-sheet.calm .dict-chip.dict-fam-self { background: var(--fill); }
+  .dict-sheet.calm .dict-en-only .dict-phrase { background: none; border-color: var(--line); border-radius: 6px; }
+  .dict-sheet.calm .lexin-content .grunnform { color: var(--text); font-weight: 600; }
+  .dict-sheet.calm .lexin-content th { background: var(--panel-2) !important; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+  .dict-sheet.calm .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 12px; opacity: 1; }
+  .dict-sheet.calm mark.dict-hit { color: var(--text); font-weight: 600; }
+  .dict-sheet.calm mark.dict-hit.self { background: var(--fill); font-weight: 600; }
+  .dict-sheet.calm .dict-found { background: var(--fill); box-shadow: 0 0 0 4px var(--fill); }
+  .dict-sheet.calm .lexin-form-play { border-color: transparent !important; background: transparent !important; border-radius: 8px !important; }
+  .dict-sheet.calm .lexin-form-play:hover { background: var(--fill) !important; color: var(--text) !important; }
+  .dict-sheet.calm .lexin-form-play.playing { background: var(--accent-soft) !important; color: var(--accent) !important; }
+  .dict-sheet.calm .lexin-form-note { background: var(--panel-2) !important; border-color: var(--line) !important; color: var(--muted) !important; border-radius: 8px !important; }
+  .dict-sheet.calm .lexin-form-note { margin-inline: 0 !important; }
+  .dict-sheet.calm .lexin-form-note::before { background: none; color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+  .dict-sheet.calm .lexin-form-note b { color: var(--text); font-weight: 600; }
   /* Inflection tables: a button to see them on the whole screen (turned sideways on a phone). */
   .dict-table-bar { display: flex; justify-content: flex-end; margin: 10px 0 -6px; }
   .dict-table-full { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
@@ -737,7 +794,7 @@ const PAPER_CSS = `:host { display: block; }
 let dictPlayer = null;
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 // The card style's own night mode (as in AnkiDroid) follows the page: Modern in dark mode, and Forest.
-const sheetClass = () => 'dict-sheet' + ({ paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac', ios: DARK.matches ? ' nightMode ios' : ' ios', notebook: DARK.matches ? ' nightMode notebook' : ' notebook' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
+const sheetClass = () => 'dict-sheet' + ({ calm: DARK.matches ? ' nightMode calm' : ' calm', paper: ' paper', forest: ' nightMode forest', bold: ' bold', retro: ' nightMode retro', middleearth: ' nightMode middleearth', gazette: DARK.matches ? ' nightMode gazette' : ' gazette', monsters: DARK.matches ? ' nightMode monsters' : ' monsters', ubuntu: DARK.matches ? ' nightMode ubuntu' : ' ubuntu', xp: ' xp', mac: DARK.matches ? ' nightMode mac' : ' mac', ios: DARK.matches ? ' nightMode ios' : ' ios', notebook: DARK.matches ? ' nightMode notebook' : ' notebook' }[currentTheme()] ?? (DARK.matches ? ' nightMode' : ''));
 function updateSheets() {
   document.querySelectorAll('.dict-paper').forEach((paper) => {
     const sheet = paper.shadowRoot?.querySelector('.dict-sheet');
@@ -1342,7 +1399,7 @@ function renderDictionary() {
   setTimeout(() => input.focus(), 0);
   return el('div', { class: 'dict' },
     el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, clear, pasteButton, picker, button),
-    databases, recent, out);
+    el('div', { class: 'dict-dbs-home' }, databases), recent, out);
 }
 
 // The words a search found, marked wherever the card has them as whole words (ی/ي, ک/ك and the half-space
@@ -1455,6 +1512,28 @@ async function boot() {
     const input = document.querySelector('.dict-search input');
     if (input) { input.focus({ preventScroll: true }); input.select(); }
   });
+  // Which of them is open, marked on the bar (seen in the Calm theme).
+  const panels = { list: $('#wordlist'), history: $('#history'), settings: $('#settings') };
+  const markBar = () => {
+    const open = Object.keys(panels).find((name) => !panels[name].hidden) || 'search';
+    for (const name of ['search', 'list', 'history', 'settings']) $('#bar-' + name).setAttribute('aria-current', String(name === open));
+  };
+  const watchPanels = new MutationObserver(markBar);
+  for (const panel of Object.values(panels)) watchPanels.observe(panel, { attributeFilter: ['hidden'] });
+  markBar();
+  // The sections of the settings panel (Calm theme) fold; kept in this browser.
+  const folded = new Set(localStorage.getItem('gui.folded') === null ? ['folders'] : savedList('gui.folded'));
+  const fold = () => document.querySelectorAll('.side-fold').forEach((button) => {
+    const shut = folded.has(button.dataset.fold);
+    button.setAttribute('aria-expanded', String(!shut));
+    $('#sidebar-foot').classList.toggle('fold-' + button.dataset.fold, shut);
+  });
+  document.querySelectorAll('.side-fold').forEach((button) => button.addEventListener('click', () => {
+    if (!folded.delete(button.dataset.fold)) folded.add(button.dataset.fold);
+    localStorage.setItem('gui.folded', JSON.stringify([...folded]));
+    fold();
+  }));
+  fold();
   const toggleDrawer = (open) => {
     open = $('.sidebar').classList.toggle('open', open);
     $('#menu-toggle').setAttribute('aria-expanded', String(open));
