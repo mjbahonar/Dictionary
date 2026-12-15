@@ -943,6 +943,65 @@ function markedCells(table) {
   });
 }
 
+// A line of text with its {words} in bold; Norwegian words keep their own direction.
+function formLine(key, values, terms) {
+  const line = document.createElement('div');
+  t(key).split(/(\{\w+\})/).forEach((part) => {
+    const name = part.match(/^\{(\w+)\}$/)?.[1];
+    if (!name) return line.append(part);
+    const bold = document.createElement('b');
+    bold.textContent = values[name];
+    if (name === 'word' || name === 'base') bold.dir = 'ltr';
+    return line.append(bold);
+  });
+  if (terms) {
+    const term = document.createElement('span');
+    term.dir = 'ltr';
+    term.textContent = '(' + terms + ')';
+    line.append(' ', term);
+  }
+  return line;
+}
+
+// The word classes of the entries before the first note: the word's own, "lyst" the noun.
+function ownClasses(note) {
+  const classes = new Set();
+  for (let entry = note.previousElementSibling; entry; entry = entry.previousElementSibling) {
+    const label = [...entry.querySelectorAll('dt span')].find((span) => span.textContent.trim() === 'ordklasse');
+    const text = label?.closest('dt').nextElementSibling?.textContent.trim().toLowerCase() || '';
+    const name = text.includes('pronomen') ? 'pronomen' : (text.match(/^(substantiv|verb|determinativ)/)?.[0] || text.split(/[\s,]+/)[0]);  // What follows (a gender, "kvantor") has no space before it.
+    if (name.length > 1) classes.add(name);
+  }
+  return [...classes].reverse();
+}
+
+// On top, everything the word can be: "lyst" is a noun, the neuter of "lys" and the past participle of "å lyse".
+function sumUpForms(content, self) {
+  const notes = [...content.querySelectorAll('.lexin-form-note')];
+  if (!notes.length || !self) return;
+  const own = Boolean(notes[0].previousElementSibling);
+  if (!own && notes.length < 2) return;  // One note, already on top.
+  const summary = document.createElement('div');
+  summary.className = 'lexin-form-note told';
+  summary.dir = document.documentElement.dir;
+  if (own) {
+    const classes = ownClasses(notes[0]);
+    const names = classes.map((name) => t('pos.' + name, {}, name)).join(t('form.and'));
+    summary.append(classes.length ? formLine('form.own_class', { word: self, form: names }, classes.join(', ')) : formLine('form.own', { word: self }));
+  }
+  for (const note of notes) {
+    if (note.classList.contains('told')) summary.append(...[...note.children].map((line) => line.cloneNode(true)));
+    else {
+      const line = document.createElement('div');
+      line.dir = 'ltr';
+      line.append(...[...note.childNodes].map((node) => node.cloneNode(true)));
+      summary.append(line);
+    }
+  }
+  notes[0].parentNode.insertBefore(summary, notes[0].parentNode.firstChild);
+  if (!own) notes[0].remove();  // It would say the summary's first line again right under it.
+}
+
 function explainForms(content, word) {
   const self = (word || '').trim();
   content.querySelectorAll('.lexin-form-note').forEach((note) => {
@@ -968,26 +1027,12 @@ function explainForms(content, word) {
     note.classList.add('told');
     note.dir = document.documentElement.dir;
     note.replaceChildren(...[...groups.values()].map(({ lemma, told }) => {
-      const line = document.createElement('div');
       const names = told.map((form) => t('form.' + form.name)).join(t('form.and'));
-      const values = { word: self, base: lemma, form: names };
-      t(told.length ? 'form.is' : 'form.spelling').split(/(\{\w+\})/).forEach((part) => {
-        const name = part.match(/^\{(\w+)\}$/)?.[1];
-        if (!name) return line.append(part);
-        const bold = document.createElement('b');
-        bold.textContent = values[name];
-        if (name !== 'form') bold.dir = 'ltr';
-        return line.append(bold);
-      });
-      if (told.length) {
-        const term = document.createElement('span');
-        term.dir = 'ltr';
-        term.textContent = '(' + told.map((form) => form.terms.join(' ')).join(', ') + ')';
-        line.append(' ', term);
-      }
-      return line;
+      return formLine(told.length ? 'form.is' : 'form.spelling', { word: self, base: lemma, form: names },
+        told.map((form) => form.terms.join(' ')).join(', '));
     }));
   });
+  sumUpForms(content, self);
 }
 
 // Lexin's inflection tables: a "Full screen" button above each, which shows the tables on the whole screen
