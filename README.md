@@ -73,9 +73,9 @@ A database without that table still works, from the audio folder.
 - A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
   (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
   look it up.
-- English and Persian interface, and fourteen themes (in the sidebar, kept in the browser): **Modern** follows
-  the computer's light or dark mode; **Calm** soft greys with one sage green, flat, in three columns (a rail,
-  a settings panel, the work area; a bar at the bottom of a phone), light or dark as the computer is set; **Paper** a printed dictionary; **Forest** deep green, always dark;
+- English and Persian interface, and fourteen themes (in the settings panel, kept in the browser): **Modern** follows
+  the computer's light or dark mode; **Calm** soft greys with one sage green and muted word-class colours, flat, light or dark
+  as the computer is set; **Paper** a printed dictionary; **Forest** deep green, always dark;
   **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
   embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
   they are for personal use only, so they are not in the repository);
@@ -89,7 +89,9 @@ A database without that table still works, from the audio folder.
   own Ink Free and Segoe Print, Persian in IR Dast Nevis when put in `fonts/`); and four in the style of other systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
   beige windows), **macOS** (windows with three coloured buttons; light or dark, as the computer is set) and
   **iOS** (grouped white cells on system grey, a large title, capsule buttons; light or dark, as the computer
-  is set). Persian text is shown in Vazirmatn, except where a theme above names another font.
+  is set). Persian text is shown in Vazirmatn, except where a theme above names another font. All
+  have the same layout: a narrow rail of buttons, a settings panel whose sections fold, and the work area; on a
+  phone the rail is a bar at the bottom and the panel slides in.
 
 A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
 says so.

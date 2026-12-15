@@ -2161,35 +2161,40 @@ html:root[data-theme] { background-attachment: fixed; }
 :root:is([data-theme="mac"], [data-theme="ios"]) .dict-play { background: #007aff; }
 :root[data-theme="ios"] .folder code { opacity: 1; }
 
-/* The fold headings and the place for "Search in" in the side menu belong to the Calm theme. */
+/* Shown by the layout at the end of this file. */
 .side-fold, .side-dbs, .bar-label { display: none; }
 .dict-dbs-home { display: contents; }
 
 /* ================================================================ Calm theme
-   Soft and quiet: neutral greys with a little green, low contrast, flat. Three columns split by 1px lines: a
-   narrow rail (the same buttons as the phone's bar, with their names), a settings panel whose sections fold,
-   and the work area. No cards, shadows or gradients. Sage green only for what is selected, active or
-   playing; the one filled button on the screen is dark grey "ink". Light or dark, as the computer is set.
-   On narrow windows the rail is a bar at the bottom. */
+   Soft and quiet: neutral greys with a little green, low contrast, flat. No
+   cards, shadows, gradients or outlines: a soft fill where a shape is needed, a thin line between parts.
+   Sage green for what is selected, active or playing; a muted colour for each word class (sage, blue,
+   plum, sand); the one filled button on the screen is dark grey "ink". Light or dark, as the computer is. */
 :root[data-theme="calm"] {
   color-scheme: light;
-  --bg: #f7f8f7;
-  --panel: #f7f8f7;
-  --panel-2: #f0f2f1;
-  --fill: #e7eae8;
-  --line: #dce0de;
-  --text: #2c3331;
-  --muted: #5b6361;
-  --ink: #3a4643;
-  --accent: #2f6b56;
-  --accent-soft: #dae7e1;
-  --accent-text: #f7f8f7;
-  --ok: #2f6b56;
-  --ok-soft: #e7eae8;
+  --bg: #fafaf8;
+  --panel: #fafaf8;
+  --panel-2: #f4f5f2;
+  --fill: #eff1ed;
+  --line: #e8eae5;
+  --text: #363c39;
+  --muted: #666e6a;
+  --ink: #4b5a54;
+  --accent: #37735c;
+  --accent-soft: #e6f0ea;
+  --accent-text: #fafaf8;
+  --ok: #37735c;
+  --ok-soft: #eff1ed;
   --warn: #6f5a34;
   --warn-soft: #efebe1;
   --bad: #8f4a43;
   --bad-soft: #f1e6e4;
+  --go: #4b5a54;
+  --go-text: #fafaf8;
+  --noun: #37735c; --noun-soft: #e8f1ec;
+  --verb: #44698f; --verb-soft: #e8eef4;
+  --adj: #775a88; --adj-soft: #f0eaf3;
+  --adv: #80602f; --adv-soft: #f4eee3;
   --shadow: none;
   --radius: 8px;
   --font: "Vazirmatn Fa", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -2198,23 +2203,29 @@ html:root[data-theme] { background-attachment: fixed; }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="calm"] {
     color-scheme: dark;
-    --bg: #1e2122;
-    --panel: #1e2122;
+    --bg: #1f2223;
+    --panel: #1f2223;
     --panel-2: #232728;
-    --fill: #2c3132;
-    --line: #33393a;
-    --text: #d2d7d5;
+    --fill: #292e2f;
+    --line: #2d3334;
+    --text: #c9cfcc;
     --muted: #98a09e;
-    --ink: #c3cac7;
+    --ink: #b9c1bd;
     --accent: #8abfa8;
-    --accent-soft: #2c3d37;
+    --accent-soft: #283530;
     --accent-text: #1e2122;
     --ok: #8abfa8;
-    --ok-soft: #2c3132;
+    --ok-soft: #292e2f;
     --warn: #c8b68f;
     --warn-soft: #2f2d27;
     --bad: #d3a09a;
     --bad-soft: #352a29;
+    --go: #3b4a45;
+    --go-text: #dfe6e2;
+    --noun: #8fc0ab; --noun-soft: #283530;
+    --verb: #9ab7d1; --verb-soft: #28313a;
+    --adj: #bfa9cb; --adj-soft: #322d37;
+    --adv: #cdb187; --adv-soft: #353028;
   }
 }
 :root[data-theme="calm"] body { font-size: 15px; line-height: 1.55; }
@@ -2222,42 +2233,10 @@ html:root[data-theme] { background-attachment: fixed; }
 :root[data-theme="calm"] :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 :root[data-theme="calm"] svg { stroke-width: 1.5 !important; }
 
-/* --- The rail and the settings panel. */
-:root[data-theme="calm"] .shell { grid-template-columns: 84px 232px minmax(0, 1fr); }
-:root[data-theme="calm"] .sidebar { display: contents; }
-:root[data-theme="calm"] .sidebar::before { content: none; }
+:root[data-theme="calm"] .sidebar { background: var(--panel-2); }
+:root[data-theme="calm"] .logo { filter: saturate(.5); }
 :root[data-theme="calm"] .logo svg { filter: none; }
-:root[data-theme="calm"] .logo { width: 30px; height: 30px; filter: saturate(.35); }
-:root[data-theme="calm"] .bar-label { display: block; font-size: 12px; line-height: 1.2; font-weight: 500; text-align: center; }
-:root[data-theme="calm"] .bar-button { border: 0; background: transparent; color: var(--muted); border-radius: 8px; }
-:root[data-theme="calm"] .bar-button:hover { background: var(--fill); color: var(--text); }
-:root[data-theme="calm"] .bar-button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
-:root[data-theme="calm"] .drawer-backdrop { background: rgba(30, 33, 34, .4); }
-@media (min-width: 861px) {
-  :root[data-theme="calm"] .brand { position: sticky; top: 0; height: 100vh; flex-direction: column; gap: 18px; padding: 16px 6px; background: var(--panel-2);
-    border-inline-end: 1px solid var(--line); }
-  :root[data-theme="calm"] .brand > div:nth-child(2) { display: none; }
-  :root[data-theme="calm"] .bar-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-  :root[data-theme="calm"] .bar-actions .bar-button { width: 100%; height: auto; padding: 9px 2px 7px; gap: 4px; }
-  :root[data-theme="calm"] .sidebar-foot { position: sticky; top: 0; height: 100vh; margin: 0; padding: 8px 14px 20px; align-content: start; gap: 12px; overflow-y: auto;
-    background: var(--panel-2); border-inline-end: 1px solid var(--line); scrollbar-width: thin; }
-  :root[data-theme="calm"] .lang-menu:not(.theme-menu) { bottom: auto; top: calc(100% + 4px); }
-  :root[data-theme="calm"] .page-actions { display: none; }
-}
-@media (min-width: 861px) and (max-width: 1020px) { :root[data-theme="calm"] .shell { grid-template-columns: 76px 196px minmax(0, 1fr); } }
-:root[data-theme="calm"] .side-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 2px 4px; border: 0; background: none;
-  color: var(--text); font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }
-:root[data-theme="calm"] .side-fold:not(:first-of-type) { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 14px; }
-:root[data-theme="calm"] .side-fold::after { content: ""; width: 7px; height: 7px; margin-inline-end: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
-:root[data-theme="calm"] .side-fold[aria-expanded="false"]::after { transform: rotate(-45deg); }
-:root[dir="rtl"][data-theme="calm"] .side-fold[aria-expanded="false"]::after { transform: rotate(135deg); }
-:root[data-theme="calm"] .fold-look :is(.language-picker, .theme-picker), :root[data-theme="calm"] .fold-dbs .side-dbs, :root[data-theme="calm"] .fold-folders .folder { display: none !important; }
-:root[data-theme="calm"] .side-dbs:not(:empty) { display: block; }
-:root[data-theme="calm"] .sidebar-foot:has(.side-dbs:empty) .side-fold[data-fold="dbs"] { display: none; }
-:root[data-theme="calm"] .side-dbs .dict-dbs { flex-direction: column; align-items: stretch; gap: 2px; padding: 0; }
-:root[data-theme="calm"] .side-dbs .dict-recent-label { display: none; }
-:root[data-theme="calm"] .side-dbs .dict-chip.toggle { text-align: start; padding: 7px 10px; }
-:root[data-theme="calm"] .lang-current { border-radius: 8px; background: var(--panel); font-weight: 500; }
+:root[data-theme="calm"] .lang-current { border-radius: 8px; background: var(--fill); border-color: transparent; font-weight: 500; }
 :root[data-theme="calm"] .lang-menu { border-radius: 8px; box-shadow: none; background: var(--panel); }
 :root[data-theme="calm"] .lang-menu li { border-radius: 6px; font-weight: 400; }
 :root[data-theme="calm"] .folder code { opacity: 1; color: var(--muted); }
@@ -2268,37 +2247,40 @@ html:root[data-theme] { background-attachment: fixed; }
 :root[data-theme="calm"] .version, :root[data-theme="calm"] .badge { background: var(--fill); color: var(--muted); font-weight: 500; }
 :root[data-theme="calm"] .banner { border-radius: 8px; }
 :root[data-theme="calm"] .banner.ok, :root[data-theme="calm"] .banner.info { background: var(--fill); border-color: var(--line); color: var(--text); }
-:root[data-theme="calm"] .btn { border-radius: 8px; font-weight: 500; background: transparent; }
-:root[data-theme="calm"] .btn:hover:not(:disabled) { background: var(--fill); border-color: var(--line); }
-:root[data-theme="calm"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-:root[data-theme="calm"] .btn.primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); filter: none; opacity: .9; }
+:root[data-theme="calm"] .btn { border-radius: 8px; font-weight: 500; background: var(--fill); border-color: transparent; }
+:root[data-theme="calm"] .btn:hover:not(:disabled) { background: var(--accent-soft); border-color: transparent; color: var(--text); }
+:root[data-theme="calm"] .btn.primary { background: var(--go); border-color: transparent; color: var(--go-text); }
+:root[data-theme="calm"] .btn.primary:hover:not(:disabled) { background: var(--go); border-color: transparent; filter: none; opacity: .9; }
 /* One filled button a screen: with the settings open it is their Save. */
-:root[data-theme="calm"] .content:has(> #settings:not([hidden])) .dict-go { background: transparent; border-color: var(--line); color: var(--text); }
-:root[data-theme="calm"] .dict-search { border-radius: 8px; padding: 5px 5px 5px 14px; box-shadow: none; }
-:root[data-theme="calm"] .dict-search:focus-within { border-color: var(--ink); box-shadow: none; }
+:root[data-theme="calm"] .content:has(> #settings:not([hidden])) .dict-go { background: transparent; color: var(--text); }
+:root[data-theme="calm"] .dict-search { border-radius: 10px; padding: 5px 5px 5px 14px; box-shadow: none; background: var(--panel-2); border-color: transparent; }
+:root[data-theme="calm"] .dict-search:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: none; }
 :root[dir="rtl"][data-theme="calm"] .dict-search { padding: 5px 14px 5px 5px; }
 :root[data-theme="calm"] .dict-search input { font-size: 16px; }
 :root[data-theme="calm"] .dict-search input:focus-visible { outline: 0 !important; }
-:root[data-theme="calm"] .dict-search .dict-picker { border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 13px; }
+:root[data-theme="calm"] .dict-search .dict-picker { border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 13px; }
 :root[data-theme="calm"] .dict-go { border-radius: 8px; padding: 8px 18px; font-size: 14px; }
-:root[data-theme="calm"] :is(.dict-clear, .dict-paste) { border-radius: 8px; background: transparent; }
-:root[data-theme="calm"] :is(.dict-clear, .dict-paste, .dict-copy):hover { background: var(--fill); color: var(--text); border-color: var(--line); }
+:root[data-theme="calm"] :is(.dict-clear, .dict-paste) { border-radius: 8px; background: transparent; border-color: transparent; }
+:root[data-theme="calm"] :is(.dict-clear, .dict-paste, .dict-copy):hover { background: var(--fill); color: var(--text); border-color: transparent; }
 :root[data-theme="calm"] :is(.dict-recent, .dict-dbs) { padding: 0; }
-:root[data-theme="calm"] .dict-chip { border-radius: 8px; background: transparent; }
-:root[data-theme="calm"] .dict-chip:hover { border-color: var(--line); background: var(--fill); color: var(--text); }
+:root[data-theme="calm"] .dict-chip { border-radius: 8px; background: transparent; border-color: transparent; }
+:root[data-theme="calm"] .dict-chip:hover { border-color: transparent; background: var(--fill); color: var(--text); }
 :root[data-theme="calm"] .dict-chip.toggle { border-color: transparent; }
-:root[data-theme="calm"] .dict-chip.toggle.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+:root[data-theme="calm"] .dict-chip.toggle.on { background: transparent; color: var(--text); font-weight: 500; }
+:root[data-theme="calm"] .dict-chip.toggle.on::before { color: var(--accent); }
 :root[data-theme="calm"] .dict-chip.accent { background: var(--fill); color: var(--text); font-weight: 500; }
 :root[data-theme="calm"] .dict-head { padding: 12px 0 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 :root[data-theme="calm"] .dict-word { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
-:root[data-theme="calm"] .dict-play { width: 40px; height: 40px; border-radius: 8px; background: transparent; border: 1px solid var(--line); color: var(--ink); box-shadow: none; }
-:root[data-theme="calm"] .dict-play:hover { filter: none; transform: none; background: var(--fill); }
+:root[data-theme="calm"] .dict-play { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); border: 0; color: var(--ink); box-shadow: none; }
+:root[data-theme="calm"] .dict-play:hover { filter: none; transform: none; background: var(--accent-soft); color: var(--accent); }
 :root[data-theme="calm"] .dict-play.playing { animation: none; background: var(--accent-soft); border-color: transparent; color: var(--accent); }
 :root[data-theme="calm"] .dict-play svg { width: 20px; height: 20px; }
 :root[data-theme="calm"] .dict-copy { border-radius: 8px; background: transparent; border-color: transparent; }
 :root[data-theme="calm"] .dict-copy.copied, :root[data-theme="calm"] .dict-add.in-list { color: var(--accent); border-color: transparent; }
-:root[data-theme="calm"] .dict-pill { border-radius: 8px; background: transparent; color: var(--muted); border-color: var(--line); }
-:root[data-theme="calm"] .dict-pill.ok { background: transparent; color: var(--muted); border-color: var(--line); }
+:root[data-theme="calm"] .dict-pills { gap: 4px 16px; }
+:root[data-theme="calm"] .dict-pill { border: 0; padding: 0; background: transparent; color: var(--muted); }
+:root[data-theme="calm"] .dict-pill b { font-weight: 500; }
+:root[data-theme="calm"] .dict-pill.ok { background: transparent; color: var(--muted); }
 :root[data-theme="calm"] .dict-source-head { padding: 0; }
 :root[data-theme="calm"] .dict-source-head h3 { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--muted); }
 :root[data-theme="calm"] .dict-dot { display: none; }
@@ -2314,7 +2296,7 @@ html:root[data-theme] { background-attachment: fixed; }
 :root[data-theme="calm"] .dict-more { color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; font-weight: 500; }
 :root[data-theme="calm"] .dict-empty-icon { background: var(--fill); }
 :root[data-theme="calm"] .dict-empty-icon svg { stroke: var(--muted); }
-:root[data-theme="calm"] .dict-compound-part { background: transparent; border-color: var(--line); color: var(--text); border-radius: 8px; }
+:root[data-theme="calm"] .dict-compound-part { background: var(--fill); border-color: transparent; color: var(--text); border-radius: 8px; }
 :root[data-theme="calm"] .dict-compound-part:hover { transform: none; box-shadow: none; background: var(--fill); }
 :root[data-theme="calm"] .sk { background: var(--fill); animation: none; border-radius: 8px; }
 :root[data-theme="calm"] .dict-toc-title { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
@@ -2322,7 +2304,11 @@ html:root[data-theme] { background-attachment: fixed; }
 :root[data-theme="calm"] .dict-toc-link:hover { background: var(--fill); }
 :root[data-theme="calm"] .dict-toc-link:is(.word, .source) { font-weight: 600; }
 :root[data-theme="calm"] .dict-toc-link.on { background: var(--accent-soft); color: var(--accent); }
-:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos { color: var(--muted); background: transparent; border-color: var(--line); font-weight: 500; font-style: normal; }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos { color: var(--muted); background: transparent; border-color: transparent; font-size: 11px; font-weight: 500; font-style: normal; }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos.pos-noun { color: var(--noun); }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos.pos-verb { color: var(--verb); }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos.pos-adjective { color: var(--adj); }
+:root[data-theme="calm"] .dict-toc-pos.dict-toc-pos.pos-adverb { color: var(--adv); }
 :root[data-theme="calm"] .dict-toc-top { border: 0; background: transparent; color: var(--muted); font-weight: 500; }
 :root[data-theme="calm"] .dict-toc-top:hover { background: var(--fill); color: var(--text); }
 @media (min-width: 1180px) {
@@ -2330,14 +2316,14 @@ html:root[data-theme] { background-attachment: fixed; }
   :root[dir="rtl"][data-theme="calm"] .dict-toc { padding: 4px 0 4px 10px; }
 }
 @media (max-width: 1179px) { :root[data-theme="calm"] .dict-toc { border-radius: 14px 14px 0 0; box-shadow: none; } :root[data-theme="calm"] .toc-backdrop { background: rgba(30, 33, 34, .4); } }
-:root[data-theme="calm"] :is(.to-top, .toc-button) { width: 42px; height: 42px; border-radius: 8px; background: var(--bg) !important; color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
+:root[data-theme="calm"] :is(.to-top, .toc-button) { width: 42px; height: 42px; border-radius: 50%; background: var(--bg) !important; color: var(--ink) !important; border: 1px solid var(--line); box-shadow: none; }
 
 /* --- Settings, history, word list, the right-click menu. */
 :root[data-theme="calm"] .settings-card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; background: none; padding: 4px 0 22px; }
 :root[data-theme="calm"] .settings-card h2 { font-size: 16px; font-weight: 600; }
 :root[data-theme="calm"] .settings-field label { font-size: 13px; font-weight: 500; }
-:root[data-theme="calm"] .settings-row :is(input, select), :root[data-theme="calm"] .wl-tools :is(input, select) { border-radius: 8px; background: transparent; }
-:root[data-theme="calm"] .settings-row :is(input, select):focus { border-color: var(--ink); }
+:root[data-theme="calm"] .settings-row :is(input, select), :root[data-theme="calm"] .wl-tools :is(input, select) { border-radius: 8px; background: var(--panel-2); border-color: transparent; }
+:root[data-theme="calm"] .settings-row :is(input, select):focus { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 :root[data-theme="calm"] .history-day { text-transform: none; letter-spacing: 0; background: var(--bg); }
 :root[data-theme="calm"] .history-row { border-radius: 8px; }
 :root[data-theme="calm"] .history-word { font-size: 16px; }
@@ -2355,20 +2341,101 @@ html:root[data-theme] { background-attachment: fixed; }
   :root[data-theme="calm"] .history-row:is(:hover, :focus-within) .dict-copy { opacity: 1; }
 }
 
-/* --- Narrow windows: the rail is a bar at the bottom. */
+
+/* ================================================================ The layout of every theme
+   Three columns: a narrow rail (the same buttons as the phone's bar, with their names), a settings panel
+   whose sections fold, and the work area. The rail and the panel share the theme's own side bar, so each
+   keeps its colours and texture. On narrow windows the rail is a bar at the bottom and the panel a drawer.
+   --rail-radius is the corner of the buttons on the rail. */
+:root { --rail-radius: 10px; }
+:root:is([data-theme="paper"], [data-theme="xp"], [data-theme="middleearth"]) { --rail-radius: 4px; }
+:root:is([data-theme="bold"], [data-theme="retro"], [data-theme="gazette"]) { --rail-radius: 0px; }
+:root:is([data-theme="monsters"], [data-theme="notebook"]) { --rail-radius: 14px; }
+:root[data-theme] .bar-label { display: block; font-size: 12px; line-height: 1.2; font-weight: 500; text-align: center; }
+:root[data-theme] .brand :is(.bar-button, .menu-toggle) { border: 0; border-radius: var(--rail-radius); background: transparent; color: var(--muted); box-shadow: none; }
+:root[data-theme] .brand .bar-button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+:root[data-theme] .brand .bar-button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme] .side-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 2px 2px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }
+:root[data-theme] .side-fold:not(:first-of-type) { border-top: 1px solid color-mix(in srgb, var(--text) 13%, transparent); margin-top: 4px; padding-top: 14px; }
+:root[data-theme] .side-fold::after { content: ""; width: 6px; height: 6px; margin-inline-end: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; opacity: .6;
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+:root[data-theme] .side-fold[aria-expanded="false"]::after { transform: rotate(-45deg); }
+:root[dir="rtl"][data-theme] .side-fold[aria-expanded="false"]::after { transform: rotate(135deg); }
+:root[data-theme] .fold-look :is(.language-picker, .theme-picker), :root[data-theme] .fold-dbs .side-dbs, :root[data-theme] .fold-folders .folder { display: none !important; }
+:root[data-theme] .side-dbs:not(:empty) { display: block; }
+:root[data-theme] .sidebar-foot:has(.side-dbs:empty) .side-fold[data-fold="dbs"] { display: none; }
+/* "Search in" in the panel: a plain list with ticks. */
+:root[data-theme] .side-dbs .dict-dbs { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+:root[data-theme] .side-dbs .dict-recent-label { display: none; }
+:root[data-theme] .side-dbs .dict-chip.toggle.toggle { display: flex; align-items: center; text-align: start; padding: 6px 8px; margin: 0; border: 0; border-radius: var(--rail-radius); background: transparent;
+  box-shadow: none; transform: none; text-shadow: none; color: var(--muted); font-size: 13px; font-weight: 500; }
+:root[data-theme] .side-dbs .dict-chip.toggle.on.on { color: var(--text); }
+:root[data-theme] .side-dbs .dict-chip.toggle.toggle:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root[data-theme] .side-dbs .dict-chip.toggle.toggle::before { flex: none; min-width: 18px; margin-inline-end: 6px; }
+:root[data-theme] .side-dbs .dict-chip.toggle.on.on::before { color: var(--accent); font-weight: 700; }
+/* Monsters: a calm blue over the fur, so that its spots are not behind the words. Bold: black on yellow. */
+:root[data-theme="monsters"] .sidebar { --accent: #d3f2a6; --accent-soft: rgba(255, 255, 255, .18); }
+:root[data-theme="monsters"] .sidebar .lang-menu { --accent-soft: rgba(127, 160, 220, .25); }
+:root[data-theme="monsters"] .bar-label, :root[data-theme="notebook"] :is(.bar-label, .side-dbs .dict-chip.toggle.toggle) { font-weight: 700; }
+:root[data-theme="bold"] .sidebar { --text: #000; --accent: #000; }
+:root[data-theme="bold"] .brand .bar-button[aria-current="true"] { background: #000; color: #ffe14d; }
+:root[data-theme="notebook"] .brand .bar-button:not([aria-current="true"]), :root[data-theme="notebook"] .side-dbs .dict-chip.toggle.on.on { color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="notebook"] .sidebar { --text: #f4e6cf; --muted: #e3cfae; }
+  :root[data-theme="notebook"] .sidebar .sidebar-foot :is(#language-label, #theme-label, .folder span) { color: #f4e6cf; }
+  :root[data-theme="notebook"] .sidebar .folder code { color: #e3cfae; }
+  :root:is([data-theme="ios"], [data-theme="monsters"]) .dict-toc-pos.pos-noun { color: #8fe0ae; background: #173a27; border-color: #2f6b48; }
+  :root:is([data-theme="ios"], [data-theme="monsters"]) .dict-toc-pos.pos-verb { color: #9cc4ff; background: #1d3350; border-color: #3c5f8c; }
+  :root:is([data-theme="ios"], [data-theme="monsters"]) .dict-toc-pos.pos-adjective { color: #dcb6f7; background: #36214a; border-color: #64438a; }
+  :root:is([data-theme="ios"], [data-theme="monsters"]) .dict-toc-pos.pos-adverb { color: #ffc28f; background: #45290f; border-color: #80521f; }
+  :root:is([data-theme="ios"], [data-theme="monsters"]) .dict-toc-pos.pos-other { color: #c4c7cc; background: #303236; border-color: #55585e; }
+}
+@media (min-width: 861px) { :root[data-theme="monsters"] .sidebar :is(.brand, .sidebar-foot) { background: rgba(16, 62, 116, .72) !important; } }
+/* The page scrolls behind the bar and the drawer on a phone: solid (or nearly so). */
 @media (max-width: 860px) {
-  :root[data-theme="calm"] .shell { display: block; }
-  :root[data-theme="calm"] .brand { position: fixed; z-index: 30; inset-inline: 0; bottom: 0; max-width: none; gap: 2px !important; padding: 5px 8px calc(5px + env(safe-area-inset-bottom)) !important;
-    background: var(--panel-2) !important; border-top: 1px solid var(--line); }
-  :root[data-theme="calm"] .brand > :is(.logo, div:nth-child(2)) { display: none; }
-  :root[data-theme="calm"] .bar-actions { flex: 4; margin: 0; gap: 2px; }
-  :root[data-theme="calm"] .brand :is(.bar-button, .menu-toggle) { flex: 1; width: auto !important; height: 50px !important; padding: 5px 0 3px; gap: 2px; border: 0; border-radius: 8px;
-    display: grid; place-items: center; background: transparent; color: var(--muted); }
-  :root[data-theme="calm"] .brand .bar-button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
-  :root[data-theme="calm"] .brand :is(.bar-button, .menu-toggle) svg { width: 21px; height: 21px; }
-  :root[data-theme="calm"] .sidebar .sidebar-foot { background: var(--panel-2); box-shadow: none; gap: 12px; border-inline-end: 1px solid var(--line); }
-  :root[data-theme="calm"] .content { padding-bottom: 130px; }
-  :root[data-theme="calm"] #to-top { bottom: calc(74px + env(safe-area-inset-bottom)); }
-  body:has(.dict-toc) .toc-button:is(:root[data-theme="calm"] *) { bottom: calc(124px + env(safe-area-inset-bottom)); }
-  body:not(:has(#to-top:not([hidden]))) .toc-button:is(:root[data-theme="calm"] *) { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  :root[data-theme="monsters"] .sidebar { background: #1d5c9c; }
+  :root[data-theme="forest"] .sidebar { background: rgba(10, 30, 22, .94); }
+  :root[data-theme="mac"] .sidebar { background: rgba(236, 236, 241, .94); }
+  :root[data-theme="ubuntu"] .sidebar .sidebar-foot { background: #3a0a2c; }
+}
+@media (max-width: 860px) and (prefers-color-scheme: dark) {
+  :root[data-theme="mac"] .sidebar { background: rgba(36, 36, 38, .95); }
+  :root[data-theme="ubuntu"] .sidebar .sidebar-foot { background: #1d0a17; }
+}
+@media (min-width: 861px) {
+  :root[data-theme] .shell { grid-template-columns: 316px minmax(0, 1fr); }
+  :root[data-theme] .sidebar { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0; padding: 0; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-theme] .brand { display: flex; flex-direction: column; justify-content: flex-start; gap: 18px; height: 100vh; margin: 0 !important; padding: 16px 6px !important; overflow-y: auto; scrollbar-width: none;
+    background: none !important; border: 0; border-inline-end: 1px solid color-mix(in srgb, var(--text) 13%, transparent); border-radius: 0; box-shadow: none; transform: none; }
+  :root[data-theme] .brand::before, :root[data-theme] .brand::after { content: none; }
+  :root[data-theme] .brand > div:nth-child(2) { display: none; }
+  :root[data-theme] .logo { width: 36px; height: 36px; }
+  :root:is([data-theme="monsters"], [data-theme="middleearth"]) .logo { width: 52px; height: 52px; }
+  :root[data-theme] .bar-actions { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  :root[data-theme] .bar-actions .bar-button { width: 100%; height: auto; padding: 9px 2px 7px; gap: 4px; }
+  :root[data-theme] .sidebar-foot { height: 100vh; margin: 0; padding: 8px 16px 20px; align-content: start; gap: 12px; overflow-y: auto; scrollbar-width: thin; }
+  :root[data-theme] .lang-menu:not(.theme-menu) { bottom: auto; top: calc(100% + 4px); }
+  :root[data-theme] .page-head .page-actions { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1020px) {
+  :root[data-theme] .shell { grid-template-columns: 268px minmax(0, 1fr); }
+  :root[data-theme] .sidebar { grid-template-columns: 76px minmax(0, 1fr); }
+  :root[data-theme] .sidebar-foot { padding-inline: 12px; }
+}
+@media (max-width: 860px) {
+  :root[data-theme] .shell { display: block; }
+  :root[data-theme] .sidebar { position: fixed; z-index: 30; inset-inline: 0; top: auto; bottom: 0; height: auto; max-width: none; padding: 5px 8px calc(5px + env(safe-area-inset-bottom)) !important;
+    border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 13%, transparent); box-shadow: none !important; }
+  :root[data-theme] .brand { max-width: none; margin: 0 !important; gap: 2px !important; padding: 0 !important; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+  :root[data-theme] .brand::before, :root[data-theme] .brand::after { content: none; }
+  :root[data-theme] .brand > :is(.logo, div:nth-child(2)) { display: none; }
+  :root[data-theme] .bar-actions { flex: 4; margin: 0; gap: 2px; min-width: 0; }
+  :root[data-theme] .brand :is(.bar-button, .menu-toggle) { flex: 1 1 0; min-width: 0; width: auto !important; height: 50px !important; padding: 5px 0 3px; gap: 2px; display: grid; place-items: center; }
+  :root[data-theme] .brand :is(.bar-button, .menu-toggle) svg { width: 21px; height: 21px; }
+  :root[data-theme] .sidebar .sidebar-foot { gap: 12px; }
+  :root[data-theme] .content { padding-bottom: 130px; }
+  :root[data-theme] #to-top { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  :root[data-theme] body:has(.dict-toc) .toc-button { bottom: calc(130px + env(safe-area-inset-bottom)); }
+  :root[data-theme] body:not(:has(#to-top:not([hidden]))) .toc-button { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }

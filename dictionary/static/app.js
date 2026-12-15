@@ -121,11 +121,11 @@ async function load() {
   placeDatabases();
 }
 
-// Calm theme: the "Search in" chips stand in its settings panel (on a wide window); elsewhere on the page.
+// The "Search in" chips stand in the settings panel on a wide window, on the page on a narrow one.
 const WIDE = matchMedia('(min-width: 861px)');
 function placeDatabases() {
   const chips = document.querySelector('.dict-dbs');
-  const place = currentTheme() === 'calm' && WIDE.matches ? $('#side-dbs') : document.querySelector('.dict-dbs-home');
+  const place = WIDE.matches ? $('#side-dbs') : document.querySelector('.dict-dbs-home');
   if (chips && place && chips.parentElement !== place) place.append(chips);
 }
 WIDE.addEventListener('change', placeDatabases);
@@ -177,7 +177,6 @@ function chooseTheme(name) {
   try { localStorage.setItem('gui.theme', name); } catch { /* Not kept: private window. */ }
   renderThemePicker();
   updateSheets();
-  placeDatabases();
 }
 
 // ---------------------------------------------------------------- settings
@@ -722,13 +721,17 @@ const PAPER_CSS = `:host { display: block; }
   .dict-found { background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 4px var(--accent-soft); }
   /* Labels at their full strength: at 80-85% they were too faint in several themes. */
   .dict-sheet :is(.dict-pos-en, .dict-shcut) { opacity: 1; }
-  /* Calm: no boxes, greys only; green for the form looked up and for what is playing. */
+  /* Calm: no boxes or outlines; a muted colour for each word class, green for the form looked up and what is playing. */
   .dict-sheet.calm .gt-container { border: 0 !important; border-radius: 0 !important; background: none !important; padding: 0 0 16px !important; }
   .dict-sheet.calm .gt-container + .gt-container { border-top: 1px solid var(--line) !important; padding-top: 16px !important; }
   .dict-sheet.calm .gt-title { color: var(--muted) !important; font-weight: 500 !important; font-size: 12.5px !important; letter-spacing: 0 !important; text-transform: none !important; text-align: start !important; }
   .dict-sheet.calm :is(.gt-separator, hr) { background: var(--line) !important; border-color: var(--line) !important; opacity: 1 !important; }
   .dict-sheet.calm .gt-container, .dict-sheet.calm .lexin-content { font-size: 16px; color: var(--text); }
-  .dict-sheet.calm .dict-v2.dict-v2, .dict-sheet.calm .dict-v2 [class*="pos-"] { --c: var(--ink); --b: var(--fill); --l: var(--line); }
+  .dict-sheet.calm .dict-v2.dict-v2, .dict-sheet.calm .dict-v2 .pos-other { --c: var(--ink); --b: var(--fill); --l: var(--line); }
+  .dict-sheet.calm .dict-v2 .pos-noun, .dict-sheet.calm .dict-v2.dict-v2.pos-noun { --c: var(--noun); --b: var(--noun-soft); --l: var(--line); }
+  .dict-sheet.calm .dict-v2 .pos-verb, .dict-sheet.calm .dict-v2.dict-v2.pos-verb { --c: var(--verb); --b: var(--verb-soft); --l: var(--line); }
+  .dict-sheet.calm .dict-v2 .pos-adjective, .dict-sheet.calm .dict-v2.dict-v2.pos-adjective { --c: var(--adj); --b: var(--adj-soft); --l: var(--line); }
+  .dict-sheet.calm .dict-v2 .pos-adverb, .dict-sheet.calm .dict-v2.dict-v2.pos-adverb { --c: var(--adv); --b: var(--adv-soft); --l: var(--line); }
   .dict-sheet.calm .dict-head { border-bottom-color: var(--line); text-align: start; }
   .dict-sheet.calm :is(.dict-hw-line, .dict-phons, .dict-forms) { justify-content: flex-start; }
   .dict-sheet.calm .dict-hw { font-weight: 600; letter-spacing: 0; }
@@ -736,22 +739,22 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.calm .dict-head + .dict-group { border-top: 0; margin-top: 0; }
   .dict-sheet.calm :is(.dict-pos-pill, .dict-tag, .dict-cam-phrase) { border-radius: 6px; }
   .dict-sheet.calm .dict-pos-pill { border-color: transparent; }
-  .dict-sheet.calm .dict-num { background: var(--fill); color: var(--ink); border-radius: 6px; font-weight: 600; }
+  .dict-sheet.calm .dict-num { background: var(--b); color: var(--c); border-radius: 6px; font-weight: 600; }
   .dict-sheet.calm .dict-def, .dict-sheet.calm :is(.dict-ex-cf, .dict-phrase-en) { color: var(--text); font-weight: 600; }
   .dict-sheet.calm .dict-shcut { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 600; }
-  .dict-sheet.calm .dict-ex { border-inline-start-width: 1px; }
+  .dict-sheet.calm .dict-ex { border: 0; padding-inline: 2px; }
   .dict-sheet.calm :is(.dict-ex-en, .dict-syn-def) { color: var(--text); }
   .dict-sheet.calm :is(.dict-ex-fa, .dict-phrase-fa, .dict-note, .dict-chips-label, .dict-form-label, .dict-phon b) { color: var(--muted); }
-  .dict-sheet.calm .dict-form { background: none; border-color: var(--line); }
+  .dict-sheet.calm .dict-form { background: var(--fill); border-color: transparent; border-radius: 8px; }
   .dict-sheet.calm .dict-form b { color: var(--text); font-weight: 600; }
   .dict-sheet.calm :is(.dict-label, .dict-cefr, .dict-sub) { background: var(--fill); color: var(--muted); font-weight: 500; }
   .dict-sheet.calm .dict-extra { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
   .dict-sheet.calm .dict-extra .dict-extra-title { background: none; border: 0; padding: 10px 0 2px; }
   .dict-sheet.calm .dict-extra .dict-extra-title span { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; }
   .dict-sheet.calm .dict-extra-body { padding-inline: 0; }
-  .dict-sheet.calm .dict-chip.dict-chip { background: none; color: var(--text); border-color: var(--line); border-radius: 6px; }
-  .dict-sheet.calm .dict-chip.dict-fam-self { background: var(--fill); }
-  .dict-sheet.calm .dict-en-only .dict-phrase { background: none; border-color: var(--line); border-radius: 6px; }
+  .dict-sheet.calm .dict-chip.dict-chip { background: var(--fill); color: var(--text); border-color: transparent; border-radius: 8px; }
+  .dict-sheet.calm .dict-chip.dict-fam-self { background: var(--accent-soft); color: var(--accent); }
+  .dict-sheet.calm .dict-en-only .dict-phrase { background: var(--fill); border-color: transparent; border-radius: 8px; }
   .dict-sheet.calm .lexin-content .grunnform { color: var(--text); font-weight: 600; }
   .dict-sheet.calm .lexin-content th { background: var(--panel-2) !important; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
   .dict-sheet.calm .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 12px; opacity: 1; }
@@ -761,7 +764,7 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet.calm .lexin-form-play { border-color: transparent !important; background: transparent !important; border-radius: 8px !important; }
   .dict-sheet.calm .lexin-form-play:hover { background: var(--fill) !important; color: var(--text) !important; }
   .dict-sheet.calm .lexin-form-play.playing { background: var(--accent-soft) !important; color: var(--accent) !important; }
-  .dict-sheet.calm .lexin-form-note { background: var(--panel-2) !important; border-color: var(--line) !important; color: var(--muted) !important; border-radius: 8px !important; }
+  .dict-sheet.calm .lexin-form-note { background: var(--fill) !important; border-color: transparent !important; color: var(--muted) !important; border-radius: 8px !important; }
   .dict-sheet.calm .lexin-form-note { margin-inline: 0 !important; }
   .dict-sheet.calm .lexin-form-note::before { background: none; color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
   .dict-sheet.calm .lexin-form-note b { color: var(--text); font-weight: 600; }
@@ -1512,7 +1515,7 @@ async function boot() {
     const input = document.querySelector('.dict-search input');
     if (input) { input.focus({ preventScroll: true }); input.select(); }
   });
-  // Which of them is open, marked on the bar (seen in the Calm theme).
+  // Which of them is open, marked on the bar.
   const panels = { list: $('#wordlist'), history: $('#history'), settings: $('#settings') };
   const markBar = () => {
     const open = Object.keys(panels).find((name) => !panels[name].hidden) || 'search';
@@ -1521,7 +1524,7 @@ async function boot() {
   const watchPanels = new MutationObserver(markBar);
   for (const panel of Object.values(panels)) watchPanels.observe(panel, { attributeFilter: ['hidden'] });
   markBar();
-  // The sections of the settings panel (Calm theme) fold; kept in this browser.
+  // The sections of the settings panel fold; kept in this browser.
   const folded = new Set(localStorage.getItem('gui.folded') === null ? ['folders'] : savedList('gui.folded'));
   const fold = () => document.querySelectorAll('.side-fold').forEach((button) => {
     const shut = folded.has(button.dataset.fold);
