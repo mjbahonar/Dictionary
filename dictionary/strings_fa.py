@@ -39,6 +39,7 @@ FA = {
     'dict.not_headword': '«{word}» سرواژه نیست، اما مدخل‌های ذخیره‌شدهٔ زیر آن را دارند.',
     'dict.toc': 'در این صفحه',
     'form.own_class': '{word} خودش یک کلمه است: {form}',
+    'form.back': 'بازگشت به فهرست شکل\u200cها',
     'form.own': '{word} خودش یک کلمه است',
     'pos.substantiv': 'اسم',
     'pos.verb': 'فعل',

@@ -544,6 +544,21 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet .lexin-form-note.told b { color: inherit; }
   .dict-sheet .lexin-form-note.told span { display: inline-block; color: var(--muted); }
   .dict-sheet .lexin-form-note.told div + div { margin-top: 2px; }
+  .dict-sheet .dict-forms { padding: 6px; }
+  .dict-sheet .dict-form-jump { all: unset; display: block; box-sizing: border-box; width: 100%; padding: 4px 8px; border-radius: 7px;
+    cursor: pointer; color: inherit; font: inherit; line-height: 1.6; text-align: start; }
+  .dict-sheet .dict-form-jump:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .dict-sheet .dict-form-jump:hover b:first-child { text-decoration: underline; text-underline-offset: 3px; }
+  .dict-sheet .dict-form-jump:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
+  .dict-sheet .dict-form-jump::after { content: " ↓"; color: var(--muted); }
+  .dict-sheet .gt-container:has(> .dict-form-back) { position: relative; }
+  .dict-sheet .dict-form-back { all: unset; position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; width: 26px; height: 26px;
+    border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1; color: var(--muted);
+    background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .dict-sheet .dict-form-back:hover { color: var(--text); background: color-mix(in srgb, var(--text) 13%, transparent); }
+  .dict-sheet .dict-form-back:focus-visible { outline: 2px solid var(--accent, currentColor); }
+  .dict-sheet .gt-container.dict-flash { animation: dict-flash 1.2s ease-out; }
+  @keyframes dict-flash { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #888) 55%, transparent); } }
   img { max-width: 100%; height: auto; }
   .lexin-content { font-size: 15px; line-height: 1.55; }
   .lexin-content dt { color: var(--muted) !important; font-size: 11.5px !important; letter-spacing: .02em; }
@@ -980,24 +995,53 @@ function sumUpForms(content, self) {
   const notes = [...content.querySelectorAll('.lexin-form-note')];
   if (!notes.length || !self) return;
   const own = Boolean(notes[0].previousElementSibling);
-  if (!own && notes.length < 2) return;  // One note, already on top.
   const summary = document.createElement('div');
-  summary.className = 'lexin-form-note told';
+  summary.className = 'lexin-form-note told dict-forms';
   summary.dir = document.documentElement.dir;
+  const lines = [];  // [line, the entry it is about]
   if (own) {
     const classes = ownClasses(notes[0]);
     const names = classes.map((name) => t('pos.' + name, {}, name)).join(t('form.and'));
-    summary.append(classes.length ? formLine('form.own_class', { word: self, form: names }, classes.join(', ')) : formLine('form.own', { word: self }));
+    lines.push([classes.length ? formLine('form.own_class', { word: self, form: names }, classes.join(', ')) : formLine('form.own', { word: self }),
+      notes[0].parentNode.firstElementChild]);
   }
   for (const note of notes) {
-    if (note.classList.contains('told')) summary.append(...[...note.children].map((line) => line.cloneNode(true)));
+    if (note.classList.contains('told')) lines.push(...[...note.children].map((line) => [line.cloneNode(true), line.target]));
     else {
       const line = document.createElement('div');
       line.dir = 'ltr';
       line.append(...[...note.childNodes].map((node) => node.cloneNode(true)));
-      summary.append(line);
+      lines.push([line, note.nextElementSibling]);
     }
   }
+  // Each line leads to its entry (gleder: the verb and the noun each to their own); a ↑ there leads back.
+  const back = new Set();
+  lines.forEach(([line, target]) => {
+    if (!target?.classList.contains('gt-container')) return summary.append(line);
+    const jump = document.createElement('button');
+    jump.type = 'button';
+    jump.className = 'dict-form-jump';
+    jump.dir = line.dir || summary.dir;
+    jump.append(...line.childNodes);
+    jump.addEventListener('click', () => {
+      target.scrollIntoView({ block: 'start' });  // At once, like the list "On this page".
+      target.classList.remove('dict-flash');
+      void target.offsetWidth;
+      target.classList.add('dict-flash');
+    });
+    summary.append(jump);
+    back.add(target);
+  });
+  back.forEach((target) => {
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'dict-form-back';
+    up.textContent = '↑';
+    up.title = t('form.back');
+    up.setAttribute('aria-label', t('form.back'));
+    up.addEventListener('click', () => summary.scrollIntoView({ block: 'center' }));
+    target.prepend(up);
+  });
   notes[0].parentNode.insertBefore(summary, notes[0].parentNode.firstChild);
   if (!own) notes[0].remove();  // It would say the summary's first line again right under it.
 }
@@ -1021,15 +1065,17 @@ function explainForms(content, word) {
       const told = all.some((form) => form.base) ? [] : all;
       const lemma = (verb ? 'å ' : '') + base;
       const key = lemma + '|' + told.map((form) => form.name).join();
-      if (!groups.has(key)) groups.set(key, { lemma, told });
+      if (!groups.has(key)) groups.set(key, { lemma, told, entry });  // Its first entry, where the list on top leads.
     }
     if (!groups.size) return;  // No table says which: the line stays "gleder → glede".
     note.classList.add('told');
     note.dir = document.documentElement.dir;
-    note.replaceChildren(...[...groups.values()].map(({ lemma, told }) => {
+    note.replaceChildren(...[...groups.values()].map(({ lemma, told, entry }) => {
       const names = told.map((form) => t('form.' + form.name)).join(t('form.and'));
-      return formLine(told.length ? 'form.is' : 'form.spelling', { word: self, base: lemma, form: names },
+      const line = formLine(told.length ? 'form.is' : 'form.spelling', { word: self, base: lemma, form: names },
         told.map((form) => form.terms.join(' ')).join(', '));
+      line.target = entry;
+      return line;
     }));
   });
   sumUpForms(content, self);

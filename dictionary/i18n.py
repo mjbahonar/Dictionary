@@ -42,6 +42,7 @@ STRINGS = {
         'dict.not_headword': '"{word}" is not a headword, but the saved entries below have it.',
         'dict.toc': 'On this page',
         'form.own_class': '{word} is a word itself: {form}',
+        'form.back': 'Back to the list of forms',
         'form.own': '{word} is a word itself',
         'pos.substantiv': 'noun',
         'pos.verb': 'verb',
