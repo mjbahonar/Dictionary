@@ -392,6 +392,19 @@ class SoundTest(Base):
         self.assertEqual(store.find_sound(folder, 'never'), '')
         self.assertEqual(store.find_sound(self.audio / 'Old', 'book'), '')  # Each database has its own folder.
 
+    def test_lexin_table_recording_before_google(self):
+        from unittest import mock
+        folder = self.audio / 'English'
+        google, table, own = (audio_filename('gleder', p, 'no') for p in ('google_tts', 'lexin_table', 'lexin'))
+        (folder / google).write_bytes(b'ID3g')
+        self.assertEqual(store.find_sound(folder, 'gleder'), google)
+        with mock.patch.object(store, 'packed_sounds', return_value={table}):  # Only in the database: still first.
+            self.assertEqual(store.find_sound(folder, 'gleder', database=self.english), table)
+        (folder / table).write_bytes(b'ID3t')
+        self.assertEqual(store.find_sound(folder, 'gleder'), table)
+        (folder / own).write_bytes(b'ID3l')
+        self.assertEqual(store.find_sound(folder, 'gleder'), own)
+
     def test_media_only_from_audio_folders(self):
         name = audio_filename('book', 'fastdic_us', 'en')
         self.assertEqual(self.app.media(name, 'English'), (b'ID3us', 'audio/mpeg'))

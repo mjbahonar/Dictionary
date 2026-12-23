@@ -32,6 +32,7 @@ never changed.
 - [Configuration](#configuration)
 - [Themes](#themes)
 - [Privacy and safety](#privacy-and-safety)
+- [Requests and shared decks](#requests-and-shared-decks)
 - [Running the tests](#running-the-tests)
 - [License and credits](#license-and-credits)
 
@@ -142,6 +143,13 @@ included.
 - **Local only.** The page is served on `127.0.0.1` and protected by a random token for each session.
 - **Graceful when busy.** A database that is being written to is skipped for that search, and the page
   says so. A database without a search index is searched by headword only.
+
+## Requests and shared decks
+
+- **Want another language or dictionary?** [Open an issue](https://github.com/mjbahonar/Dictionary/issues/new) with the language or the dictionary's address.
+- **Made an Anki deck with [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator)?** If you
+  would like to share it, [open an issue there](https://github.com/mjbahonar/Anki-Card-Generator/issues/new) with the
+  deck, and we can add it to the ready-made decks.
 
 ## Running the tests
 

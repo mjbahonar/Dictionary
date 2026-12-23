@@ -798,7 +798,8 @@ def saved_media(path, name):
 
 # ----------------------------------------------------------------------------------------- sounds
 # Headword recordings are named by audio_filename(word, provider, language); the first found is played.
-SOUND_PROVIDERS = ('lexin', 'fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'google_tts', 'google')
+# lexin_table: Lexin's recording of a form in an inflection table (gleder), before any text-to-speech.
+SOUND_PROVIDERS = ('lexin', 'lexin_table', 'fastdic_{accent}', 'fastdic_us', 'fastdic_uk', 'google_tts', 'google')
 SOUND_LANGUAGES = ('no', 'en', 'nb', 'nn')
 
 
@@ -811,9 +812,7 @@ def find_sound(folder, word, accent='us', database=None):
              for spoken in dict.fromkeys((word, word.lower()))
              for provider in dict.fromkeys(p.format(accent=accent) for p in SOUND_PROVIDERS)
              for language in SOUND_LANGUAGES]
-    if folder:
-        for name in names:
-            if (Path(folder) / name).is_file():
-                return name
-    packed = packed_sounds(database, names) if database else set()
-    return next((name for name in names if name in packed), '')
+    # The order of names decides, wherever a recording is kept: a packed Lexin one before Google's in the folder.
+    found = next((i for i, name in enumerate(names) if folder and (Path(folder) / name).is_file()), len(names))
+    packed = packed_sounds(database, names[:found]) if database and found else set()
+    return next((name for name in names[:found] if name in packed), names[found] if found < len(names) else '')
