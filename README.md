@@ -1,6 +1,6 @@
-# Dictionary
+# Dictionary: offline Norwegian and English dictionary
 
-An offline dictionary that reads the databases saved by [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator)
+An offline dictionary for Norwegian and English (Lexin, Oxford, Cambridge, Fastdic) that reads the databases saved by [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator)
 (Meaning-Ankidroid). It is that app's Dictionary page on its own: every dictionary saved in the databases
 (Lexin in each of its languages, Fastdic, Cambridge, Oxford …) is shown, as listed in the databases.
 
