@@ -83,6 +83,11 @@ python main.py
 The page opens in your browser. Keep the terminal window open while you use it, and press **Ctrl+C** to
 stop. On Windows you can also double-click `GUI.bat`.
 
+**Start menu and taskbar (Windows).** Double-click `Add to Start menu.bat` once. It makes a **Dictionary**
+shortcut with the app's icon in this folder and in the Start menu. To keep it on the taskbar, find Dictionary
+in the Start menu, right-click it and choose **Pin to taskbar**. The console window starts minimized; close it
+to close the dictionary. If you move the folder, run the file again.
+
 | Option | What it does |
 | --- | --- |
 | `--settings other.toml` | Use another settings file |

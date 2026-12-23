@@ -23,3 +23,5 @@ page.json
 wordlist.json
 # Persian handwriting for the Notebook theme.
 fonts/IRDastNevis.ttf
+# The shortcut "Add to Start menu.bat" makes: it holds the folders of this computer.
+Dictionary.lnk
