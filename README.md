@@ -1,121 +1,159 @@
-# Dictionary: offline Norwegian and English dictionary
+<p align="center">
+  <img src="docs/social-preview.png" alt="Dictionary: every word you saved, offline, instant and private" width="100%">
+</p>
 
-An offline dictionary for Norwegian and English (Lexin, Oxford, Cambridge, Fastdic) that reads the databases saved by [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator)
-(Meaning-Ankidroid). It is that app's Dictionary page on its own: every dictionary saved in the databases
-(Lexin in each of its languages, Fastdic, Cambridge, Oxford …) is shown, as listed in the databases.
+<h1 align="center">Dictionary</h1>
 
-It only reads the databases. A word that was never saved is not looked up: nothing goes online, and no
-search index or backup is made. The only files it writes are its settings file, the search history
-(`history.json` next to it) and the word list you choose (see below).
+<p align="center">
+  <b>A fast, private, offline dictionary app that runs on your own computer.</b><br>
+  Look up every word you saved, with audio, inflection tables, full-text search and 14 themes.<br>
+  No account, no tracking, no internet needed.
+</p>
 
-## Start
+<p align="center">
+  <a href="https://github.com/mjbahonar/Dictionary/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mjbahonar/Dictionary?color=10b981"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0f766e">
+  <img alt="Works offline" src="https://img.shields.io/badge/works-offline-065f46">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-f59e0b"></a>
+</p>
 
-```
+---
+
+**Dictionary** is a local web app for looking words up in dictionaries saved on your computer. It reads the
+SQLite databases built by [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator):
+Lexin (in each of its languages), Oxford, Cambridge, Fastdic and more. It shows every saved entry as a clean,
+readable card. Everything happens on your machine: nothing is sent online, and the databases are only read,
+never changed.
+
+## Contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Themes](#themes)
+- [Privacy and safety](#privacy-and-safety)
+- [Running the tests](#running-the-tests)
+- [License and credits](#license-and-credits)
+
+## Features
+
+### Look up
+- **One card per dictionary.** Each card shows the newest saved copy of the word in a modern card design,
+  with the headword's recording and a play button for every form in an inflection table.
+- **Full-text search** across everything you saved: headwords, idioms, phrases, examples and meanings.
+  Search in a translation language (for example Persian) to find the words that mean it.
+- **A contents list** on wide screens jumps to each dictionary and part of speech.
+- **Pick your sources.** Choose which databases are read and which dictionary is shown, or show them all.
+
+### Understand word forms
+- **Says which form a word is.** An inflected form gets a sentence, in English or Persian, such as:
+  *gleder is the plural indefinite form of glede (flertall ubestemt form)*.
+- **Lists everything a word can be.** *lyst* is a noun itself, the neuter of *lys* and the past
+  participle of *å lyse*. Click a line to go to that entry, and click ↑ to come back.
+- **Splits compound words** that no dictionary has into the words they are made of
+  (*sykkelveien → sykkel + vei*). Click a part to look it up.
+- **Finds words by their other spellings** (*hjemme / heime*).
+
+### Keep track of words
+- **Word list.** Add any word with one click or a right-click. The word goes to the end of an
+  `.xlsx`, `.csv` or `.txt` file you choose, ready for making flashcards.
+- **Word list page.** See every word in a table with the date added, its source, whether it is in Anki,
+  how often you looked it up, and a note. Sort, filter, edit in bulk, delete or restore words, and export
+  to Excel, CSV or TXT.
+- **History.** Every lookup is kept, newest first, with counts and dates. It survives restarts.
+- **Right-click any word** on the page to look it up, add it to the list or copy it.
+
+### Make it yours
+- **English and Persian interface**, right-to-left where needed.
+- **14 themes**, light and dark. The theme and language you pick are kept for the next start.
+- **Works on a phone, too.** On a narrow screen the side rail becomes a bottom bar.
+
+## Quick start
+
+You need Python 3.11 or newer and one or more databases made by Anki Card Generator.
+
+```bash
+git clone https://github.com/mjbahonar/Dictionary.git
+cd Dictionary
 pip install -r requirements.txt
 python main.py
 ```
 
-The page opens in the browser. Keep the window open while you use it; Ctrl+C closes it.
-Options: `--settings other.toml`, `--port 8765`, `--no-browser`.
+The page opens in your browser. Keep the terminal window open while you use it, and press **Ctrl+C** to
+stop. On Windows you can also double-click `GUI.bat`.
 
-## Settings (`settings.toml`)
+| Option | What it does |
+| --- | --- |
+| `--settings other.toml` | Use another settings file |
+| `--port 8765` | Serve the page on this port |
+| `--no-browser` | Do not open the browser at start |
 
-The folders can also be chosen on the page: **Settings**, with **Browse…** for the computer's own folder
-dialog. Saving writes only `settings.toml`.
+## Configuration
 
-| Key | Default | What it is |
-| --- | --- | --- |
-| `databases` | `C:/Anki-Card-Generator/Cache` | Folder whose `*.sqlite3` files are read; `*.before-*` backups are skipped |
-| `audio` | `C:/Anki-Card-Generator/Audio` | Recordings: each database's are in `<audio>/<database file name without .sqlite3>` |
-| `english_accent` | `us` | Which Fastdic recording is played first (`us` or `uk`) |
-| `port` | `0` | Port of the local page (0: any free one) |
-| `open_browser` | `true` | Open the page at start |
-| `word_list` | `""` | The word list: **Add to list** puts a word at its end (`.xlsx`, `.csv` or `.txt`; empty for none) |
+Everything can be set on the page under **Settings**, where **Browse…** opens your computer's own folder
+dialog. The settings are saved to `settings.toml`:
 
-Relative paths start from the settings file's folder. Anki's `collection.media` is never used. A recording
-that is not in the audio folder (Oxford's and Cambridge's UK / US, Lexin's table sounds) is read from the
-database itself, where the source app keeps the files archived with each saved page; the old `media/` folder
-next to the databases is not read.
+| Key | What it is |
+| --- | --- |
+| `databases` | The folder of dictionary databases. Every `*.sqlite3` file in it is read; `*.before-*` backups are skipped. |
+| `audio` | The folder of recordings: `<audio>/<database name without .sqlite3>`. |
+| `english_accent` | Which recording plays first: `us` or `uk`. |
+| `port` | The port of the local page (`0` picks any free port). |
+| `open_browser` | Whether to open the page at start. |
+| `word_list` | The file that **Add to list** writes to (`.xlsx`, `.csv` or `.txt`; empty for none). |
 
-Recordings can also be kept inside each database (its `sound_files` table, filled by Meaning-Ankidroid's
-`python main.py --pack-audio` and by its later runs). A recording is played from the audio folder when it is
-there, else from the database. So once `--pack-audio` has run, copying only the `.sqlite3` files (to another
-computer or a phone) is enough: the play buttons and the word's recording work without `Audio/<database>`.
-A database without that table still works, from the audio folder.
+Relative paths start from the folder of the settings file. If a recording is not in the audio folder, it
+is played from the database itself. A database packed with its recordings (Anki Card Generator's
+`--pack-audio`) is therefore enough on its own: copy the `.sqlite3` files to another computer and
+everything still plays.
 
-## What the page does
+The only files the app writes are `settings.toml`, `history.json`, `wordlist.json`, `page.json` (theme and
+language) and the word list file you choose.
 
-- Type a word: one card per dictionary (each Lexin language apart), the newest copy saved in the chosen
-  databases, in today's card design (Fastdic, Cambridge and Oxford cards are rebuilt from the pages saved
-  with them, Lexin cards from the saved entries, without saving anything), and the headword's recording.
-  Lexin's table sounds are played from the audio folder or, when missing there, from the database itself.
-- Full-text search in everything saved: headwords, idioms and phrases, examples and meanings. Type
-  Persian (کتاب) to find the words that mean it. Hits are grouped, with Show more, and open the
-  whole entry with the matching line marked; Back returns to the results.
-- Database chips choose which databases are read; the picker, filled from the databases, chooses one
-  dictionary (or Lexin in every language).
-- On a wide window a contents list on the left jumps to each dictionary and part of speech.
-- **Add to list** (the + next to the word, or right-click any word): the word goes at the end of the word
-  list chosen in Settings: a new row in column A of an Excel file's first sheet (needs `openpyxl`), or a new
-  line of a `.csv` or `.txt` file. The file is made if it is missing; a word already in it is not added
-  again. Excel must not have the file open at that moment.
-- Right-click any word on the page (in a card, a search hit, the history …), or a selection: **Look up**,
-  **Add to list** or **Copy** it. Shift + right-click gives the browser's own menu.
-- **History**: every word looked up, newest first, with how often and when; filter it, look a word up
-  again, add it to the list, remove it. Kept in `history.json` next to the settings file, so closing the
-  window or the app does not lose it.
-- **Word list** page: every word of the list file in a table: when it was added (automatic), its source
-  (type one for new words, e.g. the book you are reading), whether it is in Anki, how often it was looked
-  up, a note, and deleted words. Pick rows with their boxes (Shift + click: a range) and mark them in Anki
-  or not, set their source, delete them (taken out of the file, kept on the page to be put back) or remove
-  them for good. Sort by any column, filter, export the picked or shown rows as Excel, CSV or TXT. The
-  list file stays one word a line; the rest is kept in `wordlist.json` next to the settings file.
-- A Norwegian compound that no dictionary has is split into the words it is made of, which Lexin has
-  (sykkelveien → sykkel + vei, barnehagen → barn + e + hage, busstopp → buss + stopp); click a word to
-  look it up.
-- A Norwegian word looked up in another form than its own says which form it is, in English or Persian:
-  "gleder is the plural indefinite form of glede (flertall ubestemt form)".
-- English and Persian interface, and fourteen themes (in the settings panel; the theme and the language are kept in `page.json` next to the settings file, so the next
-  start has them): **Modern** follows
-  the computer's light or dark mode; **Calm** soft greys with one sage green and muted word-class colours, flat, light or dark
-  as the computer is set; **Paper** a printed dictionary; **Forest** deep green, always dark;
-  **Bold** black borders and yellow; **Retro** an amber monitor (always dark); **Lord of the Rings** a dark night with gold light, drifting
-  embers and a glowing gold ring (with the fonts Aniron and Middleearth when they are put in `fonts/`:
-  they are for personal use only, so they are not in the repository);
-  **Old Newspaper** a broadsheet of the 1800s on aged newsprint, light or dark as the computer is set
-  (with Canterbury, VictorianText and Victorian Initials when put in `fonts/`, and Persian in Mashin Tahrir,
-  personal-use too); **Monsters, Inc.** a cheerful monster factory: blue fur, a blinking green eye, hazard
-  stripes, a closet door whose lamp lights while a recording plays, light or dark (English words in the
-  Monsters Inc font when put in `fonts/`, Persian in Vazirmatn); **Notebook** a spiral notebook on a wooden
-  desk, written in ballpoint: lined paper, a red margin line, red boxes and circles drawn by hand, a yellow
-  highlighter, sticky notes; white paper by day, a dark notebook in white gel pen at night (English in Windows'
-  own Ink Free and Segoe Print, Persian in IR Dast Nevis when put in `fonts/`); and four in the style of other systems: **Ubuntu** (aubergine and orange; light or dark, as the computer is set), **Windows XP** (blue title bars,
-  beige windows), **macOS** (windows with three coloured buttons; light or dark, as the computer is set) and
-  **iOS** (grouped white cells on system grey, a large title, capsule buttons; light or dark, as the computer
-  is set). Persian text is shown in Vazirmatn, except where a theme above names another font. All
-  have the same layout: a narrow rail of buttons, a settings panel whose sections fold, and the work area; on a
-  phone the rail is a bar at the bottom and the panel slides in.
+## Themes
 
-A database without a search index (made by Anki Card Generator) is searched by headword only, and the page
-says so.
-A database that Anki Card Generator is writing to for more than two seconds is skipped for that search,
-and the page says so; the other databases still answer.
+| Theme | Look |
+| --- | --- |
+| **Modern** | Clean and neutral; follows your system's light or dark mode |
+| **Calm** | Soft greys with one sage green; flat and easy on the eyes |
+| **Paper** | A printed dictionary |
+| **Forest** | Deep green, always dark |
+| **Bold** | Black outlines and bright yellow |
+| **Retro** | An amber terminal |
+| **Lord of the Rings** | A night sky with gold light and drifting embers |
+| **Old Newspaper** | A 19th-century broadsheet on aged newsprint |
+| **Monsters, Inc.** | Blue fur, hazard stripes and a closet door that lights up while audio plays |
+| **Notebook** | Ballpoint on lined paper, with highlighter and sticky notes |
+| **Ubuntu**, **Windows XP**, **macOS**, **iOS** | The look of each system |
 
-## Safe next to Anki Card Generator
+Every theme uses the same layout: a narrow rail, a settings panel with folding sections, and the work area.
+Some themes can use extra display fonts if you put them in `fonts/`. Those fonts are for personal use only,
+so they are not included. Persian text uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn), which is
+included.
 
-Anki Card Generator keeps writing to these files while it runs. Every database is opened with
-`?mode=ro` and `PRAGMA query_only`, in autocommit mode, with short queries, and closed at the end of each
-request, so its writes never wait for long.
+## Privacy and safety
 
-## Tests
+- **Fully offline.** Words that were never saved are not looked up online. There are no analytics and no
+  outside requests.
+- **Read-only.** Every database is opened with `?mode=ro` and `PRAGMA query_only`, using short queries and
+  closing each connection after the request. Anki Card Generator can keep writing to the same files while
+  you browse.
+- **Local only.** The page is served on `127.0.0.1` and protected by a random token for each session.
+- **Graceful when busy.** A database that is being written to is skipped for that search, and the page
+  says so. A database without a search index is searched by headword only.
 
-```
+## Running the tests
+
+```bash
 python -m unittest
 ```
 
-The tests build small databases in a temp folder; they never open the real ones.
+The tests build small databases in a temporary folder and never touch your real ones.
 
-## Credits
+## License and credits
 
-Card code and styles come from Anki Card Generator (MIT). Vazirmatn font: SIL Open Font License
-(`fonts/OFL-Vazirmatn.txt`).
+Released under the [MIT License](LICENSE).
+
+The card code and styles come from [Anki Card Generator](https://github.com/mjbahonar/Anki-Card-Generator)
+(MIT). The Vazirmatn font is under the SIL Open Font License (`fonts/OFL-Vazirmatn.txt`). The dictionary
+content belongs to its publishers and is not included in this repository.
