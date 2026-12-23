@@ -91,7 +91,8 @@ stop. On Windows you can also double-click `GUI.bat`.
 ## Configuration
 
 Everything can be set on the page under **Settings**, where **Browse…** opens your computer's own folder
-dialog. The settings are saved to `settings.toml`:
+dialog. The settings are saved to `settings.toml` next to `main.py`. The file is made on your
+computer and is not part of the repository; until then, the folders `Cache` and `Audio` next to it are used:
 
 | Key | What it is |
 | --- | --- |

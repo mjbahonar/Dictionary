@@ -8,8 +8,8 @@ import sys
 import tomllib
 
 DEFAULTS = {
-    'databases': 'C:/Anki-Card-Generator/Cache',
-    'audio': 'C:/Anki-Card-Generator/Audio',
+    'databases': 'Cache',
+    'audio': 'Audio',
     'english_accent': 'us',
     'port': 8765,
     'open_browser': True,

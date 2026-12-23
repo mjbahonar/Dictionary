@@ -13,6 +13,8 @@ fonts/VictorianInitials.ttf
 fonts/MashinTahrir*.ttf
 # Personal-use font for the Monsters theme.
 fonts/MonstersInc.ttf
+# Your own settings (folders of this computer): made when saved on the page.
+settings.toml
 # The search history (kept between sessions).
 history.json
 # The page's theme and language.

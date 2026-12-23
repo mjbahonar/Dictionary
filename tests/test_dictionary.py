@@ -484,7 +484,7 @@ class SettingsTest(unittest.TestCase):
     def test_defaults_and_relative_paths(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'settings.toml'
-            self.assertEqual(load(path).databases, Path('C:/Anki-Card-Generator/Cache'))
+            self.assertEqual(load(path).databases, (Path(folder) / 'Cache').resolve())
             path.write_text('databases = "Cache"\naudio = "Audio"\nenglish_accent = "UK"\n', encoding='utf-8')
             settings = load(path)
             self.assertEqual(settings.databases, (Path(folder) / 'Cache').resolve())
