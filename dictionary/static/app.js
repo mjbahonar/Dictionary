@@ -550,7 +550,7 @@ const PAPER_CSS = `:host { display: block; }
   .dict-sheet .dict-form-jump:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
   .dict-sheet .dict-form-jump:hover b:first-child { text-decoration: underline; text-underline-offset: 3px; }
   .dict-sheet .dict-form-jump:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
-  .dict-sheet .dict-form-jump::after { content: " ↓"; color: var(--muted); }
+  .dict-sheet .dict-form-jump .dict-arrow { width: .9em; height: .9em; vertical-align: -.1em; color: var(--muted); }
   .dict-sheet .gt-container:has(> .dict-form-back) { position: relative; }
   .dict-sheet .dict-form-back { all: unset; position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; width: 26px; height: 26px;
     border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1; color: var(--muted);
@@ -1023,6 +1023,7 @@ function sumUpForms(content, self) {
     jump.className = 'dict-form-jump';
     jump.dir = line.dir || summary.dir;
     jump.append(...line.childNodes);
+    jump.insertAdjacentHTML('beforeend', ' ' + DOWN_ICON);
     jump.addEventListener('click', () => {
       target.scrollIntoView({ block: 'start' });  // At once, like the list "On this page".
       target.classList.remove('dict-flash');
@@ -1036,7 +1037,7 @@ function sumUpForms(content, self) {
     const up = document.createElement('button');
     up.type = 'button';
     up.className = 'dict-form-back';
-    up.textContent = '↑';
+    up.innerHTML = UP_ICON;
     up.title = t('form.back');
     up.setAttribute('aria-label', t('form.back'));
     up.addEventListener('click', () => summary.scrollIntoView({ block: 'center' }));
@@ -1084,6 +1085,11 @@ function explainForms(content, word) {
 // Lexin's inflection tables: a "Full screen" button above each, which shows the tables on the whole screen
 // and, on a phone, turns it sideways (where the browser allows); Back or the × closes it. A browser
 // without full screen gets the tables over the page instead.
+// Drawn, not the characters ↑ and ↓: on some phones those are only an empty box.
+const arrowIcon = (path) => '<svg class="dict-arrow" viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.4" '
+  + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+const UP_ICON = arrowIcon('M12 20V4M5 11l7-7 7 7');
+const DOWN_ICON = arrowIcon('M12 4v16M5 13l7 7 7-7');
 const EXPAND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 function addTableButtons(sheet) {
   sheet.querySelectorAll('.lexin-content .dictionary-ordbank').forEach((box) => {
@@ -1178,7 +1184,8 @@ function withToc(top, sections, { word, strip = null, names = [] }) {
     for (const [text, node, pos] of cardParts(section)) items.push(link(text, node, 'part', pos));
   });
   const nav = el('nav', { class: 'dict-toc', 'aria-label': t('dict.toc') }, el('div', { class: 'dict-toc-title', text: t('dict.toc') }), ...items,
-    el('button', { class: 'dict-toc-top', type: 'button', text: '↑ ' + t('dict.toc_top'), onclick: () => window.scrollTo(0, 0) }));
+    el('button', { class: 'dict-toc-top', type: 'button', html: UP_ICON + '<span></span>', onclick: () => window.scrollTo(0, 0) }));
+  nav.querySelector('.dict-toc-top span').textContent = t('dict.toc_top');
   const watch = new IntersectionObserver(() => {  // The last part whose top has passed the upper third.
     let current = links[0];
     for (const pair of links) if (pair[1].getBoundingClientRect().top < window.innerHeight / 3) current = pair;
