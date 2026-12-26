@@ -58,7 +58,7 @@ never changed.
 ### Keep track of words
 - **Word list.** Add any word with one click or a right-click. The word goes to the end of an
   `.xlsx`, `.csv` or `.txt` file you choose, ready for making flashcards.
-- **Word list page.** See every word in a table with the date added, its source, whether it is in Anki,
+- **Word list page.** See every word in a table, newest on top, with the date added, its source, whether it is in Anki,
   how often you looked it up, and a note. Sort, filter, edit in bulk, delete or restore words, and export
   to Excel, CSV or TXT.
 - **History.** Every lookup is kept, newest first, with counts and dates. It survives restarts.

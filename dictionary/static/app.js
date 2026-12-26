@@ -1812,7 +1812,7 @@ function renderWordList(data) {
   const picked = new Set();  // Lower-case words.
   let lastPicked = null;
   let sortBy = 'row';
-  let sortUp = true;
+  let sortUp = false;  // The newest word (the last line of the file) on top.
   const key = (w) => w.toLowerCase();
   const locale = state.lang === 'fa' ? 'fa-IR' : undefined;
   const when = (stamp) => stamp ? new Date(stamp).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -1835,7 +1835,7 @@ function renderWordList(data) {
       || (r.note || '').toLowerCase().includes(wanted))
       && (mode === 'all' || (mode === 'list' && !r.deleted) || (mode === 'deleted' && r.deleted)
         || (mode === 'anki' && r.anki) || (mode === 'not_anki' && !r.anki && !r.deleted)));
-    const value = (r) => sortBy === 'row' ? (r.row ?? 1e9) : sortBy === 'anki' ? +r.anki : sortBy === 'looked' ? r.looked : String(r[sortBy] || '').toLowerCase();
+    const value = (r) => sortBy === 'row' ? (r.row ?? (sortUp ? 1e9 : -1)) : sortBy === 'anki' ? +r.anki : sortBy === 'looked' ? r.looked : String(r[sortBy] || '').toLowerCase();
     rows = [...rows].sort((a, b) => { const x = value(a); const y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * (sortUp ? 1 : -1); });
     return rows;
   };
@@ -1892,7 +1892,7 @@ function renderWordList(data) {
     ['anki', t('wl.col_anki')], ['looked', t('wl.col_looked')], ['note', t('wl.col_note')], ['deleted', t('wl.col_status')]];
   head.append(el('th', { class: 'wl-pick' }, all), ...columns.map(([name, label]) => el('th', { class: 'wl-' + name },
     el('button', { type: 'button', class: 'wl-sort', 'data-col': name, text: label, onclick: () => {
-      sortUp = sortBy === name ? !sortUp : true; sortBy = name; draw();
+      sortUp = sortBy === name ? !sortUp : !['row', 'added'].includes(name); sortBy = name; draw();  // Newest first.
     } }))));
   all.addEventListener('change', () => {
     for (const r of shown()) { if (all.checked) picked.add(key(r.word)); else picked.delete(key(r.word)); }
