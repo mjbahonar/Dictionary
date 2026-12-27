@@ -71,22 +71,25 @@ never changed.
 
 ## Quick start
 
-You need Python 3.11 or newer and one or more databases made by Anki Card Generator.
+You need Python 3.11 or newer and one or more databases made by Anki Card Generator. The first start installs
+the packages in `requirements.txt` by itself.
 
 ```bash
 git clone https://github.com/mjbahonar/Dictionary.git
 cd Dictionary
-pip install -r requirements.txt
 python main.py
 ```
 
-The page opens in your browser. Keep the terminal window open while you use it, and press **Ctrl+C** to
+The page opens in your browser. While there is no database yet it opens with **Settings**, where you choose
+your folders or download into them. Keep the terminal window open while you use it, and press **Ctrl+C** to
 stop. On Windows you can also double-click `GUI.bat`.
 
-**Start menu and taskbar (Windows).** Double-click `Add to Start menu.bat` once. It makes a **Dictionary**
-shortcut with the app's icon in this folder and in the Start menu. To keep it on the taskbar, find Dictionary
+**Start menu, desktop and taskbar (Windows).** Under **Settings > Start and icon**, tick where you want the
+**Dictionary** icon; untick it to take the icon away. (`Add to Start menu.bat` does the same for the Start menu and
+this folder.) To keep it on the taskbar, find Dictionary
 in the Start menu, right-click it and choose **Pin to taskbar**. The console window starts minimized; close it
-to close the dictionary. If you move the folder, run the file again.
+to close the dictionary. If you move the folder, untick
+and tick it again.
 
 | Option | What it does |
 | --- | --- |
@@ -96,8 +99,20 @@ to close the dictionary. If you move the folder, run the file again.
 
 ## Configuration
 
-Everything can be set on the page under **Settings**, where **Browse…** opens your computer's own folder
-dialog. The settings are saved to `settings.toml` next to `main.py`. The file is made on your
+Everything can be set on the page under **Settings**. For each thing the program uses you can either point to
+what you already have (**Browse…** opens your computer's own folder dialog) or download it:
+
+| What | Folder you have | Download |
+| --- | --- | --- |
+| Dictionary databases | `databases` | From your own link to a `.sqlite3` file or a `.zip` of them |
+| Recordings | `audio` | From your own link to a `.zip` with a folder for each database |
+| Theme fonts | `fonts` | From your own link to a font file or a `.zip` |
+| Python packages | `packages` (`.whl` files) | From the internet, with **Install** or at the first start |
+
+The links must lead to the file itself. The program has no links of its own, because the dictionaries and some
+fonts belong to their publishers. A file you already have is never replaced.
+
+ The settings are saved to `settings.toml` next to `main.py`. The file is made on your
 computer and is not part of the repository; until then, the folders `Cache` and `Audio` next to it are used:
 
 | Key | What it is |
@@ -108,6 +123,9 @@ computer and is not part of the repository; until then, the folders `Cache` and 
 | `port` | The port of the local page (`0` picks any free port). |
 | `open_browser` | Whether to open the page at start. |
 | `word_list` | The file that **Add to list** writes to (`.xlsx`, `.csv` or `.txt`; empty for none). |
+| `databases_url`, `audio_url`, `fonts_url` | The download links, `http` or `https`; several with a space between them. |
+| `fonts` | The folder of extra theme fonts (empty: `fonts/` next to `main.py`). |
+| `packages` | A folder of downloaded Python packages to install from without internet (empty: download them). |
 
 Relative paths start from the folder of the settings file. If a recording is not in the audio folder, it
 is played from the database itself. A database packed with its recordings (Anki Card Generator's
@@ -115,7 +133,7 @@ is played from the database itself. A database packed with its recordings (Anki 
 everything still plays.
 
 The only files the app writes are `settings.toml`, `history.json`, `wordlist.json`, `page.json` (theme and
-language) and the word list file you choose.
+language), the word list file you choose, and what you download into your folders.
 
 ## Themes
 
@@ -134,14 +152,15 @@ language) and the word list file you choose.
 | **Ubuntu**, **Windows XP**, **macOS**, **iOS** | The look of each system |
 
 Every theme uses the same layout: a narrow rail, a settings panel with folding sections, and the work area.
-Some themes can use extra display fonts if you put them in `fonts/`. Those fonts are for personal use only,
+Some themes can use extra display fonts if you put them in `fonts/`
+(or in the folder chosen in Settings). Those fonts are for personal use only,
 so they are not included. Persian text uses [Vazirmatn](https://github.com/rastikerdar/vazirmatn), which is
 included.
 
 ## Privacy and safety
 
-- **Fully offline.** Words that were never saved are not looked up online. There are no analytics and no
-  outside requests.
+- **Offline.** Words that were never saved are not looked up online, and there are no analytics. The program goes
+  online only to install missing packages at the start, or when you press **Download** or **Install**.
 - **Read-only.** Every database is opened with `?mode=ro` and `PRAGMA query_only`, using short queries and
   closing each connection after the request. Anki Card Generator can keep writing to the same files while
   you browse.

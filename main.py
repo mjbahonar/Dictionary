@@ -7,8 +7,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from dictionary import settings as settings_module
-from dictionary.server import serve
+from dictionary import packages, settings as settings_module
 
 
 def main(argv=None):
@@ -19,6 +18,9 @@ def main(argv=None):
     parser.add_argument('--no-browser', action='store_true', help='do not open the browser')
     args = parser.parse_args(argv)
     settings = settings_module.load(args.settings)
+    if not packages.ensure(settings.packages):  # The first start installs what requirements.txt lists.
+        return 1
+    from dictionary.server import serve  # Only now: it needs those packages.
     if args.port is not None:
         settings = settings_module.Settings(**{**settings.__dict__, 'port': args.port})
     if not settings.databases.is_dir():  # Still starts: the folders can be chosen on the page (Settings).

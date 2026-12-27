@@ -1,0 +1,168 @@
+"""Settings > Download, packages and icon: against a small server on this computer, in a temp folder."""
+from contextlib import closing, redirect_stderr, redirect_stdout
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import io
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import threading
+import unittest
+from unittest import mock
+import zipfile
+
+import main
+from dictionary import downloads, packages, shortcut
+from dictionary.server import DictionaryApp
+from dictionary.settings import Settings, load
+from tests.fixtures import standard_folder
+
+
+class Files(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class DownloadTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.site = self.root / 'site'
+        self.site.mkdir()
+        self.cache, _ = standard_folder(self.site)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Files, directory=str(self.site)))
+        server.handle_error = lambda *args: None  # A stopped download closes the connection.
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.url = f'http://127.0.0.1:{server.server_address[1]}/'
+        self.home = self.root / 'home'
+        self.home.mkdir()
+        self.app = DictionaryApp(load(self.home / 'settings.toml'), self.home / 'settings.toml')
+
+    def get(self, kind, address):
+        self.app.save_settings({**{k: str(v) for k, v in self.app.settings_state().items() if k in ('databases', 'audio')},
+                                kind + '_url': address})
+        self.app.download(kind)
+        self.app.downloads.wait(20)
+        return self.app.downloads.state()
+
+    def left(self):
+        return [p.name for p in self.home.rglob('*') if p.name.endswith(('.partial', '-shm', '-wal'))]
+
+    def test_a_database_is_downloaded_and_found(self):
+        address = self.url + self.cache.relative_to(self.site).as_posix() + '/English.sqlite3'
+        job = self.get('databases', address)
+        self.assertEqual((job['saved'], job['error'], self.left()), (['English.sqlite3'], '', []))
+        self.assertTrue(self.app.dictionary('book')['sources'])
+        self.assertEqual(load(self.home / 'settings.toml').databases_url, address)
+        target = self.home / 'Cache' / 'English.sqlite3'
+        target.write_bytes(b'mine')  # Never replaced.
+        self.assertEqual(self.get('databases', address)['skipped'], ['English.sqlite3'])
+        self.assertEqual(target.read_bytes(), b'mine')
+
+    def test_a_page_or_a_missing_file_is_refused(self):
+        (self.site / 'share.sqlite3').write_text('<html>Download</html>')
+        self.assertIn('not a .sqlite3', self.get('databases', self.url + 'share.sqlite3')['error'])
+        self.assertIn('404', self.get('databases', self.url + 'none.sqlite3')['error'])
+        self.assertEqual(list((self.home / 'Cache').iterdir()), [])
+        for address in ('file:///C:/Windows/win.ini', 'C:/x.sqlite3', 'ftp://a/b'):
+            with self.assertRaises(ValueError):
+                self.get('databases', address)
+
+    def test_zips_stay_in_their_folder(self):
+        with zipfile.ZipFile(self.site / 'all.zip', 'w') as pack:
+            pack.write(self.cache / 'Old.sqlite3', '../../Old.sqlite3')
+            pack.writestr('../evil.py', 'x')
+            pack.writestr('Audio/English/book.mp3', b'ID3')
+            pack.writestr('../../Audio/English/run.mp3', b'ID3')
+            pack.writestr('fonts/aniron.TTF', b'\0\1\0\0')
+            pack.writestr('fonts/other.ttf', b'\0\1\0\0')
+        address = self.url + 'all.zip'
+        self.assertEqual(self.get('databases', address)['saved'], ['Old.sqlite3'])
+        self.assertEqual(self.get('audio', address)['saved'], ['English/book.mp3', 'English/run.mp3'])
+        fonts = self.home / 'myfonts'
+        fonts.mkdir()
+        self.app.save_settings({'databases': str(self.app.settings.databases), 'audio': str(self.app.settings.audio), 'fonts': str(fonts)})
+        self.assertEqual(self.get('fonts', address)['saved'], ['Aniron.ttf'])
+        self.assertEqual(self.app.font('Aniron.ttf'), fonts / 'Aniron.ttf')
+        self.assertTrue(self.app.font('Vazirmatn.ttf'))  # The program's own is still found.
+        self.assertEqual(sorted(p.name for p in self.root.rglob('*') if p.is_file() and self.site not in p.parents),
+                         ['Aniron.ttf', 'Old.sqlite3', 'book.mp3', 'run.mp3', 'settings.toml'])
+
+    def test_stopped_and_cut_short_leave_nothing(self):
+        big = self.site / 'big.sqlite3'
+        with closing(sqlite3.connect(big)) as db:
+            db.execute('CREATE TABLE t (a)')
+            db.execute('INSERT INTO t VALUES (zeroblob(3000000))')
+            db.commit()
+        with mock.patch.object(downloads.shutil, 'disk_usage', return_value=mock.Mock(free=10)):
+            self.assertIn('free space', self.get('databases', self.url + 'big.sqlite3')['error'])
+        copy = downloads.Downloads._copy
+
+        def stop_first(job, *args):
+            job.stop()
+            copy(job, *args)
+        with mock.patch.object(downloads.Downloads, '_copy', stop_first):
+            self.assertEqual(self.get('databases', self.url + 'big.sqlite3')['error'], 'Stopped')
+        self.assertEqual(list((self.home / 'Cache').iterdir()), [])
+
+    def test_settings_of_the_page(self):
+        folders = {'databases': str(self.home / 'Cache'), 'audio': str(self.home / 'Audio')}
+        state = self.app.save_settings({**folders, 'port': '8801', 'open_browser': False, 'audio_url': ' https://a.b/x.zip \n https://a.b/y.zip'})
+        kept = load(self.home / 'settings.toml')
+        self.assertEqual((kept.port, kept.open_browser, kept.audio_url), (8801, False, 'https://a.b/x.zip https://a.b/y.zip'))
+        self.assertEqual((state['port'], self.app.settings.port), (8801, 8765))  # Used from the next start on.
+        self.app.save_settings(folders)  # What is not sent stays.
+        self.assertEqual(load(self.home / 'settings.toml'), kept)
+        for wrong in ({'port': '99999'}, {'port': '-1'}, {'fonts': 'nowhere'}, {'packages': str(self.home / 'none')}):
+            with self.assertRaises(ValueError):
+                self.app.save_settings({**folders, **wrong})
+
+
+class PackagesTest(unittest.TestCase):
+    def test_what_is_installed(self):
+        rows = {row['name']: row for row in packages.status()}
+        self.assertEqual(sorted(rows), ['beautifulsoup4', 'openpyxl'])
+        self.assertTrue(rows['beautifulsoup4']['ok'])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'r.txt'
+            path.write_text('# note\nno-such-package-here>=1  # x\nbeautifulsoup4>=999\n')
+            self.assertEqual([(r['installed'] == '', r['ok']) for r in packages.status(path)], [(True, False), (False, False)])
+
+    def test_the_first_start_installs_what_is_missing(self):
+        quiet = lambda: (redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()))
+        with mock.patch.object(packages, 'install', return_value='') as install:
+            self.assertTrue(packages.ensure())
+            install.assert_not_called()
+            out, err = quiet()
+            with out, err, mock.patch.object(packages, 'missing', return_value=['openpyxl']):
+                install.return_value = 'no internet'
+                self.assertTrue(packages.ensure('D:/wheels'))  # Only for Excel lists: starts without it.
+                install.assert_called_once_with('D:/wheels', quiet=False)
+                with mock.patch.object(packages, 'NEEDED', {'beautifulsoup4': 'no_such_module_here'}):
+                    self.assertFalse(packages.ensure())
+                    self.assertEqual(main.main(['--settings', 'none.toml', '--no-browser']), 1)
+
+    def test_a_folder_of_packages_is_used_without_internet(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(packages.subprocess, 'run') as run:
+            run.return_value = mock.Mock(returncode=1, stderr='Looking\nERROR: No matching distribution\n')
+            self.assertEqual(packages.install(folder), 'ERROR: No matching distribution')
+            self.assertEqual(run.call_args[0][0][-3:], ['--no-index', '--find-links', folder])
+            self.assertIn('Not a folder', packages.install(folder + '/none'))
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'Windows shortcuts')
+class ShortcutTest(unittest.TestCase):
+    def test_made_and_taken_away(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shortcut, 'folder', return_value=Path(folder)):
+            self.assertEqual(shortcut.change('start', True), {'start': True, 'desktop': True})
+            self.assertEqual(shortcut.change('start', False), {'start': False, 'desktop': False})
+            with self.assertRaises(ValueError):
+                shortcut.change('elsewhere', True)
+
+
+if __name__ == '__main__':
+    unittest.main()

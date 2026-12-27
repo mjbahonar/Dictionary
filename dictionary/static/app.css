@@ -382,6 +382,22 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .settings-row select { flex: 0 0 auto; width: auto; }
 .settings-row input:focus, .settings-row select:focus { border-color: var(--accent); }
 .settings-found { margin-top: -6px; }
+.dict-welcome { overflow-wrap: anywhere; }
+.settings-card, .settings-field { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.settings-part { margin: 10px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14.5px; }
+.settings-welcome { padding: 11px 14px; border-radius: 10px; background: var(--accent-soft); }
+.settings-row .settings-port { flex: 0 0 110px; }
+.settings-checks { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.settings-checks label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.settings-checks input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.settings-packages { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.settings-packages li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.settings-packages .missing span { font-weight: 650; }
+.settings-job { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; overflow-wrap: anywhere; }
+.settings-job[hidden] { display: none; }
+.settings-job progress { flex: 1 1 160px; height: 8px; accent-color: var(--accent); }
+.settings-job .bad { font-weight: 650; }
+@media (max-width: 600px) { .settings-row { flex-wrap: wrap; } .settings-row input[type="text"] { flex: 1 1 100%; } }
 .settings-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .hint { color: var(--muted); font-size: 12.5px; }
 

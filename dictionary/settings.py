@@ -14,6 +14,11 @@ DEFAULTS = {
     'port': 8765,
     'open_browser': True,
     'word_list': '',
+    'databases_url': '',
+    'audio_url': '',
+    'fonts': '',
+    'fonts_url': '',
+    'packages': '',
 }
 
 
@@ -26,6 +31,11 @@ class Settings:
                        # permission (a page on another port is another site to it); 0: any free port.
     open_browser: bool = True
     word_list: str = ''   # File the "Add to list" button adds words to (.xlsx, .csv, .txt); '' for none.
+    databases_url: str = ''  # Addresses the page's Download buttons fetch from (nothing is fetched by itself).
+    audio_url: str = ''
+    fonts: str = ''       # Folder of extra theme fonts; '' for fonts/ next to main.py.
+    fonts_url: str = ''
+    packages: str = ''    # Folder of downloaded Python packages (.whl) to install from; '' for the internet.
 
 
 def load(path):
@@ -49,10 +59,14 @@ def load(path):
         port = int(values['port'])
     except (TypeError, ValueError):
         port = 0
+    def optional(key):
+        return str(resolve(values[key])) if str(values[key] or '').strip() else ''
+
     return Settings(databases=resolve(values['databases']), audio=resolve(values['audio']),
                     english_accent=accent if accent in ('us', 'uk') else 'us',
                     port=port if 0 <= port <= 65535 else 0, open_browser=values['open_browser'] is not False,
-                    word_list=str(resolve(values['word_list'])) if str(values['word_list'] or '').strip() else '')
+                    word_list=optional('word_list'), fonts=optional('fonts'), packages=optional('packages'),
+                    **{key: ' '.join(str(values[key] or '').split()) for key in ('databases_url', 'audio_url', 'fonts_url')})
 
 
 TEMPLATE = """# Dictionary settings (also changed on the page: Settings). Relative paths start from this file's folder.
@@ -75,6 +89,19 @@ open_browser = {open_browser}
 
 # The word list: "Add to list" puts a word at its end (an .xlsx, .csv or .txt file; "" for none).
 word_list = {word_list}
+
+# Addresses for Settings > Download (http or https, several with a space between them). Nothing is downloaded
+# by itself. databases_url: a .sqlite3 file or a .zip of them; audio_url: a .zip of the recordings' folders;
+# fonts_url: a theme font or a .zip of them.
+databases_url = {databases_url}
+audio_url = {audio_url}
+fonts_url = {fonts_url}
+
+# Folder of the extra theme fonts ("" for fonts/ next to main.py).
+fonts = {fonts}
+
+# Folder of downloaded Python packages (.whl) to install from, without internet ("" to download them).
+packages = {packages}
 """
 
 
@@ -84,7 +111,10 @@ def save(path, settings):
                            audio=json.dumps(Path(settings.audio).as_posix()),
                            english_accent=json.dumps(settings.english_accent), port=int(settings.port),
                            open_browser='true' if settings.open_browser else 'false',
-                           word_list=json.dumps(Path(settings.word_list).as_posix() if settings.word_list else ''))
+                           word_list=json.dumps(Path(settings.word_list).as_posix() if settings.word_list else ''),
+                           **{key: json.dumps(Path(value).as_posix() if value else '')
+                              for key, value in (('fonts', settings.fonts), ('packages', settings.packages))},
+                           **{key: json.dumps(getattr(settings, key)) for key in ('databases_url', 'audio_url', 'fonts_url')})
     path = Path(path)
     partial = path.with_name(path.name + '.saving')  # Written whole, then put in place: never half a file.
     partial.write_text(text, encoding='utf-8', newline='\n')

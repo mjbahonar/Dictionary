@@ -1,23 +1,26 @@
 """The Dictionary page: a small HTTP server on 127.0.0.1 and a browser page.
 
 Only reads the databases (see store), the recordings in the audio folders and the files of this app.
-Nothing is looked up online. The only files written are the settings file, the search history and the page's
+Nothing is looked up online; only Settings > Download goes online, when pressed (see downloads). The only files written are the settings file, the search history and the page's
 theme and language next to it, and the word list chosen in Settings (see wordlist). The page talks to the server with a random
 per-session token, and requests from other hosts or origins are refused.
 """
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 import threading
 from urllib.parse import parse_qs, quote, unquote
 import webbrowser
 
 from dictionary import __version__, i18n, settings as settings_file, store, wordlist
+from dictionary import downloads, packages, shortcut
 from dictionary.cards.lexin import LEXIN_TRANSLATIONS
 from dictionary.cards.restyle import SOURCE_SPECS
 
@@ -79,6 +82,7 @@ class DictionaryApp:
         self._dictionaries = {}  # Database path -> (file stamp, dictionaries saved in it).
         self._page_lock = threading.Lock()
         self._browsing = threading.Lock()  # One folder dialog at a time.
+        self.downloads = downloads.Downloads(FONT_FILES)
         self.token = secrets.token_urlsafe(24)
 
     # Databases ------------------------------------------------------------------------------------
@@ -239,15 +243,21 @@ class DictionaryApp:
         return wordlist.export(self.list_table(), words, kind)
 
     def settings_state(self):
+        on_file = settings_file.load(self.settings_path) if self.settings_path else self.settings  # Not a --port given at start.
         return {'databases': str(self.settings.databases), 'audio': str(self.settings.audio),
                 'english_accent': self.settings.english_accent, 'file': str(self.settings_path or ''),
-                'word_list': self.settings.word_list,
+                'word_list': self.settings.word_list, 'port': on_file.port, 'open_browser': on_file.open_browser,
+                **{key: getattr(self.settings, key) for key in ('databases_url', 'audio_url', 'fonts', 'fonts_url', 'packages')},
                 'found': [p.name for p in self.databases()]}
 
     def save_settings(self, values):
         """Check and save the folders (settings.toml) and use them from now on."""
         databases = Path(str(values.get('databases') or '').strip()).expanduser()
         audio = Path(str(values.get('audio') or '').strip()).expanduser()
+        if self.settings_path:  # The folders of a first start are made; any other has to be there.
+            for folder, name in ((databases, 'Cache'), (audio, 'Audio')):
+                if folder == self.settings_path.resolve().parent / name:
+                    folder.mkdir(exist_ok=True)
         if not databases.is_absolute() or not databases.is_dir():
             raise ValueError(f'Not a folder: {databases}')
         if not audio.is_absolute() or not audio.is_dir():
@@ -258,14 +268,54 @@ class DictionaryApp:
         word_list = wordlist.check_list(values.get('word_list'))
         if self.settings_path is None:
             raise ValueError('No settings file')
+        changed = {'databases': databases, 'audio': audio, 'english_accent': accent, 'word_list': word_list}
+        for key in ('fonts', 'packages'):
+            if key in values:
+                folder = Path(str(values[key] or '').strip()).expanduser()
+                if str(values[key] or '').strip() and not (folder.is_absolute() and folder.is_dir()):
+                    raise ValueError(f'Not a folder: {folder}')
+                changed[key] = str(folder) if str(values[key] or '').strip() else ''
+        for key in ('databases_url', 'audio_url', 'fonts_url'):
+            if key in values:
+                changed[key] = ' '.join(downloads.addresses(values[key]))
         on_file = settings_file.load(self.settings_path)  # Its port and open_browser, not a --port given at start.
-        settings_file.save(self.settings_path, settings_file.Settings(
-            databases=databases, audio=audio, english_accent=accent, port=on_file.port, open_browser=on_file.open_browser,
-            word_list=word_list))
-        self.settings = settings_file.Settings(databases=databases, audio=audio, english_accent=accent,
-                                               port=self.settings.port, open_browser=self.settings.open_browser,
-                                               word_list=word_list)
+        start = {}  # Used from the next start on.
+        if 'port' in values:
+            if not str(values['port']).isdecimal() or int(values['port']) > 65535:
+                raise ValueError('The port is a number from 0 to 65535')
+            start['port'] = int(values['port'])
+        if 'open_browser' in values:
+            start['open_browser'] = values['open_browser'] is True
+        settings_file.save(self.settings_path, replace(on_file, **changed, **start))
+        self.settings = replace(self.settings, **changed)
         return self.settings_state()
+
+    # Settings > Download, packages, icon ---------------------------------------------------------------
+    def fonts_dir(self):
+        return Path(self.settings.fonts) if self.settings.fonts else ROOT / 'fonts'
+
+    def font(self, name):
+        """A font file by its name: in the chosen folder, else among the program's own."""
+        for folder in (self.fonts_dir(), ROOT / 'fonts'):
+            if name in FONT_FILES and (folder / name).is_file():
+                return folder / name
+        return None
+
+    def setup_state(self):
+        return {'packages': packages.status(), 'python': sys.version.split()[0], 'job': self.downloads.state(),
+                'shortcut': shortcut.state(), 'found': [p.name for p in self.databases()],
+                'fonts_missing': [name for name in FONT_FILES if not self.font(name)], 'fonts_folder': str(self.fonts_dir())}
+
+    def download(self, kind):
+        """Start downloading from the saved address into the saved folder ('packages': with pip)."""
+        if kind == 'packages':
+            self.downloads.packages(self.settings.packages)
+        elif kind in ('databases', 'audio', 'fonts'):
+            folder = {'databases': self.settings.databases, 'audio': self.settings.audio, 'fonts': self.fonts_dir()}[kind]
+            self.downloads.files(kind, getattr(self.settings, kind + '_url'), folder)
+        else:
+            raise ValueError('Unknown download')
+        return self.setup_state()
 
     def browse(self, current='', kind='folder'):
         """A native "Choose a folder" dialog on this computer (kind 'list': choose or name the word list's
@@ -410,8 +460,8 @@ def make_handler(app, port_holder):
             params = {key: values[0] for key, values in parse_qs(query).items()}
             if route.startswith('/fonts/'):
                 name = route[len('/fonts/'):]
-                path = ROOT / 'fonts' / name
-                if name not in FONT_FILES or not path.is_file():
+                path = app.font(name)
+                if path is None:
                     return self._send(HTTPStatus.NOT_FOUND, {'error': 'Not found'})
                 return self._send(HTTPStatus.OK, path.read_bytes(), 'font/ttf')
             if route.startswith('/media/'):  # Plain GET without the token: <audio> cannot send headers.
@@ -444,6 +494,8 @@ def make_handler(app, port_holder):
                         params.get('q', ''), None if names is None else [n for n in names.split('|') if n], params.get('dict')))
                 if route == '/api/settings':
                     return self._send(HTTPStatus.OK, app.settings_state())
+                if route == '/api/setup':
+                    return self._send(HTTPStatus.OK, app.setup_state())
                 if route == '/api/history':
                     return self._send(HTTPStatus.OK, app.history())
                 if route == '/api/list':
@@ -480,6 +532,14 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, {'choices': app.choices(names)})
                 if self.path == '/api/settings':
                     return self._send(HTTPStatus.OK, app.save_settings(body))
+                if self.path == '/api/setup/download':
+                    return self._send(HTTPStatus.OK, app.download(str(body.get('kind') or '')))
+                if self.path == '/api/setup/stop':
+                    app.downloads.stop()
+                    return self._send(HTTPStatus.OK, app.setup_state())
+                if self.path == '/api/setup/shortcut':
+                    shortcut.change(str(body.get('place') or ''), body.get('on') is True)
+                    return self._send(HTTPStatus.OK, app.setup_state())
                 if self.path == '/api/page':
                     return self._send(HTTPStatus.OK, app.save_page(body))
                 if self.path == '/api/browse':

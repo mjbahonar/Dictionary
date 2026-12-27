@@ -119,6 +119,8 @@ async function load() {
   $('#side-dbs').replaceChildren();
   $('#page').replaceChildren(renderDictionary());
   placeDatabases();
+  if (!state.greeted && !info.settings.found.length && $('#settings').hidden) toggleSettings();  // The first start: what to set up.
+  state.greeted = true;
 }
 
 // The "Search in" chips stand in the settings panel on a wide window, on the page on a narrow one.
@@ -187,56 +189,143 @@ function chooseTheme(name) {
 }
 
 // ---------------------------------------------------------------- settings
-// The folders and the English recording, saved in settings.toml. A folder is typed or chosen in the
-// computer's own folder dialog (Browse).
+// Everything the program uses, saved in settings.toml: the folders (typed or chosen in the computer's own
+// dialog), the addresses to download them from, the packages, the start and the icon.
 function renderSettings() {
   const current = state.info.settings;
-  const folderField = (key, label, help) => {
-    const input = el('input', { type: 'text', value: current[key], spellcheck: 'false', dir: 'ltr' });
-    const browse = el('button', { class: 'btn', type: 'button', text: t('settings.browse'), onclick: async () => {
-      browse.disabled = true;
-      try {
-        const r = await api('POST', '/api/browse', { current: input.value });
-        if (r.path) input.value = r.path;
-      } catch (e) { banner('error', e.error); } finally { browse.disabled = false; }
-    } });
-    return { input, node: el('div', { class: 'settings-field' }, el('label', { text: label }),
-      el('div', { class: 'settings-row' }, input, browse), el('div', { class: 'hint', text: help })) };
+  const inputs = {};
+  const field = (label, row, help, extra) => el('div', { class: 'settings-field' }, el('label', { text: label }),
+    el('div', { class: 'settings-row' }, ...row), help ? el('div', { class: 'hint', text: help }) : '', extra || '');
+  const text = (key, label, placeholder = '') => {
+    inputs[key] = el('input', { type: 'text', value: current[key] || '', spellcheck: 'false', autocomplete: 'off', dir: 'ltr', placeholder, 'aria-label': label });
+    return inputs[key];
   };
-  const databases = folderField('databases', t('settings.databases'), t('settings.databases_help'));
-  const audio = folderField('audio', t('settings.audio'), t('settings.audio_help'));
-  const listInput = el('input', { type: 'text', value: current.word_list || '', spellcheck: 'false', dir: 'ltr',
-    placeholder: 'D:\\Words.xlsx' });
-  const chooseList = el('button', { class: 'btn', type: 'button', text: t('settings.choose_file'), onclick: async () => {
-    chooseList.disabled = true;
-    try {
-      const r = await api('POST', '/api/browse', { current: listInput.value, kind: 'list' });
-      if (r.path) listInput.value = r.path;
-    } catch (e) { banner('error', e.error); } finally { chooseList.disabled = false; }
-  } });
-  const accent = el('select', {}, ['us', 'uk'].map((a) => el('option', { value: a, text: a.toUpperCase(), selected: current.english_accent === a })));
+  const chooser = (key, kind) => {
+    const button = el('button', { class: 'btn', type: 'button', text: t(kind === 'list' ? 'settings.choose_file' : 'settings.browse'), onclick: async () => {
+      button.disabled = true;
+      try {
+        const r = await api('POST', '/api/browse', { current: inputs[key].value, kind: kind || 'folder' });
+        if (r.path) inputs[key].value = r.path;
+      } catch (e) { banner('error', e.error); } finally { button.disabled = false; }
+    } });
+    return button;
+  };
+  const accent = el('select', { 'aria-label': t('settings.accent') }, ['us', 'uk'].map((a) => el('option', { value: a, text: a.toUpperCase(), selected: current.english_accent === a })));
   const found = el('div', { class: 'hint settings-found', text: current.found.length
     ? t('settings.found', { names: current.found.join(', ') }) : t('settings.none') });
+  const port = el('input', { type: 'number', min: '0', max: '65535', value: String(current.port), dir: 'ltr', class: 'settings-port', 'aria-label': t('setup.port') });
+  const openBrowser = el('input', { type: 'checkbox' });
+  openBrowser.checked = current.open_browser;
+
+  const values = () => ({ ...Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value])),
+    english_accent: accent.value, port: port.value, open_browser: openBrowser.checked });
+  const keep = async () => { state.info.settings = await api('POST', '/api/settings', values()); };
+  const reload = async () => {
+    Object.assign(dict, { databases: null, choices: null, result: null, hits: null, card: null, saved: null });
+    await load();
+  };
+
+  // A Download button saves the settings first: what is on the page is what is used.
+  const progress = {};
+  const buttons = [];
+  const downloadButton = (kind, label) => {
+    progress[kind] = el('div', { class: 'settings-job', hidden: true, role: 'status' });
+    const button = el('button', { class: 'btn', type: 'button', text: label, onclick: async () => {
+      buttons.forEach((b) => { b.disabled = true; });
+      banner('', '');
+      Object.values(progress).forEach((box) => { box.hidden = true; });
+      try {
+        await keep();
+        show(await api('POST', '/api/setup/download', { kind }));
+      } catch (e) { banner('error', e.error); buttons.forEach((b) => { b.disabled = false; }); }
+    } });
+    buttons.push(button);
+    return button;
+  };
+  const megabytes = (n) => (n / 1048576).toLocaleString(state.lang === 'fa' ? 'fa-IR' : undefined, { maximumFractionDigits: 1 });
+  const source = (kind) => field(t('setup.' + kind + '_url'), [text(kind + '_url', t('setup.' + kind + '_url'), 'https://…'), downloadButton(kind, t('setup.download'))],
+    t('setup.' + kind + '_url_help'), progress[kind]);
+
+  const packages = el('ul', { class: 'settings-packages' });
+  const fonts = el('div', { class: 'hint' });
+  const icons = el('div', { class: 'settings-checks' });
+  let timer = 0;
+  let watching = false;  // A job that ran while this panel was open: the page is read again when it ends.
+  function show(setup) {
+    const job = setup.job;
+    packages.replaceChildren(...setup.packages.map((p) => el('li', { class: p.ok ? 'ok' : 'missing' }, el('b', { text: p.name, dir: 'ltr' }),
+      el('span', { text: p.ok ? t('setup.installed', { version: p.installed }) : t('setup.missing', { version: p.wanted }) }))));
+    fonts.textContent = setup.fonts_missing.length ? t('setup.fonts_missing', { names: setup.fonts_missing.join(', ') }) : t('setup.fonts_all');
+    icons.replaceChildren(...(setup.shortcut ? ['start', 'desktop'].map((place) => {
+      const box = el('input', { type: 'checkbox', onchange: async () => {
+        box.disabled = true;
+        try { show(await api('POST', '/api/setup/shortcut', { place, on: box.checked })); } catch (e) { banner('error', e.error); box.checked = !box.checked; box.disabled = false; }
+      } });
+      box.checked = setup.shortcut[place];
+      return el('label', {}, box, el('span', { text: t('setup.icon_' + place) }));
+    }) : [el('div', { class: 'hint', text: t('setup.icon_windows') })]));
+    buttons.forEach((b) => { b.disabled = job.running; });
+    const box = progress[job.kind];
+    if (box) {
+      box.hidden = false;
+      const parts = [];
+      if (job.running) {
+        const bar = el('progress', job.total ? { max: String(job.total), value: String(job.done) } : {});
+        parts.push(bar, el('span', { text: job.kind === 'packages' ? t('setup.installing')
+          : t('setup.running', { file: job.file || '…', done: megabytes(job.done), total: job.total ? megabytes(job.total) : '?' }) }));
+        if (job.kind !== 'packages') parts.push(el('button', { class: 'btn ghost', type: 'button', text: t('setup.stop'), onclick: () => api('POST', '/api/setup/stop', {}).catch(() => {}) }));
+      } else if (job.error) parts.push(el('span', { class: 'bad', text: job.error === 'Stopped' ? t('setup.stopped') : job.error }));
+      else parts.push(el('span', { class: 'good', text: job.kind === 'packages' ? t('setup.packages_done')
+        : t(job.saved_count ? 'setup.done' : 'setup.nothing_new', { count: job.saved_count, skipped: job.skipped_count }) }));
+      box.replaceChildren(...parts);
+    }
+    if (job.running) { watching = true; clearTimeout(timer); timer = setTimeout(poll, 700); }
+    else if (watching) { watching = false; if (job.kind === 'databases' && job.saved_count) reload(); }
+  }
+  async function poll() {
+    if (!card.isConnected) return;
+    try { show(await api('GET', '/api/setup')); } catch (e) { banner('error', e.error || t('error.network')); }
+  }
+
   const close = () => { $('#settings').hidden = true; };
   const save = el('button', { class: 'btn primary', type: 'button', text: t('settings.save'), onclick: async () => {
     save.disabled = true;
     try {
-      await api('POST', '/api/settings', { databases: databases.input.value, audio: audio.input.value, english_accent: accent.value,
-        word_list: listInput.value });
+      await keep();
       $('#settings').hidden = true;
-      Object.assign(dict, { databases: null, choices: null, result: null, hits: null, card: null, saved: null });
-      await load();
+      await reload();
       banner('ok', t('settings.saved'));
       setTimeout(() => { if ($('#banner').classList.contains('ok')) banner('', ''); }, 2500);
     } catch (e) { banner('error', e.error); save.disabled = false; }
   } });
-  return el('div', { class: 'settings-card' },
+  const part = (title) => el('h3', { class: 'settings-part', text: title });
+  const packagesButton = downloadButton('packages', t('setup.install'));
+  const card = el('div', { class: 'settings-card' },
     el('h2', { text: t('settings.title') }), el('p', { class: 'hint', text: t('settings.desc', { file: current.file }) }),
-    databases.node, found, audio.node,
-    el('div', { class: 'settings-field' }, el('label', { text: t('settings.accent') }), el('div', { class: 'settings-row' }, accent)),
-    el('div', { class: 'settings-field' }, el('label', { text: t('settings.word_list') }),
-      el('div', { class: 'settings-row' }, listInput, chooseList), el('div', { class: 'hint', text: t('settings.word_list_help') })),
+    current.found.length ? '' : el('div', { class: 'settings-welcome', text: t('setup.welcome') }),
+    part(t('setup.databases')),
+    field(t('settings.databases'), [text('databases', t('settings.databases')), chooser('databases')], t('settings.databases_help'), found),
+    source('databases'),
+    part(t('setup.audio')),
+    field(t('settings.audio'), [text('audio', t('settings.audio')), chooser('audio')], t('settings.audio_help')),
+    source('audio'),
+    field(t('settings.accent'), [accent]),
+    part(t('settings.word_list')),
+    field(t('settings.word_list'), [text('word_list', t('settings.word_list'), 'D:\\Words.xlsx'), chooser('word_list', 'list')], t('settings.word_list_help')),
+    part(t('setup.fonts')),
+    field(t('setup.fonts_folder'), [text('fonts', t('setup.fonts_folder'), t('setup.fonts_default')), chooser('fonts')], t('setup.fonts_help'), fonts),
+    source('fonts'),
+    part(t('setup.packages')),
+    packages,
+    field(t('setup.packages_folder'), [text('packages', t('setup.packages_folder'), t('setup.packages_default')), chooser('packages'), packagesButton],
+      t('setup.packages_help'), progress.packages),
+    part(t('setup.start')),
+    icons, el('div', { class: 'hint', text: t('setup.icon_help') }),
+    el('div', { class: 'settings-checks' }, el('label', {}, openBrowser, el('span', { text: t('setup.open_browser') }))),
+    field(t('setup.port'), [port], t('setup.port_help')),
     el('div', { class: 'settings-actions' }, el('button', { class: 'btn ghost', type: 'button', text: t('settings.cancel'), onclick: close }), save));
+  setTimeout(poll, 0);
+  return card;
 }
 
 function toggleSettings() {
@@ -1609,7 +1698,7 @@ function renderDictionary() {
   drawRecent();
   if (dict.result || dict.hits || dict.card) show(dict.result);
   else out.replaceChildren(welcome());
-  setTimeout(() => input.focus(), 0);
+  setTimeout(() => input.focus({ preventScroll: true }), 0);  // Settings may be open above it.
   return el('div', { class: 'dict' },
     el('div', { class: 'dict-search' }, el('span', { class: 'dict-search-icon', html: SEARCH_ICON }), input, clear, pasteButton, picker, button),
     el('div', { class: 'dict-dbs-home' }, databases), recent, out);
