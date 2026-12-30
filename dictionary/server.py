@@ -14,13 +14,14 @@ import os
 from pathlib import Path
 import re
 import secrets
+import socket
 import sqlite3
 import sys
 import threading
 from urllib.parse import parse_qs, quote, unquote
 import webbrowser
 
-from dictionary import __version__, i18n, settings as settings_file, store, wordlist
+from dictionary import __version__, clipboard, i18n, settings as settings_file, store, wordlist
 from dictionary import downloads, packages, shortcut
 from dictionary.cards.lexin import LEXIN_TRANSLATIONS
 from dictionary.cards.restyle import SOURCE_SPECS
@@ -542,6 +543,9 @@ def make_handler(app, port_holder):
                     return self._send(HTTPStatus.OK, app.setup_state())
                 if self.path == '/api/page':
                     return self._send(HTTPStatus.OK, app.save_page(body))
+                if self.path == '/api/clipboard':  # The Paste button; only the start, never a whole copied document.
+                    text = clipboard.read_text()
+                    return self._send(HTTPStatus.OK, {'text': None if text is None else text.strip()[:200]})
                 if self.path == '/api/browse':
                     return self._send(HTTPStatus.OK, {'path': app.browse(str(body.get('current') or ''), str(body.get('kind') or 'folder'))})
                 if self.path == '/api/list/add':
@@ -566,13 +570,24 @@ def make_handler(app, port_holder):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    """One program to a port. On Windows "reuse address", Python's default, lets a second copy open on a port in
+    use, and the page's requests then reach either of them."""
+    daemon_threads = True
+    allow_reuse_address = sys.platform != 'win32'
+
+    def server_bind(self):
+        if sys.platform == 'win32':
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def create_server(settings, port=None, settings_path=None):
     app = DictionaryApp(settings, settings_path)
     port = settings.port if port is None else port
     holder = {'port': port}
-    server = ThreadingHTTPServer(('127.0.0.1', port), make_handler(app, holder))
+    server = Server(('127.0.0.1', port), make_handler(app, holder))
     holder['port'] = server.server_address[1]
-    server.daemon_threads = True
     return server, app
 
 

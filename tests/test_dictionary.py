@@ -12,9 +12,10 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.request
 
-from dictionary import store, wordlist
+from dictionary import clipboard, store, wordlist
 from dictionary.cards.restyle import restyle_card
 from dictionary.cards.text import audio_filename
 from dictionary.server import DictionaryApp, create_server
@@ -491,6 +492,16 @@ class ServerTest(Base):
         self.app.dictionary = lambda *args: 1 / 0  # Any unexpected error: still a JSON answer.
         status, data = self.request('POST', '/api/dictionary', {'word': 'book'})
         self.assertEqual((status, 'ZeroDivisionError' in json.loads(data)['error']), (500, True))
+
+    def test_paste_reads_the_clipboard_for_the_page_only(self):
+        with mock.patch.object(clipboard, 'read_text', return_value='  puss\r\nhus ' + 'x' * 500) as read:
+            self.assertEqual(self.request('POST', '/api/clipboard', {}, token=False)[0], 403)
+            read.assert_not_called()
+            status, data = self.request('POST', '/api/clipboard', {})
+        text = (data if isinstance(data, dict) else json.loads(data))['text']
+        self.assertEqual((status, text[:9], len(text)), (200, 'puss\r\nhus', 200))
+        with mock.patch.object(clipboard.sys, 'platform', 'linux'):  # There the browser is asked instead.
+            self.assertIsNone(clipboard.read_text())
 
 
 class SettingsTest(unittest.TestCase):

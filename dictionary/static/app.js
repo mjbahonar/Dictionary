@@ -1678,6 +1678,8 @@ function renderDictionary() {
     drawDatabases();
     loadChoices();
     if (!dict.q && !dict.databases.length) out.replaceChildren(welcome());
+    // The folders were changed in Settings: the word in the box is looked up again in the new ones.
+    if (dict.q && !dict.loading && !dict.result && !dict.hits && !dict.card) search(dict.q, true);
   }).catch(() => loadChoices());
 
   // Databases without a search index (only their headwords are searched), and databases that could not be
@@ -1701,12 +1703,14 @@ function renderDictionary() {
       out.replaceChildren(welcome());
       input.focus();
     } });
-  // Paste: what was copied goes in the box and is looked up at once. If the browser will not give the
-  // clipboard, the box gets the focus and the user presses Ctrl+V.
+  // Paste: what was copied goes in the box and is looked up at once. The program reads the clipboard itself, since
+  // Firefox shows its own "Paste" button each time a page asks; the browser is asked only where the program cannot
+  // (not Windows). Without any text the box gets the focus and the user presses Ctrl+V.
   const pasteButton = el('button', { class: 'dict-paste', type: 'button', title: t('dict.paste'), 'aria-label': t('dict.paste'),
     onclick: async () => {
-      let text = '';
-      try { text = (await navigator.clipboard.readText()).trim(); } catch { text = ''; }
+      let text = null;
+      try { text = (await api('POST', '/api/clipboard', {})).text; } catch { text = null; }
+      if (text === null) { try { text = (await navigator.clipboard.readText()).trim(); } catch { text = ''; } }
       if (!text) { input.focus(); input.select(); flash('info', t('dict.paste_failed')); return; }
       input.value = text.split(/\r?\n/)[0].trim().slice(0, 200);
       clear.hidden = false;

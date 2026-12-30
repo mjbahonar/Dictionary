@@ -32,8 +32,7 @@ def main(argv=None):
         if not settings.port:
             print(f'Could not start: {exc}', file=sys.stderr)
             return 1
-        print(f'Port {settings.port} is taken ({exc}): is the dictionary already open? Starting on another port; '
-              'there the browser does not remember the Paste permission.', file=sys.stderr)
+        print(f'Port {settings.port} is taken ({exc}): is the dictionary already open? Starting on another port.', file=sys.stderr)
     try:
         return serve(settings_module.Settings(**{**settings.__dict__, 'port': 0}), open_browser=open_browser,
                      settings_path=args.settings)

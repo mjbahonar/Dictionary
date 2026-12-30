@@ -600,12 +600,42 @@ def packed_sounds(path, names):
         return set()
 
 
+def _indexed_dictionaries(db):
+    """dictionaries() from the small tables of the search index: reading every saved page for its source took
+    up to 40 seconds on a disk. None when they do not tell (no index, or one that is not kept up to date)."""
+    if not has_index(db) or not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'search_queue'").fetchone():
+        return None
+    waiting = [ref for ref, in db.execute('SELECT ref FROM search_queue LIMIT 5001')]  # Saved, not yet indexed.
+    if len(waiting) > 5000:
+        return None
+    translations = {code: name for name, code in lexin.LEXIN_TRANSLATIONS.items()}
+    found = set()
+    for source, language, entry in db.execute("SELECT DISTINCT source, language, ref LIKE 'e:%' FROM search_refs"):
+        if entry and language not in translations:
+            return None
+        if entry or source != 'lexin':
+            found.add(('lexin', translations[language]) if entry else (source, ''))
+    for ref in waiting:
+        if ref.startswith('r:'):
+            row = db.execute('SELECT source FROM results WHERE key = ?', (ref[2:],)).fetchone()
+            if row and row[0] != 'lexin':
+                found.add((row[0], ''))
+        else:
+            row = db.execute('SELECT variant FROM entries WHERE id = ?', (ref[2:],)).fetchone()
+            if row:
+                found.add(('lexin', lexin.translation(row[0])))
+    return sorted(found)
+
+
 def dictionaries(path):
     """The dictionaries saved in a database: [(source, translation)], Lexin once per translation language
     ('english', 'persian' ...) and '' for the others (search_index.dictionaries); None when it cannot be
     read now (busy)."""
     try:
         with read_only(path) as db:
+            indexed = _indexed_dictionaries(db)
+            if indexed is not None:
+                return indexed
             found = [(s, '') for s, in db.execute('SELECT DISTINCT source FROM results') if s != 'lexin']
             try:
                 variants = {v for v, in db.execute('SELECT DISTINCT variant FROM entries')}
@@ -667,14 +697,19 @@ class Spellings:
             known = self._known.get(path)
             if known is None:
                 if not wait:
-                    threading.Thread(target=self._read, args=(path, stamp), daemon=True).start()
+                    if not self._is_read_now(path):
+                        threading.Thread(target=self._read, args=(path, stamp), daemon=True).start()
                     return None
                 known = self._read(path, stamp)
-            elif known['stamp'] != stamp:
+            elif known['stamp'] != stamp and not self._is_read_now(path):
                 threading.Thread(target=self._read, args=(path, stamp), daemon=True).start()
             return known['words'].get(normalize_headword(word), [])
         except (OSError, sqlite3.Error):
             return []
+
+    def _is_read_now(self, path):
+        reading = self._reading.get(path)
+        return bool(reading and reading.locked())
 
     def _read(self, path, stamp):
         with self._lock:
@@ -687,7 +722,8 @@ class Spellings:
                 known = self._read_entries(path, stamp, known)
             except sqlite3.Error:  # Busy, or no Lexin tables: tried again at the next look-up.
                 return known or {'words': {}}
-            self._known[path] = known
+            with self._lock:
+                self._known[path] = known
             self._save()
             return known
 

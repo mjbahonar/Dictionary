@@ -18,7 +18,7 @@ import main
 from dictionary import downloads, packages, shortcut, store, wordlist
 from dictionary.server import DictionaryApp, create_server, static_version
 from dictionary.settings import Settings, load
-from tests.fixtures import standard_folder
+from tests.fixtures import make_database, standard_folder
 
 
 class Files(SimpleHTTPRequestHandler):
@@ -198,6 +198,35 @@ class SpellingsTest(unittest.TestCase):
             spellings = store.Spellings()
             spellings.keep_in(kept)
             self.assertEqual(spellings.find(path, 'hus'), [])
+
+
+class DictionariesTest(unittest.TestCase):
+    def test_the_index_tells_the_same_as_every_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            index = [('main', 'book', '')]
+            path = make_database(Path(folder) / 'A.sqlite3', [('oxford', 'book', '', '', [], '2026-01-01', index)],
+                                 entries=[('e1', 'bokmal-persian', 'bok', '<b>bok</b>', (), ())])
+            with closing(sqlite3.connect(path)) as db:  # Saved, but not in the index yet.
+                db.execute("INSERT INTO results VALUES ('k', 'fastdic', 'run', '', '', '[]', '2026-01-01')")
+                db.execute("INSERT INTO entries SELECT 'e2', source, 'bokmal', headword, headword_key, lexin_id, html, raw, saved_at FROM entries")
+                db.executemany('INSERT INTO search_queue VALUES (?)', [('r:k',), ('e:e2',), ('r:gone',)])
+                db.commit()
+            quick = store.dictionaries(path)
+            with mock.patch.object(store, '_indexed_dictionaries', return_value=None):
+                self.assertEqual(set(store.dictionaries(path)), set(quick))
+            self.assertEqual(quick, [('fastdic', ''), ('lexin', 'english'), ('lexin', 'persian'), ('oxford', '')])
+            plain = make_database(Path(folder) / 'B.sqlite3', [('oxford', 'book', '', '', [], '2026-01-01', index)], index=False)
+            self.assertEqual(store.dictionaries(plain), [('oxford', '')])
+
+
+class PortTest(unittest.TestCase):
+    def test_a_second_copy_does_not_share_the_port(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Settings(databases=Path(folder), audio=Path(folder))
+            first, _ = create_server(settings, 0)
+            self.addCleanup(first.server_close)
+            with self.assertRaises(OSError):
+                create_server(settings, first.server_address[1])
 
 
 class LongListTest(unittest.TestCase):
