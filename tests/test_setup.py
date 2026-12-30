@@ -1,8 +1,10 @@
 """Settings > Download, packages and icon: against a small server on this computer, in a temp folder."""
 from contextlib import closing, redirect_stderr, redirect_stdout
 from functools import partial
+from http.client import HTTPConnection
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import io
+import json
 from pathlib import Path
 import sqlite3
 import sys
@@ -13,8 +15,8 @@ from unittest import mock
 import zipfile
 
 import main
-from dictionary import downloads, packages, shortcut
-from dictionary.server import DictionaryApp
+from dictionary import downloads, packages, shortcut, store, wordlist
+from dictionary.server import DictionaryApp, create_server, static_version
 from dictionary.settings import Settings, load
 from tests.fixtures import standard_folder
 
@@ -152,6 +154,78 @@ class PackagesTest(unittest.TestCase):
             self.assertEqual(packages.install(folder), 'ERROR: No matching distribution')
             self.assertEqual(run.call_args[0][0][-3:], ['--no-index', '--find-links', folder])
             self.assertIn('Not a folder', packages.install(folder + '/none'))
+
+
+class SpellingsTest(unittest.TestCase):
+    def test_kept_for_the_next_start_and_only_new_entries_are_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'L.sqlite3'
+            with closing(sqlite3.connect(path)) as db:
+                db.execute('CREATE TABLE entries (id TEXT PRIMARY KEY, headword_key TEXT, html TEXT)')
+                db.execute('CREATE TABLE entry_forms (form TEXT, entry_id TEXT)')
+                db.execute("INSERT INTO entries VALUES ('a', 'heime', 'hjemme')")
+                db.execute("INSERT INTO entry_forms VALUES ('heime', 'a')")
+                db.commit()
+            read = []
+
+            def unpack(blob):
+                read.append(blob)
+                return blob
+            with mock.patch.object(store.lexin, 'unpack', unpack), mock.patch.object(store.lexin, 'spellings', str.split):
+                first = store.Spellings()
+                first.keep_in(Path(folder) / 'spellings.json')
+                self.assertEqual(first.find(path, 'Hjemme'), ['a'])
+                self.assertEqual(first.find(path, 'heime'), [])
+                again = store.Spellings()
+                again.keep_in(Path(folder) / 'spellings.json')
+                self.assertEqual(again.find(path, 'hjemme', wait=False), ['a'])
+                self.assertEqual(read, ['hjemme'])
+                with closing(sqlite3.connect(path)) as db:
+                    db.execute("INSERT INTO entries VALUES ('b', 'no', 'naa')")
+                    db.execute("INSERT INTO entry_forms VALUES ('no', 'b')")
+                    db.commit()
+                known = again._read(str(path), ['changed'])
+                self.assertEqual(known['words'], {'hjemme': ['a'], 'naa': ['b']})
+                self.assertEqual(read, ['hjemme', 'naa'])
+
+    def test_a_database_without_lexin_and_a_damaged_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kept = Path(folder) / 'spellings.json'
+            kept.write_text('{"databases": [1]}')
+            path = Path(folder) / 'x.sqlite3'
+            with closing(sqlite3.connect(path)) as db:
+                db.execute('CREATE TABLE t (a)')
+            spellings = store.Spellings()
+            spellings.keep_in(kept)
+            self.assertEqual(spellings.find(path, 'hus'), [])
+
+
+class LongListTest(unittest.TestCase):
+    def test_a_long_request_and_a_kept_script(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        (root / 'words.txt').write_text('hus\nset  up\n', encoding='utf-8')
+        self.assertEqual(wordlist.list_words(root / 'words.txt'), {'hus': 1, 'set up': 2})
+        cache, audio = standard_folder(root)
+        server, app = create_server(Settings(databases=cache, audio=audio, word_list=str(root / 'words.txt')), 0, root / 'settings.toml')
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def ask(method, path, body=None, token=app.token):
+            link = HTTPConnection('127.0.0.1', server.server_address[1], timeout=20)
+            link.request(method, path, body, {'X-Token': token})
+            answer = link.getresponse()
+            found = answer.status, answer.read(), answer.headers.get('Cache-Control')
+            link.close()
+            return found
+        words = json.dumps({'format': 'txt', 'words': ['hus'] + [f'ord{n}' for n in range(20000)]})
+        self.assertGreater(len(words), 100_000)
+        self.assertEqual(ask('POST', '/api/list/export', words)[:2], (200, b'hus\r\n'))
+        self.assertEqual(ask('GET', '/api/history', token='\xe5')[0], 403)  # Not ASCII: refused, not a crash.
+        self.assertIn('31536000', ask('GET', f'/static/app.js?v={static_version()}')[2])
+        self.assertEqual(ask('GET', '/static/app.js?v=old')[2], 'no-store')
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Windows shortcuts')

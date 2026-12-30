@@ -8,9 +8,12 @@ goes online. A database without a search index (search_docs ...) is searched by 
 """
 from contextlib import ExitStack, contextmanager
 from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 import re
 import sqlite3
+import threading
 import unicodedata
 from pathlib import Path
 
@@ -59,11 +62,27 @@ def audio_dir(audio_root, database):
     return Path(audio_root) / Path(database).stem
 
 
+def each(ask, paths):
+    """[ask(path)] for each database, all at the same time; None for one that is busy."""
+    def answer(path):
+        try:
+            return ask(path)
+        except sqlite3.OperationalError as exc:
+            if not is_busy(exc):
+                raise
+            return None
+    if len(paths) < 2:
+        return [answer(path) for path in paths]
+    with ThreadPoolExecutor(max_workers=min(8, len(paths))) as pool:
+        return list(pool.map(answer, paths))
+
+
 # ------------------------------------------------------------------------------------------- text
 PERSIAN_LETTERS = str.maketrans({'ي': 'ی', 'ى': 'ی', 'ك': 'ک', 'ۀ': 'ه', '‌': ' ', '‍': '',
                                  '‎': '', '‏': '', 'ـ': '', '\xa0': ' '})
 ARABIC_MARKS = re.compile('[ً-ٰٟ]')
 WORD = re.compile(r'\w+', re.UNICODE)
+ITEMS = re.compile(r'[،,;؛/()]')
 
 
 def normalize(text):
@@ -150,11 +169,14 @@ def _queries(db, tokens):
 
 def _closeness(field, tokens):
     """0 the whole text is the words, 1 one item of a list, 2 the start of the text or an item, 3 elsewhere."""
-    text = ' '.join(words(field))
+    plain = normalize(field).lower()
+    text = ' '.join(WORD.findall(plain))
     wanted = ' '.join(tokens)
     if text == wanted:
         return 0
-    items = [' '.join(words(item)) for item in re.split(r'[،,;؛/()]', normalize(field))]
+    if wanted not in text:
+        return 3
+    items = [' '.join(WORD.findall(item)) for item in ITEMS.split(plain)]
     if wanted in items:
         return 1
     if text.startswith(wanted) or any(item.startswith(wanted) for item in items):
@@ -257,14 +279,11 @@ def search(paths, query, limit=50, sources=None):
     shown once. Returns {'query', 'persian', 'sections': [{'id', 'total', 'rows'}], 'headword_only': [db]};
     each row also has 'db', the database's file name without extension."""
     merged, totals, seen, plain, busy = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}, set(), [], []
-    for path in paths:
-        try:
-            sections, counts, indexed = search_database(path, query, limit, sources=sources)
-        except sqlite3.OperationalError as exc:  # Being written to (locked) for too long: the others are still searched.
-            if not is_busy(exc):
-                raise
+    for path, answer in zip(paths, each(lambda path: search_database(path, query, limit, sources=sources), paths)):
+        if answer is None:  # Being written to (locked) for too long: the others are still searched.
             busy.append(Path(path).stem)
             continue
+        sections, counts, indexed = answer
         if not indexed:
             plain.append(Path(path).stem)
         for section in SECTIONS:
@@ -616,42 +635,107 @@ LEXIN_COLUMNS = 'e.id, e.variant, e.headword, e.html, e.saved_at'
 SPELLING_FORMS = 8  # An entry with more forms than this is inflected: its other spellings are among its forms.
 
 
-@lru_cache(maxsize=16)
-def _other_spellings(path, stamp):
-    """{spelling: [entry ids]}: the second spellings of Lexin entries that the database does not list. Lexin
-    has "heime / hjemme" as one entry, saved with the headword "heime"; a word that is not inflected has no
-    forms either, so "hjemme" is written only inside the entry. Read once (about a second), and again when
-    the file has changed (stamp)."""
-    found = {}
-    with read_only(path) as db:
-        forms = {}
-        for ident, form in db.execute('SELECT entry_id, form FROM entry_forms WHERE entry_id IN (SELECT entry_id '
-                                      'FROM entry_forms GROUP BY entry_id HAVING COUNT(*) <= ?)', (SPELLING_FORMS,)):
-            forms.setdefault(ident, set()).add(form)
-        idents = list(forms)
-        for start in range(0, len(idents), 500):
-            chunk = idents[start:start + 500]
-            for ident, key, blob in db.execute(
-                    f'SELECT id, headword_key, html FROM entries WHERE id IN ({",".join("?" * len(chunk))})', chunk).fetchall():
-                for spelling in {normalize_headword(s) for s in lexin.spellings(lexin.unpack(blob))} - forms[ident] - {key, ''}:
-                    found.setdefault(spelling, []).append(ident)
-    return found
+class Spellings:
+    """The second spellings of Lexin entries that a database does not list. Lexin has "heime / hjemme" as one
+    entry, saved with the headword "heime"; a word that is not inflected has no forms either, so "hjemme" is
+    written only inside the entry. Finding them means reading every entry (many seconds for a full Lexin), so
+    they are kept in memory and, after keep_in(), in a file for the next start. When a database has changed,
+    the known ones answer at once while its new entries are read in the background."""
+
+    def __init__(self):
+        self.file = None
+        self._known = {}  # Database path -> {'stamp': [mtime, size], 'last': rowid read to, 'words': {spelling: [entry ids]}}
+        self._reading = {}  # Database path -> a lock: one reader each.
+        self._lock = threading.Lock()
+
+    def keep_in(self, file):
+        self.file = Path(file)
+        try:
+            data = json.loads(self.file.read_text(encoding='utf-8'))
+            for path, known in data['databases'].items():
+                if isinstance(known['words'], dict) and isinstance(known['last'], int):
+                    self._known.setdefault(path, known)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass  # None yet, or damaged: read again.
+
+    def find(self, path, word, wait=True):
+        """Ids of the entries that give word as another spelling; None when not read yet (wait=False)."""
+        path = str(path)
+        try:
+            stat = Path(path).stat()
+            stamp = [stat.st_mtime_ns, stat.st_size]
+            known = self._known.get(path)
+            if known is None:
+                if not wait:
+                    threading.Thread(target=self._read, args=(path, stamp), daemon=True).start()
+                    return None
+                known = self._read(path, stamp)
+            elif known['stamp'] != stamp:
+                threading.Thread(target=self._read, args=(path, stamp), daemon=True).start()
+            return known['words'].get(normalize_headword(word), [])
+        except (OSError, sqlite3.Error):
+            return []
+
+    def _read(self, path, stamp):
+        with self._lock:
+            reading = self._reading.setdefault(path, threading.Lock())
+        with reading:
+            known = self._known.get(path)
+            if known and known['stamp'] == stamp:  # Read by another request meanwhile.
+                return known
+            try:
+                known = self._read_entries(path, stamp, known)
+            except sqlite3.Error:  # Busy, or no Lexin tables: tried again at the next look-up.
+                return known or {'words': {}}
+            self._known[path] = known
+            self._save()
+            return known
+
+    def _read_entries(self, path, stamp, known):
+        with read_only(path) as db:
+            newest = db.execute('SELECT MAX(rowid) FROM entries').fetchone()[0] or 0
+            if not known or newest < known['last']:  # A rebuilt file: from the start.
+                known = {'last': 0, 'words': {}}
+            found = {spelling: list(ids) for spelling, ids in known['words'].items()}
+            last = known['last']
+            while True:
+                rows = db.execute('SELECT rowid, id, headword_key, html FROM entries WHERE rowid > ? ORDER BY rowid LIMIT 500',
+                                  (last,)).fetchall()
+                if not rows:
+                    break
+                forms = {}
+                for ident, form in db.execute(f'SELECT entry_id, form FROM entry_forms WHERE entry_id IN '
+                                              f'({",".join("?" * len(rows))})', [r[1] for r in rows]):
+                    forms.setdefault(ident, set()).add(form)
+                for last, ident, key, blob in rows:
+                    if not 0 < len(forms.get(ident, ())) <= SPELLING_FORMS:
+                        continue
+                    for spelling in {normalize_headword(s) for s in lexin.spellings(lexin.unpack(blob))} - forms[ident] - {key, ''}:
+                        if ident not in found.setdefault(spelling, []):
+                            found[spelling].append(ident)
+        return {'stamp': stamp, 'last': last, 'words': found}
+
+    def _save(self):
+        if not self.file:
+            return
+        with self._lock:
+            partial = self.file.with_name(self.file.name + '.saving')
+            try:
+                kept = {path: known for path, known in self._known.items() if Path(path).is_file()}
+                partial.write_text(json.dumps({'version': 1, 'databases': kept}, ensure_ascii=False), encoding='utf-8')
+                os.replace(partial, self.file)
+            except OSError:
+                pass  # Not kept: read again at the next start.
 
 
-def other_spellings(path, word):
-    """Ids of the Lexin entries that give the word as another spelling of their headword."""
-    try:
-        stat = Path(path).stat()
-        return _other_spellings(str(path), (stat.st_mtime_ns, stat.st_size)).get(normalize_headword(word), [])
-    except (OSError, sqlite3.Error):
-        return []
+SPELLINGS = Spellings()
 
 
 def lexin_entries(db, word, indexed, spelled=()):
     """(own, bases): the Lexin entries [(id, variant, headword, html, saved_at)] whose headword is the word,
     and those of the words it is a form of. entries has no index on headword_key (and this app never makes
     one), so with a search index the word's entries are found through it (milliseconds, not a scan of the
-    whole table), plus any entries still waiting to be indexed. spelled: ids from other_spellings, shown as
+    whole table), plus any entries still waiting to be indexed. spelled: ids from SPELLINGS, shown as
     the word's own."""
     key = normalize_headword(word)
     if indexed:
@@ -709,7 +793,8 @@ def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
     if not tokens or not path.is_file():
         return []
     found = []
-    spelled = other_spellings(path, word) if wanted is None or any(source == 'lexin' for source, _ in wanted) else []
+    lexin_wanted = wanted is None or any(source == 'lexin' for source, _ in wanted)
+    spelled = SPELLINGS.find(path, word, wait=False) if lexin_wanted else []
     with read_only(path) as db:
         keys = {}
         indexed = has_index(db)
@@ -738,7 +823,10 @@ def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
                 f"({','.join('?' * len(refs))}) AND content != '' ORDER BY saved_at DESC", refs).fetchall()
         lexin_cards = []
         try:
-            entries = lexin_entries(db, word, indexed, spelled)
+            entries = lexin_entries(db, word, indexed, spelled or ())
+            if spelled is None and not any(entries):  # Still being read, and this word may need it: waited for.
+                spelled = SPELLINGS.find(path, word)
+                entries = lexin_entries(db, word, indexed, spelled) if spelled else entries
             variants = {r[1] for rows in entries for r in rows}
             own_ids = [r[0] for r in entries[0]][:200]
             sound = db.execute(

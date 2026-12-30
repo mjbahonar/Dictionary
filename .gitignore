@@ -25,3 +25,5 @@ wordlist.json
 fonts/IRDastNevis.ttf
 # The shortcut "Add to Start menu.bat" makes: it holds the folders of this computer.
 Dictionary.lnk
+# Lexin's second spellings, read from the databases (kept so that the next start is quick).
+spellings.json

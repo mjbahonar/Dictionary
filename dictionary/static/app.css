@@ -99,7 +99,7 @@ code { font-family: "Vazirmatn Fa", "Cascadia Code", Consolas, ui-monospace, mon
   border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: 560; }
 .lang-current:hover, .lang-current[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .lang-current .lang-name { flex: 1; text-align: start; }
-.lang-caret { color: var(--muted); font-size: 11px; }
+.lang-caret { color: var(--muted); font-size: 12px; }
 .lang-menu { position: absolute; inset-inline: 0; bottom: calc(100% + 6px); margin: 0; padding: 5px; list-style: none;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 12, 25, .18); z-index: 20; }
 .lang-menu li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
@@ -176,7 +176,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 .dict-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 :root[dir="rtl"] .dict-search { padding: 8px 18px 8px 8px; }
 :root[dir="rtl"] .dict-search input::placeholder { direction: rtl; }
-.dict-search .dict-picker { flex: 0 1 auto; width: auto; max-width: 38%; border-radius: 999px; padding: 8px 12px;
+.dict-search .dict-picker { flex: 0 1 auto; width: auto; max-width: 38%; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px;
   background: var(--panel-2); font-size: 13.5px; color: var(--text); cursor: pointer; text-overflow: ellipsis; }
 @media (max-width: 560px) { .dict-search { flex-wrap: wrap; border-radius: 22px; } .dict-search input { flex-basis: 60%; }
   .dict-search .dict-picker { order: 5; max-width: none; flex: 1 1 100%; } }
@@ -250,7 +250,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 [dir="rtl"] .dict-hit-section[open] > summary::before { transform: rotate(-90deg); }
 .dict-hit-title { font-size: 13.5px; font-weight: 700; color: var(--muted); }
 .dict-hit-count { margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2);
-  border: 1px solid var(--line); font-size: 11.5px; letter-spacing: 0; }
+  border: 1px solid var(--line); font-size: 12px; letter-spacing: 0; }
 .dict-hit-rows { display: flex; flex-direction: column; }
 .dict-hit-row { display: flex; align-items: baseline; gap: 10px; width: 100%; min-width: 0; text-align: start; border: 0;
   background: none; color: var(--text); padding: 8px 10px; border-radius: 10px; cursor: pointer; font: inherit; }
@@ -260,7 +260,7 @@ h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; font-weight: 680; }
 :root[dir="rtl"] .dict-hit-row.last { box-shadow: inset -3px 0 0 var(--accent); }
 .dict-hit-row.last .dict-hit-head { color: var(--accent); }
 .dict-hit-head { flex: 0 0 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.dict-hit-source { flex: 0 0 auto; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2);
+.dict-hit-source { flex: 0 0 auto; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2);
   border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .dict-hit-snippet { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .dict-hit-sep { color: var(--muted); }
@@ -272,6 +272,9 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .dict-more-note { padding: 4px 10px 0; }
 .dict-also { border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); padding: 4px 8px; }
 .dict-also > summary { cursor: pointer; padding: 8px 8px; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.dict-also[hidden], .dict-toc-link[hidden] { display: none; }
+.dict-also.wait > summary { list-style: none; cursor: progress; animation: dict-wait 1.2s ease-in-out infinite alternate; }
+@keyframes dict-wait { to { opacity: .55; } }
 .dict-also[open] > summary { margin-bottom: 6px; }
 .dict-also .dict-hit-section { background: var(--panel); }
 .dict-empty.small { padding: 18px 20px; }
@@ -318,7 +321,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
     max-height: calc(100vh - 110px); overflow-y: auto; padding: 12px 8px; border: 1px solid var(--line);
     border-radius: 16px; background: var(--panel); }
 }
-.dict-toc-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 2px 10px 8px; }
+.dict-toc-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 2px 10px 8px; }
 .dict-toc-link { display: block; width: 100%; text-align: start; border: 0; background: none; font: inherit; cursor: pointer;
   color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 13px; line-height: 1.3;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-inline-start: 2px solid transparent; }
@@ -331,7 +334,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .dict-toc-link { display: flex; align-items: center; gap: 6px; }
 .dict-toc-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Part of speech beside a word: a small pill in the colours of the cards (noun green, verb blue ...). */
-.dict-toc-pos { flex: none; font-size: 10.5px; font-weight: 700; font-style: italic; line-height: 1; padding: 3px 6px;
+.dict-toc-pos { flex: none; font-size: 11.5px; font-weight: 700; font-style: italic; line-height: 1; padding: 3px 6px;
   border-radius: 999px; border: 1px solid; letter-spacing: .02em; }
 .dict-toc-pos.pos-noun { color: #1e7b45; background: #e3f5ea; border-color: #9fd6b4; }
 .dict-toc-pos.pos-verb { color: #1a5fb4; background: #e3eefc; border-color: #9cc0ef; }
@@ -362,7 +365,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 [dir="rtl"] input[type="search"], [dir="rtl"] .folder code { direction: ltr; unicode-bidi: isolate; }
 .folder { display: grid; gap: 2px; }
 .folder code { overflow-wrap: anywhere; color: var(--text); opacity: .75; }
-.badge { font-size: 11.5px; font-weight: 650; color: var(--accent); padding: 2px 9px; border-radius: 99px;
+.badge { font-size: 12px; font-weight: 650; color: var(--accent); padding: 2px 9px; border-radius: 99px;
   background: color-mix(in srgb, var(--accent) 14%, transparent); margin-inline-end: 4px; }
 .page > * { min-width: 0; }
 
@@ -384,6 +387,12 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .settings-found { margin-top: -6px; }
 .dict-welcome { overflow-wrap: anywhere; }
 .settings-card, .settings-field { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+/* The word list, the history and the settings are pages of their own: the search is one press away on the bar. */
+.content:has(> :is(#settings, #history, #wordlist):not([hidden])) > :is(#page, .page-head) { display: none !important; }
+/* Save stays in reach while the settings scroll. */
+.settings-card:not(.history-card) > .settings-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -22px -20px; padding: 12px 22px;
+  border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; background: color-mix(in srgb, var(--panel) 80%, var(--bg)); backdrop-filter: blur(12px); }
+@media (max-width: 860px) { .settings-card:not(.history-card) > .settings-actions { bottom: calc(61px + env(safe-area-inset-bottom)); } }
 .settings-part { margin: 10px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14.5px; }
 .settings-welcome { padding: 11px 14px; border-radius: 10px; background: var(--accent-soft); }
 .settings-row .settings-port { flex: 0 0 110px; }
@@ -399,7 +408,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .settings-job .bad { font-weight: 650; }
 @media (max-width: 600px) { .settings-row { flex-wrap: wrap; } .settings-row input[type="text"] { flex: 1 1 100%; } }
 .settings-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.hint { color: var(--muted); font-size: 12.5px; }
+.hint { color: var(--muted); font-size: 13px; }
 
 /* Theme picker (sidebar) */
 .theme-picker { display: grid; gap: 4px; }
@@ -580,7 +589,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 :root[data-theme="forest"] .dict-hit-row { border-radius: 14px; }
 :root[data-theme="forest"] .dict-hit-row:hover { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 :root[data-theme="forest"][dir="rtl"] .dict-hit-row:hover { box-shadow: inset -3px 0 0 var(--accent); }
-:root[data-theme="forest"] .dict-hit-source, :root[data-theme="forest"] .badge { font-family: var(--font-mono); font-size: 11px; }
+:root[data-theme="forest"] .dict-hit-source, :root[data-theme="forest"] .badge { font-family: var(--font-mono); font-size: 12px; }
 :root[data-theme="forest"] mark.dict-hit-mark { background: rgba(74, 222, 128, .16); color: #86efac; }
 :root[data-theme="forest"] .dict-empty-icon { background: radial-gradient(circle, rgba(74, 222, 128, .25), transparent 70%); }
 :root[data-theme="forest"] .settings-card { background: rgba(15, 36, 27, .85); backdrop-filter: blur(10px); }
@@ -1607,7 +1616,7 @@ mark.dict-hit-mark { background: var(--accent-soft); color: var(--accent); font-
 .history-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .history-row .dict-copy { width: 32px; height: 32px; }
 .history-row .dict-copy svg { width: 16px; height: 16px; }
-.history-row:not(:hover) .dict-copy:not(:focus-visible):not(.copied) { opacity: .45; }
+.history-row:not(:hover) .dict-copy:not(:focus-visible):not(.copied) { opacity: .8; }
 .history-remove:hover { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
 .history-empty { padding: 18px 4px; }
 .word-menu { position: fixed; z-index: 1000; min-width: 220px; max-width: 360px; padding: 6px; display: grid; gap: 2px;
@@ -2456,3 +2465,16 @@ html:root[data-theme] { background-attachment: fixed; }
   :root[data-theme] body:has(.dict-toc) .toc-button { bottom: calc(130px + env(safe-area-inset-bottom)); }
   :root[data-theme] body:not(:has(#to-top:not([hidden]))) .toc-button { bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
+
+/* A phone: the dictionary picker and "Look up" share a row, and the databases and the recent words are a row
+   each that slides sideways, so the answer starts higher. */
+@media (max-width: 560px) {
+  :root[data-theme] .dict-search .dict-picker { order: 5; flex: 1 1 45%; min-width: 0; max-width: none; }
+  :root[data-theme] .dict-search .dict-go { order: 6; flex: 0 0 auto; }
+  .dict-recent, .dict-dbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 2px; }
+  .dict-recent > *, .dict-dbs > * { flex: none; }
+}
+/* The round buttons: no contents button beside an open panel, and "back to the top" above the Save row. */
+:root[data-theme] body:has(:is(#settings, #history, #wordlist):not([hidden])) .toc-button { display: none; }
+:root[data-theme] body:has(#settings:not([hidden])) #to-top { bottom: 84px; }
+@media (max-width: 860px) { :root[data-theme] body:has(#settings:not([hidden])) #to-top { bottom: calc(140px + env(safe-area-inset-bottom)); } }

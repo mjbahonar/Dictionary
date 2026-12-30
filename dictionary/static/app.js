@@ -49,7 +49,7 @@ const flagIcon = (code) => (FLAGS[code] ? `<svg class="flag" viewBox="0 0 30 20"
 // ---------------------------------------------------------------- helpers
 function t(key, vars = {}, fallback) {
   let text = state.strings[key] ?? fallback ?? key;
-  for (const [name, value] of Object.entries(vars)) text = text.replaceAll('{' + name + '}', value);
+  for (const [name, value] of Object.entries(vars)) text = text.replaceAll('{' + name + '}', () => value);  // A function: a "$" in a word stays as it is.
   return text;
 }
 const humanize = (key) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -78,7 +78,7 @@ async function api(method, url, body) {
     throw { status: 0, error: t('error.network') };
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw { status: response.status, error: data.error || response.statusText };
+  if (!response.ok) throw { status: response.status, error: response.status === 403 ? t('error.token', {}, data.error) : data.error || response.statusText };
   return data;
 }
 
@@ -348,7 +348,8 @@ function flash(kind, text) {
 // word is checked before it is added: one already there shows a tick, and is not added again.
 const listWords = { words: {}, file: '' };
 const listFile = () => String(state.info?.settings?.word_list || '').split(/[\\/]/).pop();
-const listRow = (word) => listWords.words[String(word || '').trim().toLowerCase()];
+const listKey = (word) => String(word || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const listRow = (word) => (Object.hasOwn(listWords.words, listKey(word)) ? listWords.words[listKey(word)] : 0);  // Its own: "constructor" is a word too.
 async function refreshList() {
   try {
     listWords.words = state.info?.settings?.word_list ? (await api('GET', '/api/list/words')).words || {} : {};
@@ -381,7 +382,7 @@ async function addToList(word, button) {
   try {
     const r = await api('POST', '/api/list/add', { word });
     flash(r.added ? 'ok' : 'info', t(r.added ? 'list.added' : 'list.already', { word, file: r.file, row: r.row || '?' }));
-    if (r.row) listWords.words[word.toLowerCase()] = r.row;
+    if (r.row) listWords.words[listKey(word)] = r.row;
   } catch (e) {
     flash('error', e.error);
   } finally {
@@ -433,6 +434,7 @@ function renderHistory(data) {
     return day.toLocaleDateString(state.lang === 'fa' ? 'fa-IR' : undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   };
   const time = (stamp) => new Date(stamp).toLocaleTimeString(state.lang === 'fa' ? 'fa-IR' : undefined, { hour: '2-digit', minute: '2-digit' });
+  let most = 400;  // Rows drawn; the button under them shows more.
   const draw = () => {
     const wanted = filter.value.trim().toLowerCase();
     const shown = wanted ? words.filter((w) => w.word.toLowerCase().includes(wanted)) : words;
@@ -443,7 +445,7 @@ function renderHistory(data) {
     }
     const nodes = [];
     let last = '';
-    for (const item of shown.slice(0, 400)) {
+    for (const item of shown.slice(0, most)) {
       const day = dayName(item.last);
       if (day !== last) { nodes.push(el('div', { class: 'history-day', text: day })); last = day; }
       nodes.push(el('div', { class: 'history-row' },
@@ -456,6 +458,8 @@ function renderHistory(data) {
             try { words = (await api('POST', '/api/history/remove', { word: item.word })).words; draw(); } catch (e) { banner('error', e.error); }
           } })));
     }
+    if (shown.length > most) nodes.push(el('button', { class: 'dict-more', type: 'button', text: t('dict.show_more', { count: shown.length - most }),
+      onclick: () => { most += 400; draw(); } }));
     list.replaceChildren(...nodes);
   };
   filter.addEventListener('input', draw);
@@ -650,8 +654,8 @@ const PAPER_CSS = `:host { display: block; }
   @keyframes dict-flash { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #888) 55%, transparent); } }
   img { max-width: 100%; height: auto; }
   .lexin-content { font-size: 15px; line-height: 1.55; }
-  .lexin-content dt { color: var(--muted) !important; font-size: 11.5px !important; letter-spacing: .02em; }
-  .lexin-content dt span + span { text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+  .lexin-content dt { color: var(--muted) !important; font-size: 12.5px !important; letter-spacing: .02em; }
+  .lexin-content dt span + span { text-transform: uppercase; font-size: 12px; letter-spacing: .03em; }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) { color: var(--muted); }
   .lexin-content dd[lang]:not([lang="nb"]):not([lang="nn"]) b { color: var(--text); font-size: 1.08em; }
   .lexin-content dd[lang="fa"] { font-family: "Vazirmatn", "Vazirmatn Fa", sans-serif; font-size: 1.05em; text-align: start; }
@@ -813,12 +817,16 @@ const PAPER_CSS = `:host { display: block; }
   .lexin-content tr > :last-child { border-inline-end: 0 !important; }
   .lexin-content tbody tr:last-child > *, .lexin-content table > tr:last-child > * { border-bottom: 0 !important; }
   .lexin-content th { background: color-mix(in srgb, var(--accent) 7%, var(--panel)) !important; color: var(--muted);
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
   .lexin-content td { background: var(--panel); font-weight: 600; color: var(--text); }
   .lexin-content td > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .lexin-content td em { font-weight: 400; color: var(--muted); }
   .lexin-content td.dict-current { background: var(--accent-soft); color: var(--accent); }
   .lexin-content td.dict-current em { color: inherit; }
+  /* The smallest labels of the cards were 9.8-11px. */
+  .dict-phon b, .dict-num, .dict-tag { font-size: max(12px, .75em); }
+  .dict-form-label, .dict-chips-label { font-size: max(12px, .72em); }
+  .dict-pos-en, .dict-extra-title span { font-size: max(12px, .82em); }
   .lexin-form-play { width: 28px !important; min-height: 28px !important; height: 28px; margin: 0 !important; font-size: 11px !important;
     border-color: var(--line) !important; color: var(--muted) !important; background: var(--panel) !important; flex: none; }
   .lexin-form-play:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft) !important; }
@@ -908,7 +916,7 @@ const PAPER_CSS = `:host { display: block; }
   .dictionary-ordbank:not(:fullscreen):not(.dict-expanded) .dict-table-close { display: none; }
   @media (max-width: 600px) {
     .gt-container { padding: 14px 12px !important; }
-    .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 11px; }
+    .lexin-content dt span + span { text-transform: none; letter-spacing: 0; font-size: 12px; }
     .lexin-content table { min-width: 340px; font-size: 13px !important; }
     .lexin-content th, .lexin-content td { padding: 6px 8px !important; }
   }`;
@@ -1267,7 +1275,7 @@ function withToc(top, sections, { word, strip = null, names = [] }) {
     return a;
   };
   const items = [link(word, top[top.length - 1], 'word')];
-  if (strip) items.push(link(t('dict.toc_elsewhere'), strip, 'aside'));
+  if (strip) { items.push(link(t('dict.toc_elsewhere'), strip, 'aside')); strip.link = items[1]; strip.link.hidden = strip.hidden; }
   sections.forEach((section, i) => {
     items.push(link(names[i] || '', section, 'source'));
     for (const [text, node, pos] of cardParts(section)) items.push(link(text, node, 'part', pos));
@@ -1277,7 +1285,7 @@ function withToc(top, sections, { word, strip = null, names = [] }) {
   nav.querySelector('.dict-toc-top span').textContent = t('dict.toc_top');
   const watch = new IntersectionObserver(() => {  // The last part whose top has passed the upper third.
     let current = links[0];
-    for (const pair of links) if (pair[1].getBoundingClientRect().top < window.innerHeight / 3) current = pair;
+    for (const pair of links) if (!pair[1].hidden && pair[1].getBoundingClientRect().top < window.innerHeight / 3) current = pair;
     links.forEach(([a]) => a.classList.toggle('on', a === current[0]));
   }, { threshold: [0, 1], rootMargin: '0px 0px -60% 0px' });
   setTimeout(() => links.forEach(([, target]) => watch.observe(target)), 0);
@@ -1380,18 +1388,19 @@ function renderDictionary() {
   // from: looked up from the page (right-click): a Back button returns to the word on show, where it was
   // scrolled to. back: that Back button itself.
   const search = async (word, keepCompound = false, { from = false, back = null } = {}) => {
-    if (!keepCompound) dict.compound = null;
     const q = (word ?? input.value).trim();
     if (!q) return;
+    const same = q === dict.q;  // Again, e.g. in another dictionary: the way back stays, and it is not counted twice.
+    if (!keepCompound && !same) dict.compound = null;
     if (from && dict.q && dict.q.toLowerCase() !== q.toLowerCase()) dict.trail.push({ word: dict.q, scroll: window.scrollY, compound: dict.compound });
-    else if (!from && !back && !keepCompound) dict.trail = [];
+    else if (!from && !back && !keepCompound && !same) dict.trail = [];
     const request = dict.request = (dict.request || 0) + 1;
     input.value = q;
     clear.hidden = false;
     dict.q = q;
     dict.loading = true;
     rememberSearch(q);
-    api('POST', '/api/history/add', { word: q }).catch(() => {});  // Kept by the server (history.json).
+    if (!same && !back) api('POST', '/api/history/add', { word: q }).catch(() => {});  // Kept by the server (history.json).
     drawRecent();
     dict.card = null;
     dict.hits = null;
@@ -1399,29 +1408,32 @@ function renderDictionary() {
     out.replaceChildren(el('div', { class: 'dict-skeleton' }, el('div', { class: 'sk sk-title' }), el('div', { class: 'sk sk-line' }),
       el('div', { class: 'sk sk-block' }), el('div', { class: 'hint', text: t(meaningsOnly ? 'dict.searching_meanings' : 'dict.searching', { word: q }) })));
     dict.saved = null;
-    const hits = api('GET', '/api/search?q=' + encodeURIComponent(q) + hitFilter()).catch(() => null);
+    dict.result = null;
+    dict.fillHits = null;
+    // The words inside the entries take longer than the cards: the cards are shown first, and these added.
+    const hits = api('GET', '/api/search?q=' + encodeURIComponent(q) + hitFilter()).catch(() => null).then((found) => {
+      if (request !== dict.request) return;
+      dict.hits = found;
+      dict.loading = false;
+      if (dict.fillHits) dict.fillHits();
+    });
     try {
       if (meaningsOnly) {
-        const found = await hits;
+        await hits;
         if (request !== dict.request) return;
-        dict.result = null;
-        dict.hits = found;
         show(null);
         return;
       }
       const result = await api('POST', '/api/dictionary', { word: q, dictionary: dict.source, databases: chosenDatabases() });
-      const found = await hits;
+      if (!result.sources.some((s) => s.status === 'ok')) await hits;  // No card: the hits are the answer.
       if (request !== dict.request) return;  // Another search began.
       dict.result = result;
-      dict.hits = found;
       show(dict.result);
       if (back) setTimeout(() => window.scrollTo(0, back.scroll), 0);
     } catch (e) {
       if (request !== dict.request) return;
       out.replaceChildren(el('div', { class: 'dict-empty' }, el('div', { class: 'dict-empty-icon', html: SEARCH_ICON }),
         el('p', { text: e.error })));
-    } finally {
-      if (request === dict.request) dict.loading = false;
     }
   };
 
@@ -1510,7 +1522,6 @@ function renderDictionary() {
       return;
     }
     const looked = new Set([result.word, result.lookup].filter(Boolean).map((w) => w.toLowerCase()));
-    const elsewhere = hitList(dict.hits, { skipHead: looked });
     const bases = baseWords(result);
     const play = result.audio ? el('button', { class: 'dict-play', title: t('dict.play'), 'aria-label': t('dict.play'), html: SPEAKER,
       onclick: (e) => playSound(mediaUrl(result.audio, result.audio_db), e.currentTarget) }) : null;
@@ -1521,19 +1532,33 @@ function renderDictionary() {
       bases.length ? el('div', { class: 'dict-bases' }, el('span', { class: 'dict-bases-label', text: t('dict.also_form') }),
         bases.map((b) => el('button', { class: 'dict-chip accent', dir: 'auto', text: b, title: t('dict.look_up', { word: b }), onclick: () => search(b) }))) : null,
       el('div', { class: 'dict-pills' },
-        found.map((s) => el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(s.name, s.translation) }), ' · ' + t('dict.saved')))));
-    const strip = elsewhere ? el('details', { class: 'dict-also' },
-      el('summary', {}, el('span', { text: t('dict.also_in', { count: elsewhere.count }) })), elsewhere) : null;
+        found.map((s) => el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(s.name, s.translation) })))));
+    const strip = el('details', { class: 'dict-also' });
+    const indexNote = el('div', { hidden: true });
+    dict.fillHits = () => {
+      const elsewhere = hitList(dict.hits, { skipHead: looked });
+      strip.classList.remove('wait');
+      strip.hidden = !elsewhere;
+      if (strip.link) strip.link.hidden = strip.hidden;
+      if (elsewhere) strip.replaceChildren(el('summary', {}, el('span', { text: t('dict.also_in', { count: elsewhere.count }) })), elsewhere);
+      const note = indexState(dict.hits, result);
+      indexNote.hidden = !note;
+      if (note) indexNote.replaceChildren(note);
+    };
+    if (dict.loading) {
+      strip.classList.add('wait');
+      strip.append(el('summary', {}, el('span', { text: t('dict.also_searching') })));
+    } else dict.fillHits();
     const sections = found.map((s) => el('section', { class: 'dict-source' },
       el('div', { class: 'dict-source-head' }, el('span', { class: 'dict-dot' }), el('h3', { text: dictSourceName(s.name, s.translation) }),
-        el('span', { class: 'badge', text: s.db })),
+        s.db.toLowerCase() === dictSourceName(s.name, '').toLowerCase() ? null : el('span', { class: 'badge', text: s.db })),
       resultSheet(s.html, result.css, s.rtl, result.lookup || result.word, s.db)));
     // The pills under the word jump to their dictionary.
     head.querySelectorAll('.dict-pill.ok').forEach((pill, i) => {
       pill.classList.add('jump');
       pill.addEventListener('click', () => sections[i].scrollIntoView({ block: 'start' }));
     });
-    out.replaceChildren(withToc([backTrail(), compoundTrail(result), head, indexState(dict.hits, dict.result), strip].filter(Boolean), sections, {
+    out.replaceChildren(withToc([backTrail(), compoundTrail(result), head, indexNote, strip].filter(Boolean), sections, {
       word: result.word, strip, names: found.map((s) => dictSourceName(s.name, s.translation)) }));
   };
 
@@ -1569,8 +1594,7 @@ function renderDictionary() {
         el('div', { class: 'dict-word-row' }, el('h2', { class: 'dict-word', dir: 'auto', text: card.word }), play,
           addButton(card.word),
           el('button', { class: 'dict-chip accent', text: t('dict.look_up', { word: card.word }), dir: 'auto', onclick: () => search(card.word) })),
-        el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source, card.translation) }),
-          ' · ' + t('dict.saved')), el('span', { class: 'dict-pill', text: t('dict.from_database', { name: card.db }) })));
+        el('div', { class: 'dict-pills' }, el('span', { class: 'dict-pill ok' }, el('b', { text: dictSourceName(card.source, card.translation) })), el('span', { class: 'dict-pill', text: t('dict.from_database', { name: card.db }) })));
     out.replaceChildren(withToc([back, cardHead], [el('section', { class: 'dict-source' }, sheet)],
       { word: card.word, names: [dictSourceName(card.source, card.translation)] }));
     const line = card.row ? findHitLine(sheet.shadowRoot, card.row) : null;
@@ -1671,7 +1695,7 @@ function renderDictionary() {
   const clear = el('button', { class: 'dict-clear', type: 'button', title: t('dict.clear'), 'aria-label': t('dict.clear'),
     html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => {
       dict.request = (dict.request || 0) + 1;
-      Object.assign(dict, { q: '', result: null, hits: null, card: null, saved: null, loading: false });
+      Object.assign(dict, { q: '', result: null, hits: null, card: null, saved: null, loading: false, fillHits: null });
       input.value = '';
       clear.hidden = true;
       out.replaceChildren(welcome());
@@ -1691,12 +1715,13 @@ function renderDictionary() {
   clear.hidden = !input.value;
   input.addEventListener('input', () => { clear.hidden = !input.value; });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') search();
+    if (e.key === 'Enter' && !e.isComposing) search();
     if (e.key === 'Escape') clear.click();
   });
   button.addEventListener('click', () => search());
   drawRecent();
-  if (dict.result || dict.hits || dict.card) show(dict.result);
+  if (dict.loading && dict.q) search(dict.q, true);  // Drawn again (another language) while a search was running.
+  else if (dict.result || dict.hits || dict.card) show(dict.result);
   else out.replaceChildren(welcome());
   setTimeout(() => input.focus({ preventScroll: true }), 0);  // Settings may be open above it.
   return el('div', { class: 'dict' },
@@ -1941,7 +1966,8 @@ function renderWordList(data) {
       table = await api('POST', '/api/list/change', { words, values });
       if (!quiet) flash('ok', t('wl.saved', { count: words.length }));
       refreshList();
-      draw();
+      // Not while the next box is being typed in: drawing the rows again would take it away.
+      if (body.contains(document.activeElement) && document.activeElement.matches('.wl-edit')) drawCount(); else draw();
     } catch (e) { banner('error', e.error); }
   }
   async function download(format) {
@@ -1988,7 +2014,7 @@ function renderWordList(data) {
     ['anki', t('wl.col_anki')], ['looked', t('wl.col_looked')], ['note', t('wl.col_note')], ['deleted', t('wl.col_status')]];
   head.append(el('th', { class: 'wl-pick' }, all), ...columns.map(([name, label]) => el('th', { class: 'wl-' + name },
     el('button', { type: 'button', class: 'wl-sort', 'data-col': name, text: label, onclick: () => {
-      sortUp = sortBy === name ? !sortUp : !['row', 'added'].includes(name); sortBy = name; draw();  // Newest first.
+      sortUp = sortBy === name ? !sortUp : !['row', 'added'].includes(name); sortBy = name; lastPicked = null; draw();  // Newest first.
     } }))));
   all.addEventListener('change', () => {
     for (const r of shown()) { if (all.checked) picked.add(key(r.word)); else picked.delete(key(r.word)); }
@@ -2005,10 +2031,13 @@ function renderWordList(data) {
     draw();
   }
 
+  function drawCount() {
+    count.textContent = t('wl.count', { count: table.rows.filter((r) => !r.deleted).length, anki: table.rows.filter((r) => r.anki && !r.deleted).length });
+  }
+  let most = 500;  // Rows drawn; the button under them shows more.
   function draw() {
     const rows = shown();
-    const inList = table.rows.filter((r) => !r.deleted).length;
-    count.textContent = t('wl.count', { count: inList, anki: table.rows.filter((r) => r.anki && !r.deleted).length });
+    drawCount();
     for (const b of head.querySelectorAll('.wl-sort')) b.dataset.sort = b.dataset.col === sortBy ? (sortUp ? 'up' : 'down') : '';
     all.checked = rows.length > 0 && rows.every((r) => picked.has(key(r.word)));
     all.indeterminate = !all.checked && rows.some((r) => picked.has(key(r.word)));
@@ -2017,7 +2046,7 @@ function renderWordList(data) {
       drawBulk();
       return;
     }
-    body.replaceChildren(...rows.slice(0, 3000).map((r, i) => {
+    body.replaceChildren(...rows.slice(0, most).map((r, i) => {
       const box = el('input', { type: 'checkbox', 'aria-label': r.word });
       box.checked = picked.has(key(r.word));
       box.addEventListener('click', (e) => pick(rows, i, box.checked, e.shiftKey));
@@ -2045,6 +2074,8 @@ function renderWordList(data) {
             onclick: () => send([r.word], { deleted: false }) })
           : el('span', { class: 'wl-state', text: t('wl.in_file') })));
     }));
+    if (rows.length > most) body.append(el('tr', {}, el('td', { colspan: 9 }, el('button', { class: 'dict-more', type: 'button',
+      text: t('dict.show_more', { count: rows.length - most }), onclick: () => { most += 1000; draw(); } }))));
     drawBulk();
   }
   filter.addEventListener('input', () => { lastPicked = null; draw(); });

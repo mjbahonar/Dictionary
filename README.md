@@ -133,7 +133,7 @@ is played from the database itself. A database packed with its recordings (Anki 
 everything still plays.
 
 The only files the app writes are `settings.toml`, `history.json`, `wordlist.json`, `page.json` (theme and
-language), the word list file you choose, and what you download into your folders.
+language), `spellings.json` (second spellings found in Lexin, so that the next start is quick), the word list file you choose, and what you download into your folders.
 
 ## Themes
 

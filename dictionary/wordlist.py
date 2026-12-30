@@ -55,7 +55,7 @@ _words_cache = {}
 
 
 def list_words(path):
-    """{word in lower case: its row or line} of the words already in the list ({} for none or no file),
+    """{word in lower case, as the page writes it: its row or line} of the words already in the list ({} for none or no file),
     so the page can show them as added. Only read; kept in memory until the file changes."""
     if not path:
         return {}
@@ -76,7 +76,7 @@ def list_words(path):
             try:
                 for number, (value,) in enumerate(book.worksheets[0].iter_rows(min_col=1, max_col=1, values_only=True), 1):
                     if isinstance(value, str) and value.strip():
-                        words.setdefault(value.strip().casefold(), number)
+                        words.setdefault(' '.join(value.lower().split()), number)
             finally:
                 book.close()
         except Exception:
@@ -93,7 +93,7 @@ def list_words(path):
             number += 1
             cell = next(csv.reader([line]), [''])[0] if kind == '.csv' else line
             if cell.strip():
-                words.setdefault(cell.strip().casefold(), number)
+                words.setdefault(' '.join(cell.lower().split()), number)
     _words_cache.update(stamp=stamp, words=words)
     return words
 

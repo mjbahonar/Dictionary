@@ -1,9 +1,10 @@
 """The Dictionary page: a small HTTP server on 127.0.0.1 and a browser page.
 
 Only reads the databases (see store), the recordings in the audio folders and the files of this app.
-Nothing is looked up online; only Settings > Download goes online, when pressed (see downloads). The only files written are the settings file, the search history and the page's
-theme and language next to it, and the word list chosen in Settings (see wordlist). The page talks to the server with a random
-per-session token, and requests from other hosts or origins are refused.
+Nothing is looked up online; only Settings > Download goes online, when pressed (see downloads). The only
+files written are the settings file; the search history, the word list's notes, the page's theme and language
+and Lexin's second spellings next to it; and the word list chosen in Settings (see wordlist). The page talks
+to the server with a random per-session token, and requests from other hosts or origins are refused.
 """
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +35,7 @@ FONT_FILES = ('Vazirmatn.ttf', 'Vazirmatn-Bold.ttf', 'Aniron.ttf', 'Aniron-Bold.
               'MonstersInc.ttf', 'IRDastNevis.ttf')
 CARD_CSS = ROOT / 'Styles' / 'cards.css'
 PAGE_NAME = re.compile(r'[a-z]{2,20}')  # A theme's or a language's name in page.json.
+MAX_BODY = 5_000_000  # Bytes of a request: a long word list is changed or exported in one.
 MEDIA_TYPES = {'.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
 
 
@@ -133,12 +135,9 @@ class DictionaryApp:
         chosen = self.chosen(names)
         best = {}  # One card per dictionary (each Lexin language apart): the newest saved in a chosen database.
         result['busy'] = []
-        for order, path in enumerate(chosen):
-            try:
-                cards = store.saved_cards(path, lookup, wanted, self.audio_dir(path), self.elsewhere(path))
-            except sqlite3.OperationalError as exc:  # Being written to: answered from the other databases.
-                if not store.is_busy(exc):
-                    raise
+        answers = store.each(lambda path: store.saved_cards(path, lookup, wanted, self.audio_dir(path), self.elsewhere(path)), chosen)
+        for order, (path, cards) in enumerate(zip(chosen, answers)):
+            if cards is None:  # Being written to: answered from the other databases.
                 result['busy'].append(path.stem)
                 continue
             for card in cards:
@@ -430,12 +429,12 @@ def make_handler(app, port_holder):
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 pass  # The page went on before the answer came (a new search, a reload): nothing to answer.
 
-        def _send(self, status, body, content_type='application/json', download=None):
+        def _send(self, status, body, content_type='application/json', download=None, keep=0):
             data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode('utf-8')
             self.send_response(status)
             self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith(('text/', 'application/json')) else ''))
             self.send_header('Content-Length', str(len(data)))
-            self.send_header('Cache-Control', 'max-age=86400' if content_type in ('font/ttf', 'audio/mpeg') else 'no-store')
+            self.send_header('Cache-Control', f'max-age={keep}' if keep else 'max-age=86400' if content_type in ('font/ttf', 'audio/mpeg') else 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             if download:
                 self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(download))
@@ -451,7 +450,7 @@ def make_handler(app, port_holder):
             return self.headers.get('Host', '') in hosts and (origin is None or origin in {'http://' + h for h in hosts})
 
         def _authorized(self):
-            return self._allowed_host() and secrets.compare_digest(self.headers.get('X-Token', ''), app.token)
+            return self._allowed_host() and secrets.compare_digest(self.headers.get('X-Token', '').encode(), app.token.encode())
 
         def do_GET(self):
             if not self._allowed_host():
@@ -482,7 +481,8 @@ def make_handler(app, port_holder):
                     page = app.page()  # The theme is in the page itself: it is drawn in it from the start.
                     data = data.replace(b'data-theme="modern"', (
                         f'data-theme="modern" data-kept-theme="{page["theme"]}" data-kept-lang="{page["lang"]}"').encode(), 1)
-                return self._send(HTTPStatus.OK, data, STATIC_FILES[name])
+                # A script or style asked for by its version never changes: kept by the browser.
+                return self._send(HTTPStatus.OK, data, STATIC_FILES[name], keep=31536000 if params.get('v') == static_version() else 0)
             if not self._authorized():
                 return self._send(HTTPStatus.FORBIDDEN, {'error': 'Missing or wrong session token'})
             try:
@@ -515,11 +515,11 @@ def make_handler(app, port_holder):
 
         def do_POST(self):
             length = int(self.headers.get('Content-Length') or 0)
-            raw = self.rfile.read(length) if 0 < length <= 100_000 else b''
+            raw = self.rfile.read(length) if 0 < length <= MAX_BODY else b''
             if not self._authorized():
                 return self._send(HTTPStatus.FORBIDDEN, {'error': 'Missing or wrong session token'})
             try:
-                if length > 100_000:
+                if length > MAX_BODY:
                     raise ValueError('Request too large')
                 body = json.loads(raw or b'{}')
                 if not isinstance(body, dict):
@@ -578,6 +578,10 @@ def create_server(settings, port=None, settings_path=None):
 
 def serve(settings, open_browser=None, settings_path=None):
     server, app = create_server(settings, settings_path=settings_path)
+    if settings_path:
+        store.SPELLINGS.keep_in(Path(settings_path).with_name('spellings.json'))
+    for path in app.databases():  # Read ahead, so that the first look-up does not wait.
+        store.SPELLINGS.find(path, '', wait=False)
     url = f'http://127.0.0.1:{server.server_address[1]}/#token={app.token}'
     print(f'Dictionary: {url}\nDatabases: {settings.databases}\nKeep this window open while you use the '
           'dictionary. Press Ctrl+C here to close it.', flush=True)
