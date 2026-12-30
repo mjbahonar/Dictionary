@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import tomllib
 
 DEFAULTS = {
@@ -44,9 +45,8 @@ def load(path):
     data = {}
     if path.is_file():
         try:
-            with path.open('rb') as stream:
-                data = tomllib.load(stream)
-        except (OSError, tomllib.TOMLDecodeError) as exc:  # Still starts; the page can save a good file.
+            data = tomllib.loads(path.read_text(encoding='utf-8-sig'))  # Notepad may put a BOM first.
+        except (OSError, ValueError) as exc:  # Still starts; the page can save a good file.
             print(f'Settings file not read ({exc}); using the defaults.', file=sys.stderr)
     values = {**DEFAULTS, **{k: v for k, v in data.items() if k in DEFAULTS}}
 
@@ -105,17 +105,35 @@ packages = {packages}
 """
 
 
+def put_in_place(partial, path):
+    """Give a file written whole its name. Windows refuses that while another request or program has the old one
+    open, most often for a few milliseconds: tried again for a second."""
+    for wait in (0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.3, None):
+        try:
+            return os.replace(partial, path)
+        except PermissionError:
+            if wait is None:
+                Path(partial).unlink(missing_ok=True)
+                raise
+            time.sleep(wait)
+
+
+def _toml(text):
+    """text as a TOML string. Letters as they are: JSON's escapes of an emoji are not allowed in TOML."""
+    return json.dumps(text, ensure_ascii=False).replace('\x7f', '\\u007f')
+
+
 def save(path, settings):
     """Write the settings file (only this file; nothing else is written)."""
-    text = TEMPLATE.format(databases=json.dumps(Path(settings.databases).as_posix()),
-                           audio=json.dumps(Path(settings.audio).as_posix()),
-                           english_accent=json.dumps(settings.english_accent), port=int(settings.port),
+    text = TEMPLATE.format(databases=_toml(Path(settings.databases).as_posix()),
+                           audio=_toml(Path(settings.audio).as_posix()),
+                           english_accent=_toml(settings.english_accent), port=int(settings.port),
                            open_browser='true' if settings.open_browser else 'false',
-                           word_list=json.dumps(Path(settings.word_list).as_posix() if settings.word_list else ''),
-                           **{key: json.dumps(Path(value).as_posix() if value else '')
+                           word_list=_toml(Path(settings.word_list).as_posix() if settings.word_list else ''),
+                           **{key: _toml(Path(value).as_posix() if value else '')
                               for key, value in (('fonts', settings.fonts), ('packages', settings.packages))},
-                           **{key: json.dumps(getattr(settings, key)) for key in ('databases_url', 'audio_url', 'fonts_url')})
+                           **{key: _toml(getattr(settings, key)) for key in ('databases_url', 'audio_url', 'fonts_url')})
     path = Path(path)
     partial = path.with_name(path.name + '.saving')  # Written whole, then put in place: never half a file.
     partial.write_text(text, encoding='utf-8', newline='\n')
-    os.replace(partial, path)
+    put_in_place(partial, path)

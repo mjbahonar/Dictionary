@@ -9,12 +9,13 @@ import shutil
 import sqlite3
 import threading
 from urllib.error import URLError
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 import zipfile
 from contextlib import closing
 
 from dictionary import packages
+from dictionary.store import database_uri
 
 CHUNK = 1 << 20
 SOUNDS = ('.mp3', '.ogg', '.wav', '.m4a')
@@ -33,6 +34,13 @@ def addresses(text):
         if parts.scheme not in ('http', 'https') or not parts.hostname:
             raise ValueError(f'Not an http(s) address: {address[:200]}')
     return found
+
+
+def plain_address(address):
+    """The address with only the letters a request may have: a Persian or Norwegian name in it is encoded."""
+    parts = urlsplit(address)
+    host = parts.netloc if parts.netloc.isascii() else parts.netloc.encode('idna').decode('ascii')
+    return urlunsplit((parts.scheme, host, quote(parts.path, safe="/%:@!$&'()*+,;=~"), quote(parts.query, safe="/%:@!$&'()*+,;=~?"), ''))
 
 
 def file_name(address, disposition=''):
@@ -129,6 +137,7 @@ class Downloads:
                 data = source.read(CHUNK)
 
     def _fetch(self, kind, address, folder):
+        address = plain_address(address)
         with urlopen(Request(address, headers={'User-Agent': 'Dictionary'}), timeout=30) as answer:
             if urlsplit(answer.geturl()).scheme not in ('http', 'https'):
                 raise ValueError('The address leads somewhere else')
@@ -170,7 +179,7 @@ class Downloads:
         if kind != 'databases':
             return
         try:
-            with closing(sqlite3.connect(path.resolve().as_uri() + '?immutable=1', uri=True)) as db:
+            with closing(sqlite3.connect(database_uri(path) + '?immutable=1', uri=True)) as db:
                 db.execute('SELECT count(*) FROM sqlite_master').fetchone()
         except sqlite3.DatabaseError as exc:
             raise ValueError(f'The database is damaged: {exc}') from exc

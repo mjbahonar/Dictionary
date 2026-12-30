@@ -5,13 +5,15 @@ import csv
 from datetime import datetime
 import io
 import json
-import os
 from pathlib import Path
 import threading
+import time
+
+from dictionary.settings import put_in_place
 
 LIST_TYPES = ('.xlsx', '.csv', '.txt')
 HISTORY_SIZE = 2000  # Words kept in the history, newest first.
-_lock = threading.Lock()
+_lock = threading.RLock()  # Words put back are added while the records are changed.
 
 
 class ListError(ValueError):
@@ -23,10 +25,24 @@ def _replace(path, data):
     partial = path.with_name(path.name + '.saving')
     partial.write_bytes(data)
     try:
-        os.replace(partial, path)
+        put_in_place(partial, path)
     except PermissionError as exc:
-        partial.unlink(missing_ok=True)
         raise ListError(f'{path.name} is open in another program (Excel?): close it and try again.') from exc
+
+
+def _read_json(path):
+    """The JSON of a file; None for no file or a damaged one. OSError when another program keeps it closed: it must
+    not be taken for empty and written over."""
+    for wait in (0.02, 0.1, 0.3, None):
+        try:
+            with _lock:  # Not while it is written: Windows does not replace a file that is being read.
+                return json.loads(Path(path).read_text(encoding='utf-8'))
+        except (FileNotFoundError, ValueError):
+            return None
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def check_list(value):
@@ -48,7 +64,7 @@ def check_list(value):
 
 
 def _same(a, b):
-    return a.strip().casefold() == b.strip().casefold()
+    return _key(a) == _key(b)
 
 
 _words_cache = {}
@@ -105,6 +121,11 @@ def add_word(path, word):
     word = ' '.join(str(word or '').split())[:200]
     if not word:
         raise ListError('No word')
+    return add_words(path, [word])[0]
+
+
+def add_words(path, words):
+    """add_word for many words, the file written once: [{'added', 'row', 'file'}]."""
     if not path:
         raise ListError('No word list: choose its file in Settings')
     path = Path(path)
@@ -113,11 +134,19 @@ def add_word(path, word):
         raise ListError('The word list must be an .xlsx, .csv or .txt file')
     with _lock:
         if kind == '.xlsx':
-            return _add_xlsx(path, word)
-        return _add_text(path, word, kind)
+            return _add_xlsx(path, words)
+        return _add_text(path, words, kind)
 
 
-def _add_xlsx(path, word):
+def _put(cell, value):
+    """Text in an Excel cell as text: "=..." is not a formula, and the characters Excel refuses are left out."""
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    cell.value = ILLEGAL_CHARACTERS_RE.sub('', value) if isinstance(value, str) else value
+    if cell.data_type == 'f':
+        cell.data_type = 's'
+
+
+def _add_xlsx(path, words):
     try:
         import openpyxl
     except ImportError as exc:
@@ -134,42 +163,58 @@ def _add_xlsx(path, word):
     for row in sheet.iter_rows():
         if any(cell.value not in (None, '') for cell in row):
             last = row[0].row
+    rows = {}
     for _row, (value,) in enumerate(sheet.iter_rows(min_col=1, max_col=1, max_row=last, values_only=True), 1):
-        if isinstance(value, str) and _same(value, word):
-            return {'added': False, 'row': _row, 'file': path.name}
-    sheet.cell(row=last + 1, column=1, value=word)
-    out = io.BytesIO()
-    book.save(out)
-    _replace(path, out.getvalue())
-    return {'added': True, 'row': last + 1, 'file': path.name}
+        if isinstance(value, str):
+            rows.setdefault(_key(value), _row)
+    found = []
+    for word in words:
+        known = rows.get(_key(word))
+        if not known:
+            last += 1
+            _put(sheet.cell(row=last, column=1), word)
+            rows[_key(word)] = last
+        found.append({'added': not known, 'row': known or last, 'file': path.name})
+    if any(f['added'] for f in found):
+        out = io.BytesIO()
+        book.save(out)
+        _replace(path, out.getvalue())
+    return found
 
 
-def _add_text(path, word, kind):
+def _add_text(path, words, kind):
     raw = path.read_bytes() if path.exists() else b''
     bom = raw.startswith(b'\xef\xbb\xbf')
     try:
         text = raw.decode('utf-8-sig')
     except UnicodeDecodeError as exc:
         raise ListError(f'{path.name} is not UTF-8 text') from exc
-    lines = text.splitlines()
-    number = 0
-    for line in lines:
+    rows, number = {}, 0
+    for line in text.splitlines():
         number += bool(line.strip())
         cell = next(csv.reader([line]), [''])[0] if kind == '.csv' and line else line
-        if _same(cell, word):
-            return {'added': False, 'row': number, 'file': path.name}
+        rows.setdefault(_key(cell), number)
     newline = '\r\n' if '\r\n' in text or not text else '\n'
-    if kind == '.csv':
-        line = io.StringIO()
-        csv.writer(line, lineterminator='').writerow([word])
-        entry = line.getvalue()
-    else:
-        entry = word
-    joined = text + ('' if not text or text.endswith(('\n', '\r')) else newline) + entry + newline
+    joined = text + ('' if not text or text.endswith(('\n', '\r')) else newline)
+    found = []
+    for word in words:
+        known = rows.get(_key(word))
+        if not known:
+            number += 1
+            rows[_key(word)] = number
+            entry = io.StringIO()
+            if kind == '.csv':
+                csv.writer(entry, lineterminator='').writerow([word])
+            else:
+                entry.write(word)
+            joined += entry.getvalue() + newline
+        found.append({'added': not known, 'row': known or number, 'file': path.name})
+    if not any(f['added'] for f in found):
+        return found
     # A new .csv starts with a BOM, so that Excel opens Persian and Norwegian letters right.
     data = (b'\xef\xbb\xbf' if bom or (not raw and kind == '.csv') else b'') + joined.encode('utf-8')
     _replace(path, data)
-    return {'added': True, 'row': len([l for l in lines if l.strip()]) + 1, 'file': path.name}
+    return found
 
 
 # History -----------------------------------------------------------------------------------------------
@@ -177,10 +222,7 @@ def read_history(path):
     """[{word, count, first, last}] newest first; [] for no file or a damaged one."""
     if not path:
         return []
-    try:
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
-    except (OSError, ValueError):
-        return []
+    data = _read_json(path)
     items = data.get('words') if isinstance(data, dict) else None
     return [item for item in items or [] if isinstance(item, dict) and isinstance(item.get('word'), str)]
 
@@ -234,10 +276,7 @@ def _now(now=None):
 
 def read_records(path, word_list):
     """{'default_source': str, 'words': {key: record}} kept for word_list ({} parts when none)."""
-    try:
-        data = json.loads(Path(path).read_text(encoding='utf-8')) if path else {}
-    except (OSError, ValueError):
-        data = {}
+    data = _read_json(path) if path else None
     lists = data.get('lists') if isinstance(data, dict) else None
     mine = (lists or {}).get(str(word_list)) if isinstance(lists, dict) else None
     mine = mine if isinstance(mine, dict) else {}
@@ -246,10 +285,8 @@ def read_records(path, word_list):
 
 
 def _write_records(path, word_list, records):
-    try:
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
-        assert isinstance(data, dict) and isinstance(data.get('lists'), dict)
-    except (OSError, ValueError, AssertionError):
+    data = _read_json(path)
+    if not isinstance(data, dict) or not isinstance(data.get('lists'), dict):
         data = {'version': 1, 'lists': {}}
     data['lists'][str(word_list)] = records
     _replace(Path(path), json.dumps(data, ensure_ascii=False, indent=1).encode('utf-8'))
@@ -377,6 +414,10 @@ def change(path, word_list, words, values, now=None):
         in_file = set(spelled)
         if values.get('deleted') is True:
             _drop_from_file(word_list, keys & in_file)
+        elif values.get('deleted') is False:  # First back in the file: if that fails, they are still kept as deleted.
+            back = [records['words'].get(_key(w), {}).get('word', w) for w in words if _key(w) not in in_file]
+            if back:
+                add_words(word_list, back)
         for word in words:
             key = _key(word)
             rec = records['words'].get(key) or {'word': spelled.get(key, word)}
@@ -393,10 +434,6 @@ def change(path, word_list, words, values, now=None):
                 rec.pop('deleted', None)
             records['words'][key] = rec
         _write_records(path, word_list, records)
-    if values.get('deleted') is False:
-        for word in words:
-            if _key(word) not in in_file:
-                add_word(word_list, records['words'].get(_key(word), {}).get('word', word))
 
 
 def export(table, words=None, kind='csv'):
@@ -422,8 +459,9 @@ def export(table, words=None, kind='csv'):
     book = openpyxl.Workbook()
     sheet = book.active
     sheet.title = 'Words'
-    for line in [head] + body:
-        sheet.append(line)
+    for row, line in enumerate([head] + body, 1):
+        for column, value in enumerate(line, 1):
+            _put(sheet.cell(row=row, column=column), value)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', stem + '.xlsx'

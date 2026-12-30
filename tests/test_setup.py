@@ -17,7 +17,7 @@ import zipfile
 import main
 from dictionary import downloads, packages, shortcut, store, wordlist
 from dictionary.server import DictionaryApp, create_server, static_version
-from dictionary.settings import Settings, load
+from dictionary.settings import Settings, load, save
 from tests.fixtures import make_database, standard_folder
 
 
@@ -217,6 +217,98 @@ class DictionariesTest(unittest.TestCase):
             self.assertEqual(quick, [('fastdic', ''), ('lexin', 'english'), ('lexin', 'persian'), ('oxford', '')])
             plain = make_database(Path(folder) / 'B.sqlite3', [('oxford', 'book', '', '', [], '2026-01-01', index)], index=False)
             self.assertEqual(store.dictionaries(plain), [('oxford', '')])
+
+
+class ReviewTest(unittest.TestCase):
+    """Paths found broken when the whole program was read again (after 1.6.1)."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+
+    def test_settings_file_of_other_programs_and_an_emoji_folder(self):
+        file = self.root / 'settings.toml'
+        file.write_bytes('databases = "C:/X"'.encode('utf-8-sig'))
+        self.assertEqual(load(file).databases, Path('C:/X') if sys.platform == 'win32' else load(file).databases)
+        self.assertNotEqual(load(file).databases.name, 'Cache')
+        file.write_bytes('databases = "C:/B\xf8ker"'.encode('cp1252'))
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(load(file).databases.name, 'Cache')  # Not readable: starts with the defaults.
+        folder = self.root / 'کتاب 📚'
+        save(file, Settings(databases=folder, audio=folder))
+        self.assertEqual(load(file).databases, folder)
+
+    def test_a_word_whose_way_back_fails_is_still_kept(self):
+        words, records = self.root / 'w.csv', self.root / 'wordlist.json'
+        words.write_text('hus\nbil\n', encoding='utf-8')
+        wordlist.change(records, str(words), ['hus', 'bil'], {'deleted': True})
+        real = wordlist._replace
+
+        def closed(path, data):
+            if path == words:
+                raise wordlist.ListError('open in Excel')
+            real(path, data)
+        with mock.patch.object(wordlist, '_replace', closed), self.assertRaises(wordlist.ListError):
+            wordlist.change(records, str(words), ['hus'], {'deleted': False})
+        rows = {r['word']: bool(r['deleted']) for r in wordlist.list_table(records, str(words))['rows']}
+        self.assertEqual(rows, {'hus': True, 'bil': True})
+        wordlist.change(records, str(words), ['hus', 'bil'], {'deleted': False})
+        self.assertEqual(wordlist.list_words(words), {'hus': 1, 'bil': 2})
+        self.assertFalse(any(r['deleted'] for r in wordlist.list_table(records, str(words))['rows']))
+
+    def test_history_closed_for_a_moment_is_not_taken_for_empty(self):
+        file = self.root / 'history.json'
+        for word in ('hus', 'bil'):
+            wordlist.remember(file, word)
+        real, asked = Path.read_text, []
+
+        def read_text(path, *args, **kwargs):
+            asked.append(path)
+            if len(asked) == 1:
+                raise PermissionError(13, 'in use')
+            return real(path, *args, **kwargs)
+        with mock.patch.object(Path, 'read_text', read_text):
+            wordlist.remember(file, 'ny')
+        self.assertEqual([w['word'] for w in wordlist.read_history(file)], ['ny', 'bil', 'hus'])
+
+    def test_spaces_in_the_list_and_text_that_excel_would_count(self):
+        words = self.root / 'w.txt'
+        words.write_text('set  up\n', encoding='utf-8')
+        self.assertEqual(wordlist.add_word(words, 'set up'), {'added': False, 'row': 1, 'file': 'w.txt'})
+        import openpyxl
+        row = {'word': 'a', 'row': 1, 'added': '', 'source': '', 'anki': False, 'looked': 0, 'note': '=see\x0b b', 'deleted': ''}
+        data = wordlist.export({'file': 'w.xlsx', 'rows': [row]}, None, 'xlsx')[0]
+        cell = openpyxl.load_workbook(io.BytesIO(data)).active['G2']
+        self.assertEqual((cell.value, cell.data_type), ('=see b', 's'))
+
+    def test_one_bad_file_does_not_stop_the_others(self):
+        cache, audio = standard_folder(self.root)
+        with closing(sqlite3.connect(cache / 'other.sqlite3')) as db:
+            db.execute('CREATE TABLE t (a)')
+        (cache / 'half.sqlite3').write_bytes(b'garbage' * 999)
+        app = DictionaryApp(Settings(databases=cache, audio=audio))
+        answer, hits = app.dictionary('book'), app.search('book')
+        self.assertTrue(answer['sources'] and hits['sections'])
+        self.assertEqual((sorted(answer['unreadable']), answer['busy']), (['half', 'other'], []))
+        self.assertEqual((sorted(hits['unreadable']), hits['busy']), (['half', 'other'], []))
+
+    def test_a_damaged_entry_and_a_locked_one(self):
+        path = make_database(self.root / 'A.sqlite3', [], entries=[
+            ('e1', 'bokmal', 'bok', '<b>bok</b>', ('bok',), ()), ('e2', 'bokmal', 'hus', '<b>hus</b>', ('hus',), ())])
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("UPDATE entries SET html = x'00' WHERE id = 'e2'")
+            db.commit()
+        self.assertEqual([len(store.saved_cards(path, word)) for word in ('hus', 'bok', 'ukjent')], [0, 1, 0])
+        with mock.patch.object(store, 'lexin_entries', side_effect=sqlite3.OperationalError('database is locked')):
+            answer = DictionaryApp(Settings(databases=self.root, audio=self.root)).dictionary('bok')
+        self.assertEqual(answer['busy'], ['A'])
+
+    def test_addresses(self):
+        self.assertEqual(downloads.plain_address('https://x.no/کتاب 1.zip?a=ø%20b#c'),
+                         'https://x.no/%DA%A9%D8%AA%D8%A7%D8%A8%201.zip?a=%C3%B8%20b')
+        with mock.patch.object(Path, 'resolve', lambda path: path), mock.patch.object(Path, 'as_uri', return_value='file://server/share/A.sqlite3'):
+            self.assertEqual(store.database_uri('x'), 'file:////server/share/A.sqlite3')
 
 
 class PortTest(unittest.TestCase):

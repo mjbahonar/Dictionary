@@ -17,6 +17,9 @@ def main(argv=None):
     parser.add_argument('--port', type=int, help='port of the local page (default: from the settings)')
     parser.add_argument('--no-browser', action='store_true', help='do not open the browser')
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # Into a file: a folder's Persian name must not stop the start.
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(errors='replace')
     settings = settings_module.load(args.settings)
     if not packages.ensure(settings.packages):  # The first start installs what requirements.txt lists.
         return 1

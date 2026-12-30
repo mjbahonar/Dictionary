@@ -10,7 +10,6 @@ from contextlib import ExitStack, contextmanager
 from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 import json
-import os
 import re
 import sqlite3
 import threading
@@ -18,6 +17,7 @@ import unicodedata
 from pathlib import Path
 
 from dictionary.cards import lexin
+from dictionary.settings import put_in_place
 from dictionary.cards.recordings import add_play_buttons
 from dictionary.cards.restyle import SOURCE_SPECS, restyle_card
 from dictionary.cards.text import audio_filename, normalize_headword
@@ -30,11 +30,18 @@ PERSIAN_SOURCES = ('fastdic', 'faraazin', 'b_amooz')  # Their meanings are Persi
 
 
 # ------------------------------------------------------------------------------------- connection
+def database_uri(path):
+    """The file: address SQLite opens. A network folder (\\\\server\\share, also behind a drive letter) needs its
+    server in the path: as the address's host, where as_uri() puts it, SQLite does not take it."""
+    uri = Path(path).resolve().as_uri()
+    return uri if uri.startswith('file:///') else 'file:////' + uri[len('file://'):]
+
+
 @contextmanager
 def read_only(path):
     """A read-only connection to a database, closed on leaving. autocommit (isolation_level=None): each
     SELECT takes its shared lock only while it runs."""
-    uri = Path(path).resolve().as_uri() + '?mode=ro'
+    uri = database_uri(path) + '?mode=ro'
     db = sqlite3.connect(uri, uri=True, timeout=TIMEOUT, isolation_level=None, check_same_thread=False)
     try:
         db.execute('PRAGMA query_only = 1')  # Per connection; the file is not changed.
@@ -62,14 +69,15 @@ def audio_dir(audio_root, database):
     return Path(audio_root) / Path(database).stem
 
 
-def each(ask, paths):
-    """[ask(path)] for each database, all at the same time; None for one that is busy."""
+def each(ask, paths, unreadable):
+    """[ask(path)] for each database, all at the same time; None for one that is busy, and for one that cannot be
+    read (damaged, half copied, or not a dictionary at all), whose name is put in the list unreadable."""
     def answer(path):
         try:
             return ask(path)
-        except sqlite3.OperationalError as exc:
+        except sqlite3.DatabaseError as exc:
             if not is_busy(exc):
-                raise
+                unreadable.append(Path(path).stem)
             return None
     if len(paths) < 2:
         return [answer(path) for path in paths]
@@ -279,9 +287,11 @@ def search(paths, query, limit=50, sources=None):
     shown once. Returns {'query', 'persian', 'sections': [{'id', 'total', 'rows'}], 'headword_only': [db]};
     each row also has 'db', the database's file name without extension."""
     merged, totals, seen, plain, busy = {s: [] for s in SECTIONS}, {s: 0 for s in SECTIONS}, set(), [], []
-    for path, answer in zip(paths, each(lambda path: search_database(path, query, limit, sources=sources), paths)):
+    unreadable = []
+    for path, answer in zip(paths, each(lambda path: search_database(path, query, limit, sources=sources), paths, unreadable)):
         if answer is None:  # Being written to (locked) for too long: the others are still searched.
-            busy.append(Path(path).stem)
+            if Path(path).stem not in unreadable:
+                busy.append(Path(path).stem)
             continue
         sections, counts, indexed = answer
         if not indexed:
@@ -301,7 +311,8 @@ def search(paths, query, limit=50, sources=None):
         rows = sorted(merged[section], key=_order)[:limit]
         if rows:
             result.append({'id': section, 'total': max(totals[section], len(rows)), 'rows': rows})
-    return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain, 'busy': busy}
+    return {'query': query, 'persian': has_persian(query), 'sections': result, 'headword_only': plain, 'busy': busy,
+            'unreadable': unreadable}
 
 
 # -------------------------------------------------------------------------------------- compounds
@@ -651,7 +662,10 @@ def _one_per_meaning(rows):
     preferred (dictionary_cache._one_per_meaning)."""
     chosen = {}
     for entry_id, headword, blob in rows:
-        html = lexin.unpack(blob)
+        try:
+            html = lexin.unpack(blob)
+        except Exception:  # A damaged entry: the others still answer.
+            continue
         identity = lexin.visible_text(html)
         if identity in chosen and ('<audio' not in html or '<audio' in chosen[identity]['html']):
             continue
@@ -746,7 +760,11 @@ class Spellings:
                 for last, ident, key, blob in rows:
                     if not 0 < len(forms.get(ident, ())) <= SPELLING_FORMS:
                         continue
-                    for spelling in {normalize_headword(s) for s in lexin.spellings(lexin.unpack(blob))} - forms[ident] - {key, ''}:
+                    try:
+                        written = lexin.spellings(lexin.unpack(blob))
+                    except Exception:  # A damaged entry.
+                        continue
+                    for spelling in {normalize_headword(s) for s in written} - forms[ident] - {key, ''}:
                         if ident not in found.setdefault(spelling, []):
                             found[spelling].append(ident)
         return {'stamp': stamp, 'last': last, 'words': found}
@@ -759,7 +777,7 @@ class Spellings:
             try:
                 kept = {path: known for path, known in self._known.items() if Path(path).is_file()}
                 partial.write_text(json.dumps({'version': 1, 'databases': kept}, ensure_ascii=False), encoding='utf-8')
-                os.replace(partial, self.file)
+                put_in_place(partial, self.file)
             except OSError:
                 pass  # Not kept: read again at the next start.
 
@@ -877,8 +895,9 @@ def saved_cards(path, word, wanted=None, audio_folder=None, elsewhere=()):
                 if html:
                     lexin_cards.append({'source': 'lexin', 'translation': translation, 'html': html,
                                         'sound': _sound(sound[0]) if sound else '', 'saved_at': ''})
-        except sqlite3.Error:
-            pass
+        except sqlite3.Error as exc:  # No Lexin tables.
+            if is_busy(exc):  # Said so, not shown as a word Lexin does not have.
+                raise
     for group, rows in rows_by_group.items():  # Rebuilt after the connection is closed.
         source, form = group.lstrip('~'), group.startswith('~')
         seen = set()

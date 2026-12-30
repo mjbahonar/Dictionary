@@ -235,8 +235,12 @@ function renderSettings() {
       banner('', '');
       Object.values(progress).forEach((box) => { box.hidden = true; });
       try {
+        const before = state.info.settings;
         await keep();
-        show(await api('POST', '/api/setup/download', { kind }));
+        if (['databases', 'word_list'].some((key) => before[key] !== state.info.settings[key])) await reload();  // The page behind follows.
+        const setup = await api('POST', '/api/setup/download', { kind });
+        if (card.isConnected) show(setup);
+        else if (!$('#settings').hidden) $('#settings').replaceChildren(renderSettings());  // Drawn again: it shows the job.
       } catch (e) { banner('error', e.error); buttons.forEach((b) => { b.disabled = false; }); }
     } });
     buttons.push(button);
@@ -1411,7 +1415,8 @@ function renderDictionary() {
     dict.result = null;
     dict.fillHits = null;
     // The words inside the entries take longer than the cards: the cards are shown first, and these added.
-    const hits = api('GET', '/api/search?q=' + encodeURIComponent(q) + hitFilter()).catch(() => null).then((found) => {
+    let failed = null;
+    const hits = api('GET', '/api/search?q=' + encodeURIComponent(q) + hitFilter()).catch((e) => { failed = e; return null; }).then((found) => {
       if (request !== dict.request) return;
       dict.hits = found;
       dict.loading = false;
@@ -1421,6 +1426,7 @@ function renderDictionary() {
       if (meaningsOnly) {
         await hits;
         if (request !== dict.request) return;
+        if (failed) throw failed;  // Not "nothing found": it was not searched.
         show(null);
         return;
       }
@@ -1675,6 +1681,7 @@ function renderDictionary() {
   else api('GET', '/api/search/status').then((r) => {
     dict.databases = r.status.map((s) => s.db);
     dict.off = dict.off.filter((n) => dict.databases.includes(n));
+    if (dict.off.length === dict.databases.length) dict.off = [];  // Another folder, with only turned-off names: at least one is on.
     drawDatabases();
     loadChoices();
     if (!dict.q && !dict.databases.length) out.replaceChildren(welcome());
@@ -1687,8 +1694,10 @@ function renderDictionary() {
   const indexState = (hits, result) => {
     const names = (hits && hits.headword_only) || [];
     const busy = [...new Set([...((hits && hits.busy) || []), ...((result && result.busy) || [])])];
+    const unreadable = [...new Set([...((hits && hits.unreadable) || []), ...((result && result.unreadable) || [])])];
     const lines = [names.length ? t('dict.no_index', { names: names.join(', ') }) : null,
-      busy.length ? t('dict.busy', { names: busy.join(', ') }) : null].filter(Boolean);
+      busy.length ? t('dict.busy', { names: busy.join(', ') }) : null,
+      unreadable.length ? t('dict.unreadable', { names: unreadable.join(', ') }) : null].filter(Boolean);
     if (!lines.length) return null;
     return el('div', { class: 'hint dict-index-state' }, ...lines.map((line) => el('div', { text: line })));
   };

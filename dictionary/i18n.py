@@ -87,6 +87,7 @@ STRINGS = {
         'dict.back_to_results': '← Back to the results',
         'dict.from_database': 'Database: {name}',
         'dict.busy': '{names} is being written to by Anki Card Generator just now, so it was skipped this time. Search again in a moment.',
+        'dict.unreadable': 'Not read, damaged or not a dictionary database: {names}.',
         'dict.no_index': 'No search index in {names} yet, so only headwords are searched there. The index is built by Anki Card Generator.',
         'dict.no_databases': 'No databases (*.sqlite3) in {folder}. Choose or download them in Settings.',
         'dict.section.head': 'Headwords containing it',

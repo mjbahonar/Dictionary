@@ -10,7 +10,6 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from dataclasses import replace
 import json
-import os
 from pathlib import Path
 import re
 import secrets
@@ -135,11 +134,12 @@ class DictionaryApp:
         result = {'word': text, 'lookup': lookup, 'sources': [], 'suggestions': [], 'audio': '', 'audio_db': ''}
         chosen = self.chosen(names)
         best = {}  # One card per dictionary (each Lexin language apart): the newest saved in a chosen database.
-        result['busy'] = []
-        answers = store.each(lambda path: store.saved_cards(path, lookup, wanted, self.audio_dir(path), self.elsewhere(path)), chosen)
+        result['busy'], result['unreadable'] = [], []
+        answers = store.each(lambda path: store.saved_cards(path, lookup, wanted, self.audio_dir(path), self.elsewhere(path)), chosen, result['unreadable'])
         for order, (path, cards) in enumerate(zip(chosen, answers)):
-            if cards is None:  # Being written to: answered from the other databases.
-                result['busy'].append(path.stem)
+            if cards is None:  # Being written to, or damaged: answered from the other databases.
+                if path.stem not in result['unreadable']:
+                    result['busy'].append(path.stem)
                 continue
             for card in cards:
                 ident = (card['source'], card['translation'])
@@ -220,7 +220,7 @@ class DictionaryApp:
             if self.page_path and page != self.page():
                 partial = self.page_path.with_name('page.json.saving')
                 partial.write_text(json.dumps(page), encoding='utf-8')
-                os.replace(partial, self.page_path)
+                settings_file.put_in_place(partial, self.page_path)
         return page
 
     def add_to_list(self, word, source=None):
